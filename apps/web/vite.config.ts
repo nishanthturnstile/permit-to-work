@@ -36,6 +36,7 @@ export default defineConfig({
       ],
     },
     VitePWA({
+      disable: process.env.PTW_WATCH_PREVIEW === "1",
       registerType: "prompt",
       manifest: {
         name: "Permit to Work",
