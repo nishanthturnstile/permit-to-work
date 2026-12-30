@@ -1,0 +1,59 @@
+# Permit to Work
+
+T001 is the local installation and first administrator journey: provision a named account, enroll an authenticator, import an offline activation response, and save company settings. It does not authorize live plant work.
+
+See the [core implementation plan](docs/core/implementation-plan.md) and [T001 implementation plan](docs/implementation-plans/t001-implementation-plan.md).
+
+## Build and verify
+
+Use Node **26.15.1** and pnpm **12.31.0**. TypeScript and Vite+ are installed from the workspace lockfile. Keep Node as the runtime for schema generation and migrations; Bun generated different SQL defaults in the compatibility probe.
+
+```sh
+pnpm install --frozen-lockfile --strict-peer-dependencies
+pnpm run check
+pnpm run build
+pnpm exec playwright install chromium
+node scripts/acceptance.mjs
+```
+
+The acceptance command uses Docker Compose and OpenSSL. It creates a disposable HTTPS installation with a dedicated Compose project, ephemeral port, persistent volume for the restart test and a synthetic signer outside the app image. It tests the browser journey and removes that project's containers and volume afterward. Ignored fixture directories and Playwright logs remain local. It never runs against an existing installation.
+
+After changing an API route schema, run `pnpm run api:generate` and review the OpenAPI document and generated Fetch client together. Review Drizzle changes before running `pnpm --filter @ptw/api exec drizzle-kit generate --name <change>`. Node-based code generation uses the published Better Auth CLI; no Bun-generated migration should be mixed into this release.
+
+## Start the built stack
+
+1. Prepare an absolute private configuration directory with four separate random secret files: `db-owner`, `db-migrator`, `db-runtime`, and `auth-secret` (at least 32 characters). Grant read access to the appropriate container user only. Put the installation's trusted **public** verification JWK set in `verification-keys.json`. Never store a vendor signing key in the installation. Put the server certificate chain and TLS key in `tls/server.crt` and `tls/server.key`. Install the issuing CA in the clients' trust stores.
+2. On the Linux reference host, configure Chrony against the site's time source. Run `node scripts/clock-status.mjs "$PTW_LOCAL_DIR/clock/status.json"` every 30 seconds (for example, from a systemd timer). The status is read-only inside the API container and becomes untrusted after two minutes. The supplied check requires normal synchronization, absolute clock offset and root dispersion of at most one second, and a reference sample no older than two hours. Missing or untrusted status prevents activation and access to company settings.
+3. Set the origin, hostname, and binding to match the certificate and installation network:
+
+   ```sh
+   export COMPOSE_FILE=deploy/compose/compose.yaml
+   export PTW_LOCAL_DIR=/absolute/path/to/private/config
+   export PTW_HOST=permits.example.internal
+   export PTW_ORIGIN=https://permits.example.internal:8443
+   # Defaults are loopback only; set PTW_BIND to the host's plant-facing IP for plant access.
+   export PTW_BIND=127.0.0.1
+   export PTW_PORT=8443
+   docker compose config --quiet
+   docker compose build api
+   docker compose up -d --wait
+   docker compose --profile ops run --rm operator bootstrap
+   ```
+
+4. Open the configured HTTPS origin. Sign in as the named administrator and enroll a TOTP authenticator. Download the activation request, transfer it to the license provider through the agreed offline process, and import the returned signed file. Confirm the active term before saving company settings.
+
+The bootstrap command prompts for secrets without echoing them. For local automation, use the equivalent JSON fields on protected standard input (`company`, `name`, `email`, `password`, `operator`), not command arguments. Restart with `docker compose down` followed by `docker compose up -d --wait`; do not use `down --volumes` for an installation you intend to keep.
+
+For a disposable local demo only, `node scripts/synthetic-installation.mjs "$PWD/.local/demo"` will prepare local certificates, secrets, a temporary clock signal and an isolated fixture signing key. Create the parent `.local` directory first and use the matching `localhost` origin. Use the automated acceptance journey for a complete synthetic activation; synthetic material is not valid plant configuration.
+
+## Recover the named administrator
+
+Stop the API and ingress before resetting the named administrator. Recovery clears enrollment, pending MFA challenges and old sessions; it does not replace the installation ID or the installed license.
+
+```sh
+docker compose stop ingress api
+docker compose --profile ops run --rm operator recover-admin
+docker compose up -d --wait
+```
+
+Use the new password and enroll a fresh authenticator. Record the reason and a reference that can be correlated with the authorized operator's host access logs. Recovery automation uses protected standard input with `email`, `password`, `operator`, and `reason`.

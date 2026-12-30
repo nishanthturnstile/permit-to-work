@@ -1,0 +1,20 @@
+{
+  "private": true,
+  "type": "module",
+  "name": "permit-to-work",
+  "packageManager": "pnpm@12.31.0",
+  "engines": {
+    "node": "26.15.1"
+  },
+  "scripts": {
+    "api:generate": "pnpm --filter @ptw/api build && node scripts/generate-api.mjs",
+    "api:check-generated": "pnpm --filter @ptw/api build && node scripts/generate-api.mjs --check",
+    "build": "pnpm --filter @ptw/api build && pnpm --filter @ptw/web build",
+    "check": "pnpm --filter @ptw/api build && pnpm --filter @ptw/web exec vp check src vite.config.ts && pnpm run api:check-generated",
+    "test:acceptance": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.66.1",
+    "typescript": "7.1.2"
+  }
+}

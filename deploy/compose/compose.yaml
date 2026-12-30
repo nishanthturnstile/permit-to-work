@@ -1,0 +1,114 @@
+name: permit-to-work
+
+x-runtime: &runtime
+  image: ${PTW_APP_IMAGE:-permit-to-work:t001}
+  build:
+    context: ../..
+    dockerfile: deploy/compose/Dockerfile
+  networks: [backend]
+  security_opt: [no-new-privileges:true]
+
+x-postgres: &postgres
+  PGHOST: db
+  PGDATABASE: ptw
+
+x-auth: &auth
+  PTW_ORIGIN: ${PTW_ORIGIN:-https://localhost:8443}
+  PTW_AUTH_SECRET_FILE: /run/secrets/auth
+
+services:
+  db:
+    image: postgres:18.7-bookworm@sha256:d010eedf02d9fddccef1645e12d6ea4154b2b412606e130bc2149740613fcbc0
+    environment:
+      POSTGRES_DB: ptw
+      POSTGRES_USER: ptw_owner
+      POSTGRES_PASSWORD_FILE: /run/secrets/db_owner
+    secrets: [db_owner, db_migrator, db_runtime]
+    volumes:
+      - data:/var/lib/postgresql
+      - ./init-db.sh:/docker-entrypoint-initdb.d/010-ptw.sh:ro
+    networks: [backend]
+    healthcheck:
+      test: [CMD, pg_isready, -h, 127.0.0.1, -U, ptw_owner, -d, ptw]
+      interval: 2s
+      timeout: 3s
+      retries: 25
+
+  migrate:
+    <<: *runtime
+    command: ["node", "dist/migrate.js"]
+    depends_on:
+      db: { condition: service_healthy }
+    environment:
+      <<: *postgres
+      PGUSER: ptw_migrator
+      PGPASSWORD_FILE: /run/secrets/db_migrator
+    secrets: [db_migrator]
+    restart: "no"
+
+  api:
+    <<: *runtime
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+    environment:
+      <<: [*postgres, *auth]
+      PGUSER: ptw_api
+      PGPASSWORD_FILE: /run/secrets/db_runtime
+      PTW_VERIFICATION_KEYS_FILE: /run/ptw/verification-keys.json
+      PTW_CLOCK_STATUS_FILE: /run/ptw/clock/status.json
+    secrets: [db_runtime, auth]
+    volumes:
+      - ${PTW_LOCAL_DIR:?Set PTW_LOCAL_DIR}/verification-keys.json:/run/ptw/verification-keys.json:ro
+      - ${PTW_LOCAL_DIR:?Set PTW_LOCAL_DIR}/clock:/run/ptw/clock:ro
+    healthcheck:
+      test: [CMD, node, -e, "fetch('http://127.0.0.1:3000/api/health/ready').then(r => { if (!r.ok) process.exit(1) }).catch(() => process.exit(1))"]
+      interval: 2s
+      timeout: 4s
+      retries: 25
+
+  operator:
+    <<: *runtime
+    profiles: [ops]
+    entrypoint: ["node", "dist/operator.js"]
+    depends_on:
+      db: { condition: service_healthy }
+    environment:
+      <<: [*postgres, *auth]
+      PGUSER: ptw_api
+      PGPASSWORD_FILE: /run/secrets/db_runtime
+    secrets: [db_runtime, auth]
+
+  ingress:
+    image: caddy:2.11.9-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
+    depends_on:
+      api: { condition: service_healthy }
+    environment:
+      PTW_HOST: ${PTW_HOST:-localhost}
+    ports: ["${PTW_BIND:-127.0.0.1}:${PTW_PORT:-8443}:8443"]
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ${PTW_LOCAL_DIR:?Set PTW_LOCAL_DIR}/tls:/run/ptw/tls:ro
+    networks: [backend, frontend]
+    healthcheck:
+      test: [CMD, wget, -q, -O, /dev/null, "http://127.0.0.1:2019/config/"]
+      interval: 2s
+      timeout: 3s
+      retries: 10
+
+networks:
+  backend:
+    internal: true
+  frontend:
+
+volumes:
+  data:
+
+secrets:
+  db_owner:
+    file: ${PTW_LOCAL_DIR:?Set PTW_LOCAL_DIR}/db-owner
+  db_migrator:
+    file: ${PTW_LOCAL_DIR:?Set PTW_LOCAL_DIR}/db-migrator
+  db_runtime:
+    file: ${PTW_LOCAL_DIR:?Set PTW_LOCAL_DIR}/db-runtime
+  auth:
+    file: ${PTW_LOCAL_DIR:?Set PTW_LOCAL_DIR}/auth-secret

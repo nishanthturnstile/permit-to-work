@@ -1,0 +1,21 @@
+{
+	"version": "2.0.0",
+	"tasks": [
+		{
+			"label": "Start Permit to Work T001 preview",
+			"type": "shell",
+			"command": "docker",
+			"args": [
+				"compose",
+				"--env-file",
+				".local/t001-preview/compose.env",
+				"up",
+				"-d",
+				"--wait",
+				"--wait-timeout",
+				"75"
+			],
+			"isBackground": false
+		}
+	]
+}

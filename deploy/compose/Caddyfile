@@ -1,0 +1,12 @@
+{
+	auto_https disable_redirects
+}
+
+https://{$PTW_HOST}:8443 {
+	tls /run/ptw/tls/server.crt /run/ptw/tls/server.key
+	header {
+		Content-Security-Policy "default-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'; img-src 'self' data:"
+		-Server
+	}
+	reverse_proxy api:3000
+}

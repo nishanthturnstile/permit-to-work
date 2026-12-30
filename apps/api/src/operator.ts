@@ -1,0 +1,135 @@
+import { randomUUID } from "node:crypto";
+import { createInterface } from "node:readline/promises";
+import { stdin, stdout } from "node:process";
+import { Writable } from "node:stream";
+import { and, eq, inArray, sql } from "drizzle-orm";
+import { hashPassword } from "better-auth/crypto";
+import { authConfig } from "./config.js";
+import { lockInstallation, openDatabase } from "./db/database.js";
+import { account, administrators, audit, companies, installations, session, twoFactor, user, verification } from "./db/schema.js";
+import { createProvisioner } from "./identity.js";
+import { Problem } from "./problems.js";
+
+class OperatorInputError extends Error {}
+
+async function fields(command: string): Promise<Record<string, unknown>> {
+  if (!stdin.isTTY) {
+    let buffer = "";
+    for await (const chunk of stdin) {
+      buffer += chunk.toString();
+      if (buffer.length > 12000) throw new OperatorInputError("Operator input is too large");
+    }
+    let value: unknown;
+    try { value = JSON.parse(buffer); }
+    catch { throw new OperatorInputError("Supply a JSON object on standard input"); }
+    if (!value || typeof value !== "object" || Array.isArray(value)) throw new OperatorInputError("Supply a JSON object on standard input");
+    return value as Record<string, unknown>;
+  }
+
+  let muted = false;
+  const output = new Writable({
+    write(chunk, _encoding, callback) {
+      if (!muted) stdout.write(chunk);
+      callback();
+    },
+  });
+  const prompt = createInterface({ input: stdin, output, terminal: true });
+  try {
+    const profile = command === "bootstrap"
+      ? { company: await prompt.question("Company display name: "), name: await prompt.question("Administrator name: ") }
+      : { reason: await prompt.question("Recovery reason: ") };
+    const email = await prompt.question("Administrator email: ");
+    const operator = await prompt.question("Operator reference: ");
+    stdout.write("New password: ");
+    muted = true;
+    const password = await prompt.question("");
+    stdout.write("\nConfirm password: ");
+    const confirm = await prompt.question("");
+    stdout.write("\n");
+    if (password !== confirm) throw new OperatorInputError("Passwords do not match");
+    return { ...profile, email, operator, password };
+  } finally {
+    prompt.close();
+  }
+}
+
+function requiredField(input: Record<string, unknown>, key: string, limit: number) {
+  const value = input[key];
+  if (typeof value !== "string" || !value.trim() || value.trim().length > limit) {
+    throw new OperatorInputError(`Enter a valid ${key}`);
+  }
+  return value.trim();
+}
+
+async function main() {
+  const command = process.argv[2];
+  if (command !== "bootstrap" && command !== "recover-admin") {
+    throw new OperatorInputError("Use bootstrap or recover-admin");
+  }
+  const config = authConfig();
+  const input = await fields(command);
+  const email = requiredField(input, "email", 254).toLowerCase();
+  const operator = requiredField(input, "operator", 120);
+  const password = input.password;
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new OperatorInputError("Enter a valid administrator email");
+  if (typeof password !== "string" || password.length < 15 || password.length > 128) {
+    throw new OperatorInputError("Password must be 15–128 characters");
+  }
+  const { db, pool } = openDatabase();
+  try {
+    await db.transaction(async (tx) => {
+      await lockInstallation(tx);
+      const [installation] = await tx.select().from(installations);
+      if (command === "bootstrap") {
+        if (installation) throw new Problem(409, "ALREADY_BOOTSTRAPPED", "Installation already provisioned");
+        const displayName = requiredField(input, "company", 120);
+        const name = requiredField(input, "name", 120);
+        const companyId = randomUUID();
+        const installationId = randomUUID();
+        const auth = createProvisioner(tx, config);
+        const { user: administrator } = await auth.api.signUpEmail({ body: { name, email, password } });
+        await tx.insert(companies).values({ id: companyId, displayName });
+        await tx.insert(installations).values({ id: installationId, companyId });
+        await tx.insert(administrators).values({ companyId, userId: administrator.id });
+        await tx.insert(audit).values({
+          event: "installation.bootstrapped", actor: operator, target: administrator.id, detail: { installationId, companyId },
+        });
+        return;
+      }
+
+      const lease = await tx.execute<{ acquired: boolean }>(sql`select pg_try_advisory_xact_lock(728641, 3) as acquired`);
+      if (!lease.rows[0]?.acquired) throw new OperatorInputError("Stop the API before running recovery");
+      if (!installation) throw new OperatorInputError("Installation is not provisioned");
+      const [administrator] = await tx.select({ id: user.id })
+        .from(user).innerJoin(administrators, eq(administrators.userId, user.id))
+        .where(and(eq(administrators.companyId, installation.companyId), eq(user.email, email)));
+      if (!administrator) throw new OperatorInputError("No matching installation administrator");
+      const reason = requiredField(input, "reason", 500);
+      const credential = await tx.update(account).set({ password: await hashPassword(password) })
+        .where(and(eq(account.userId, administrator.id), eq(account.providerId, "credential")))
+        .returning({ id: account.id });
+      if (credential.length !== 1) throw new Error("Administrator credential is missing or ambiguous");
+      await tx.update(user).set({ twoFactorEnabled: false }).where(eq(user.id, administrator.id));
+      await tx.delete(twoFactor).where(eq(twoFactor.userId, administrator.id));
+      await tx.delete(session).where(eq(session.userId, administrator.id));
+      const pending = await tx.delete(verification).where(eq(verification.value, administrator.id))
+        .returning({ identifier: verification.identifier });
+      if (pending.length) {
+        await tx.delete(verification).where(inArray(verification.identifier,
+          pending.map(({ identifier }) => `2fa-attempts-${identifier}`)));
+      }
+      await tx.insert(audit).values({
+        event: "administrator.recovered", actor: operator, target: administrator.id, detail: { reason },
+      });
+    });
+    console.log(command === "bootstrap" ? "Administrator provisioned" : "Administrator recovered; enroll MFA again");
+  } finally {
+    await pool.end();
+  }
+}
+
+main().catch((error: unknown) => {
+  console.error(error instanceof Problem ? `${error.code}: ${error.message}` :
+    error instanceof OperatorInputError ? error.message : "Operator command failed; no changes were committed");
+  process.exitCode = 1;
+});
