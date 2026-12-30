@@ -1,5 +1,6 @@
 import { Slider as SliderPrimitive } from "@base-ui/react/slider";
 import { cn } from "cn";
+import { useId } from "react";
 
 function Slider({
   className,
@@ -11,6 +12,12 @@ function Slider({
   ...props
 }: SliderPrimitive.Root.Props & Pick<SliderPrimitive.Thumb.Props, "getAriaLabel">) {
   const _values = Array.isArray(value) ? value : Array.isArray(defaultValue) ? defaultValue : [min];
+  const sliderId = useId();
+  // Base UI addresses thumbs by their fixed slot, not by their changing value.
+  const thumbSlots = Array.from(
+    { length: _values.length },
+    (_, slot) => `${sliderId}-thumb-${slot}`,
+  );
 
   return (
     <SliderPrimitive.Root
@@ -33,10 +40,10 @@ function Slider({
             className="bg-primary select-none data-horizontal:h-full data-vertical:w-full"
           />
         </SliderPrimitive.Track>
-        {Array.from({ length: _values.length }, (_, index) => (
+        {thumbSlots.map((thumbId, index) => (
           <SliderPrimitive.Thumb
             data-slot="slider-thumb"
-            key={index}
+            key={thumbId}
             index={index}
             getAriaLabel={getAriaLabel}
             className="relative block size-5 shrink-0 rounded-full border border-ring bg-card ring-ring/50 select-none after:absolute after:-inset-2 hover:ring-3 focus-visible:ring-3 active:ring-3 disabled:pointer-events-none disabled:opacity-50"

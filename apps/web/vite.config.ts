@@ -65,5 +65,9 @@ export default defineConfig({
       },
     }),
   ]),
-  lint: { options: { typeAware: true, typeCheck: true } },
+  lint: {
+    plugins: ["react"],
+    options: { typeAware: true, typeCheck: true },
+    rules: { "react/no-array-index-key": "error" },
+  },
 });

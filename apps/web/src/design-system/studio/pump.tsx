@@ -23,7 +23,7 @@ function fasteners(x: number, r: number, count: number, paint: string) {
     const angle = ((i + 0.5) * 2 * Math.PI) / count;
     return (
       <g
-        key={i}
+        key={angle}
         transform={`translate(${x + 0.503 * r * Math.cos(angle)} ${1.114 * r * Math.sin(angle)})`}
         strokeWidth=".85"
       >
@@ -99,7 +99,7 @@ export function Pump({ className }: PumpProps) {
             const y = 47 * Math.sin(a);
             return (
               <path
-                key={i}
+                key={y}
                 transform={`translate(${223 + x} ${y})`}
                 d="M0 1.7H89L92 -1.4H3Z"
                 strokeWidth=".95"
@@ -137,8 +137,8 @@ export function Pump({ className }: PumpProps) {
           {casing(137, 45, 21, hot, steel)}
           <path d="M137 23.4H182Q191 22 192 8H148Z" fill={deep} strokeWidth=".8" />
           <path d="M154 -18H186M155 -15H187" stroke={shine} strokeWidth="2" />
-          {[0, 1, 2, 3, 4, 5, 6].map((i) => (
-            <path key={i} transform={`translate(${153 + 5 * i} 0)`} d="M0 -6V5" strokeWidth="2" />
+          {[153, 158, 163, 168, 173, 178, 183].map((x) => (
+            <path key={x} transform={`translate(${x} 0)`} d="M0 -6V5" strokeWidth="2" />
           ))}
           {casing(130, 8, 16, shade, steel)}
           {casing(100, 31, 18, steel, white)}
@@ -169,10 +169,10 @@ export function Pump({ className }: PumpProps) {
           <ellipse cy="-7" rx="22" ry="10" />
           <ellipse cy="-7" rx="12" ry="5.4" fill={steel} />
           <ellipse cy="-7" rx="9" ry="4" fill={ink} />
-          {Array.from({ length: 8 }, (_, i) => (
+          {Array.from({ length: 8 }, (_, i) => (i * Math.PI) / 4).map((angle) => (
             <ellipse
-              key={i}
-              transform={`translate(${17 * Math.cos((i * Math.PI) / 4)} ${-7 + 7.6 * Math.sin((i * Math.PI) / 4)})`}
+              key={angle}
+              transform={`translate(${17 * Math.cos(angle)} ${-7 + 7.6 * Math.sin(angle)})`}
               rx="1.65"
               ry=".85"
               fill={ink}
