@@ -1,8 +1,8 @@
 # T002 design-system foundation: shadcn/ui with Base UI
 
-**Foundation implemented; T002 business screens have not started.** The [Shift register design system](../core/design-system.md) is now applied to T001. The updated journey passed AC-001 on the built Linux stack using Chromium. The verified build is deployed to the [local preview](https://localhost:8443), with the existing database and setup state preserved.
+**Foundation implemented; T002 business screens have not started.** The shadcn migration first applied Shift Register to T001 and passed AC-001 on the built Linux stack in Chromium. [Foundry](../core/design-system.md) supersedes the visual specification below.
 
-The design is recognizable by its cobalt index mark, the alignment of work details with decisions, and brief feedback that follows the user's actions. **Selection is not authorization.** A tap can change the selected row immediately; it cannot authorize work or confirm a save. Keep one product UI built on official shadcn components, not a second library, standalone showcase or starter app.
+The foundation uses an index mark, the alignment of work details with decisions, and brief feedback that follows the user's actions. **Selection is not authorization.** A tap can change the selected row immediately; it cannot authorize work or confirm a save. Keep one product UI built on official shadcn components, not a second library, standalone showcase or starter app.
 
 ## Baseline and migration decisions
 
@@ -11,7 +11,7 @@ The design is recognizable by its cobalt index mark, the alignment of work detai
 | The [masthead](../../apps/web/src/main.tsx) and [global CSS](../../apps/web/src/styles.css) give every step a heavy header, underline and blue-edged panel. | One low-profile masthead, one continuous work surface and one index mark. On wide screens put the step labels beside the form, on phones above it. | The form is the focus. Progress remains visible without a stack of boxes. |
 | The [setup feature](../../apps/web/src/setup.tsx) owns its own panels, messages, field errors and button variants. | Source-owned shadcn Base UI controls with shared defaults, composed by the feature. Keep the existing server state, React Hook Form/Zod and Better Auth logic. | The next feature reuses both interaction behavior and appearance. |
 | Native disclosures and text changes give little visual feedback. Only some actions have busy states. | Subtle press, disclosure, selection and confirmation feedback. Stable labels and explicit pending, uncertain, denied and confirmed states. | A user can tell a registered press from a committed result. |
-| The [outage page](../../apps/web/public/offline.html) and [offline CSS](../../apps/web/public/offline.css) work independently of React. | Retain that fallback, align its colors, typography and focus treatment, and keep it free of private content. | A disconnected cold launch must not depend on hydration or reveal a cached session. |
+| The [outage page](../../apps/web/offline.html) and [offline CSS](../../apps/web/src/offline.css) work independently of React. | Retain that fallback, align its colors, typography and focus treatment, and keep it free of private content. | A disconnected cold launch must not depend on hydration or reveal a cached session. |
 | The web package has Vite+, TypeScript 7 and local Source Sans 3, but no shadcn configuration, Base UI, Tailwind or import alias. | Initialize only the web app in the existing pnpm workspace. | No replacement of the build, router, generated client or PWA. |
 
 ## Implementation sequence
@@ -94,8 +94,19 @@ The registry also generated Label and Separator dependencies. The sample used No
 
 ## Implementation evidence — 2026-12-29
 
-- The [web configuration](../../apps/web/components.json) uses official Base UI registry components, and the [theme stylesheet](../../apps/web/src/styles.css) defines the Shift Register colors, typography, focus and motion tokens. The [setup flow](../../apps/web/src/setup.tsx) uses them throughout Access, Activation and Company. The [public offline screen](../../apps/web/public/offline.html) still works without React.
+- The [web configuration](../../apps/web/components.json) used official Base UI registry components, and the [theme stylesheet](../../apps/web/src/styles.css) at the time defined the Shift Register colors, typography, focus and motion tokens. The [setup flow](../../apps/web/src/setup.tsx) used them throughout Access, Activation and Company. The [public offline screen](../../apps/web/offline.html) still works without React.
 - Strict frozen install, `pnpm run check`, `pnpm run build`, and the [disposable acceptance runner](../../scripts/acceptance.mjs) passed. The final Chromium AC-001 run passed in 25.9 seconds on the built Linux stack. New assertions verify linked error-summary focus, setup-step changes, reduced motion, the stable busy-button width during a delayed save, clearing stale success on edit, and unverified license status with Save disabled during a warm outage. Existing API and acceptance checks still pass.
 - Compared the synthetic before/after screenshots, including compact sign-in, phone MFA and activation, desktop settings, rejection and lost reply. The test's `PTW_REVIEW_DIR` option captures the redacted screenshots and a sign-in disclosure recording without entering credentials. No private keys, authenticator secrets or license contents are captured.
 - The main production JS changed from about 509 kB to 572 kB and the main CSS from 8.4 kB to 31.7 kB before compression. The final PWA precaches 18 public entries, about 766 KiB. The build still reports the existing large-chunk warning. The audit reported four moderate tooling advisories already present at T001, with no new high or critical reports.
 - Chromium covered the synthetic phone, tablet and desktop journey, keyboard and 200% text checks, and browser-emulated reduced motion. Non-Chromium browsers, manual screen-reader and forced-colors checks, and physical devices were not verified. T002 plant, area and account flows and AC-002 remain ahead.
+
+## Foundry adoption — 2026-12-30
+
+- The [Foundry specification](../core/design-system.md) and [theme tokens](../../apps/web/src/foundry.css) apply to the shared controls, T001 setup and the public offline page. The production build precaches 20 public entries totaling 863.26 KiB. It retains the existing large-chunk warning.
+- Build, type and lint checks passed. The gallery passed seven tests each in Chromium and WebKit. AC-001 passed on the built Linux stack after a synthetic clock-trust failure on the first run. Browser checks covered keyboard focus, forced colors, reduced motion and 200% text. Screen-reader and physical-device checks remain pending.
+
+## Phone-first Foundry
+
+- The [phone-first specification](../core/design-system.md#phone-first-layout-and-installed-pwa) covers full-width tasks, touch targets, safe areas, keyboard behavior and reflow. The setup and offline screens use the shared layout, and Base UI overlays follow the visible viewport.
+- The gallery passed ten tests each in Chromium and WebKit. The [mobile tests](../../tests/design-system/mobile.spec.mjs) cover touch targets, confirmation action order, safe areas and short viewports. The production build and AC-001 passed, including the standalone manifest, mobile setup width and cold offline screen.
+- The Android emulator launched the built preview from its home-screen icon in standalone mode and focused both sign-in fields. Its software keyboard stayed hidden. The iPhone simulator loaded the sign-in screen in Safari, and its input service blocked the home-screen installation. Physical iOS and Android installation and software-keyboard checks remain pending.

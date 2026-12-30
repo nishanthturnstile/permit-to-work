@@ -1,52 +1,72 @@
 # Permit to Work design system
 
-**Design target · Shift register.** A maintenance lead standing beside a pump should be able to tell which job is open, whether work may proceed and who acts next. An administrator setting up the site should recognize the same product. Use the clarity of a well-kept shift register, the responsiveness of a modern phone app and the [site's approved terminology](requirements.md). This is the specification for the [shadcn/ui + Base UI implementation](../implementation-plans/t002-design-system-foundation.md), not a claim that the current preview has been redesigned.
+**Foundry.** A maintenance lead standing beside a pump should be able to tell which job is open, whether work may proceed and who acts next. An administrator setting up the site should recognize the same product. Use the hierarchy of a maintenance permit sheet, with the work, place, revision and next action easy to locate at any width. Use the [site's approved terminology](requirements.md) and the source-owned [shadcn/ui and Base UI foundation](../implementation-plans/t002-design-system-foundation.md).
+
+## Review and reuse
+
+Foundry was selected for the installation journey and future plant and permit screens. The phone layout is the primary design for plant users. Its ruled sections and condensed titles distinguish the main task from the supporting record. The [design decision](design-directions.md) records the evaluation.
+
+Open the [development gallery](../../README.md#review-the-design-system) to compare working examples. It uses the same [theme tokens](../../apps/web/src/foundry.css), [shadcn/ui controls](../../apps/web/src/components/ui) and [shared patterns](../../apps/web/src/components) as the web application. The gallery reads the application's Foundry defaults. Customize the accent, corner radius and target height for the preview session, then copy the CSS to propose a change. Update the token table and stylesheet together when adopting a change.
+
+Import controls from `@/components/ui/<file>` and shared patterns from `@/components/<file>`. Use `TextField` for a labeled input with linked help or error text, `Message` for inline feedback and `RecordButton` for selectable rows. Keep data, permission checks and the selected record in the feature. Use the default button size for primary actions. Use semantic CSS variables for global styling and existing `variant`, `size`, `className` and Base UI `render` props where supported for local composition.
+
+Keep examples and synthetic records in [design-system](../../apps/web/src/design-system). New UI modules appear automatically in the component index. Add the example to its gallery section and map the filename in [component-index.tsx](../../apps/web/src/design-system/component-index.tsx) so search and **View examples** reach it.
 
 ## Direction
 
-**Make the current task unmistakable.** Give the work itself the largest type, keep timestamps aligned, and use one cobalt **index mark** to connect the user's selection with the content that changes. Borrow its shape from the edge of a tabbed permit sheet: a short, solid bar with one squared end and one rounded end. The mark identifies *where I am*, never *whether work is authorized*.
+**Make the current task unmistakable.** Give the work itself the largest type, keep timestamps aligned, and use one oxide **index mark** to connect the user's selection with the content that changes. Use a short, solid rule with square ends. The mark identifies *where I am*, never *whether work is authorized*.
 
 - **Setup:** the mark sits under Access, Activation or Company. Once a step is confirmed, it travels to the next label while the heading and new task appear. The user can always read the current step without waiting for the animation.
-- **The register:** a selected row gets the same mark on its leading edge and a pale blue surface. On a wide screen the adjacent detail shares its baseline and repeats the record ID. On a phone the record opens with the same ID, location and work scope in the same reading order. Returning restores the row, scroll position and filters.
+- **The register:** a selected row gets the same mark on its leading edge and a pale oxide surface. On a wide screen the adjacent detail shares its baseline and repeats the record ID. On a phone the record opens with the same ID, location and work scope in the same reading order. Returning restores the row, scroll position and filters.
 - **A work decision:** put the action beside the exact revision, place and authorized time window. Emphasize the time, not a decorative icon. A suspended job stays visibly suspended even when its row is selected. A shortened time window changes the displayed time immediately; never count down to a predicted Start.
 
-Use uninterrupted white work surfaces, cool gray gutters, crisp ink headings and generous space around decisions. Separate related rows with alignment and thin rules. Reserve elevation for a surface that actually overlays another. Avoid stacked dashboard cards, gradients behind work data, a pill for every label, or an animation on every row.
+Use uninterrupted warm paper, stone gutters, charcoal headings and generous space around decisions. Separate related rows with alignment and thin rules. Reserve elevation for a surface that actually overlays another. Avoid stacked dashboard cards, gradients behind work data, a pill for every label, or an animation on every row.
 
 ## Visual tokens
 
-Define colors once in semantic shadcn variables. A surface and the text/icon on it are a pair. Feature screens select roles, not hex values.
+Define Foundry in semantic shadcn variables in [foundry.css](../../apps/web/src/foundry.css) and map them to Tailwind utilities with `@theme inline` in [styles.css](../../apps/web/src/styles.css). Pair surfaces with their text and icon tokens. Browser chrome and the public offline page use the same palette. Use the stronger outline for control boundaries and the subtle rule for section separation.
+
+Keep `--card` and `--background` as six-digit hex values. The [web build](../../apps/web/vite.config.ts) reads them for browser chrome and the PWA manifest. Update the [192 px icon](../../apps/web/public/icon-192.png) and [512 px maskable icon](../../apps/web/public/icon-512.png) if the installed app mark changes.
 
 | Role | Value | Use |
 | --- | --- | --- |
-| Canvas / surface | `#F4F6F8` / `#FFFFFF` | Application gutters / forms, lists, menus and sheets |
-| Ink / supporting text | `#142538` / `#506174` | Headings, data and primary copy / descriptions and metadata |
-| Cobalt / pressed | `#2457D6` / `#1D46B0` | White-on-blue primary action; links and index mark on light surfaces |
-| Selected surface / foreground | `#E8EFFF` / `#142538` | Current location or selected record, with an additional non-color cue |
-| Separator / control outline | `#D6DFE8` / `#73859A` | Decorative rules / input boundaries on light surfaces |
-| Focus on light / dark | `#2457D6` / `#8FB8FF` | Solid 3 px outline with a 3 px gap, never clipped |
+| Canvas / surface | `#EFEEE9` / `#FFFEFA` | Application gutters / forms, lists, menus and sheets |
+| Ink / supporting text | `#20211E` / `#595B54` | Headings, data and primary copy / descriptions and metadata |
+| Oxide / pressed | `#B83808` / `#902800` | White-on-oxide primary action; links and index mark on light surfaces |
+| Selected surface / foreground | `#FFEADF` / `#20211E` | Current location or selected record, with an additional non-color cue |
+| Separator / control outline | `#C9C9BF` / `#787970` | Decorative rules / input boundaries on light surfaces |
+| Focus | `#B83808` | Solid 3 px outline with a 3 px gap, never clipped |
 | Confirmed | `#146451` on `#E4F5EF` | Confirmed result with a check and explicit text |
 | Attention | `#805000` on `#FFF1D6` | Unverified, pending or requires attention |
 | Stop or error | `#AA263C` on `#FCE9EC` | Suspended, window ended, rejected or invalid, each named explicitly |
 
-**Typography.** Bundle Source Sans 3 Variable locally. Use sentence case and left-aligned headings. Use tabular numerals for permit IDs, dates and times, not for all prose. Set sizes in rem; these examples assume a 16 px default. Allow text to wrap and controls to grow.
+**Typography.** Bundle Barlow Condensed 700, Source Sans 3 Variable and IBM Plex Mono 500 locally. Use Barlow Condensed for screen titles and section headings, Source Sans 3 for reading and controls, and tabular IBM Plex Mono for permit IDs, dates and decision times. Use sentence case and left-aligned headings. Set sizes in rem; these examples assume a 16 px default. Allow text to wrap and controls to grow.
 
 | Role | Size / line height · weight |
 | --- | --- |
-| Screen or work title | 28/32 px on compact layouts, 32/36 px where space permits · 700 |
-| Decision time | 24/28 px · 650, with zone and adjacent date when relevant |
-| Section heading | 20/26 px · 650 |
+| Screen or work title | 36/38 px on compact layouts, 48/50 px where space permits · 700 |
+| Decision time | 24/28 px · 500, with zone and adjacent date when relevant |
+| Section heading | 24/28 px · 700 |
 | Body, field value, primary action | 16/24 px · 400 for reading, 600–650 for labels and actions |
 | Supporting text | 14/20 px · 450–550; never the only place to find a blocking condition |
 
-**Shape and density.** Use 4, 8, 12, 16, 24 and 32 px spacing steps. Pair a label and control with 8 px; allow 16 px between fields and 24–32 px between groups. Use 8 px corners on controls, 12 px on a raised sheet, and square edges for register rows. A primary field or action has at least a 48 × 48 px target. Keep visual icons at 18–20 px within the target; use one consistent line-icon family. The index mark is 3 px thick and about 24 px long; it occupies reserved space, not a border added on selection.
+**Shape and density.** Use 4, 8, 12, 16, 24 and 32 px spacing steps. Pair a label and control with 8 px; allow 16 px between fields and 24–32 px between groups. Use 2 px corners on controls, 6 px on a raised sheet, and square edges for register rows. A primary field or action has at least a 48 × 48 px target. Use 20 px Lucide icons with square line ends and 2 px strokes. Smaller glyphs can fit compact controls. The index mark is 3 px thick and about 24 px long; it occupies reserved space, not a border added on selection.
 
-## Responsive structure
+## Phone-first layout and installed PWA
+
+- **Start with one task column.** Give forms, record rows and primary actions the available width inside the screen gutter. Put the task, current status, work location and next action high in the reading order. Add rails and split views as space permits. Keep the same source order, field labels and action names across layouts.
+- **Use touch-sized controls.** Primary actions, form fields and touch selection controls have 48 × 48 CSS px targets. Compact variants enlarge on touch-capable screens. Keep editable text at 16 CSS px or larger, preserve pinch zoom, and provide an explicit action for anything available by gesture or hover.
+- **Use the device's safe area.** The installed PWA launches in standalone mode. Use the shared screen gutter and safe-area tokens for the shell, offline screen and portaled overlays. Backgrounds can extend to the screen edge. Keep controls, headings and focus indicators clear of camera cutouts and the home indicator. Support portrait and landscape.
+- **Keep the keyboard and focus in view.** Let tasks scroll in document flow. Size scrollable sheets and dialogs to the visible viewport and return focus to the trigger on close. Keep validation and the next action reachable while editing. For longer modal forms, use a sheet with a visible title and close action. Keep essential actions in normal flow when they would overlap the keyboard.
+- **Use a list for phone workflows.** Show a compact row with the record identifier, status and essential context. Open the detail as a focused view with a clear return action that restores selection, filters and scroll. Use a locally scrolling table only where comparing columns is part of the task. Keep decorative imagery after the decision or leave it for larger layouts.
+
+The [Foundry tokens](../../apps/web/src/foundry.css) provide the screen gutter, safe-area insets and touch sizes. The [Base UI controls](../../apps/web/src/components/ui) retain their usual variants, sizes and composition APIs. [WebKit safe areas](https://webkit.org/blog/7929/designing-websites-for-iphone-x/) · [Web app display modes](https://developer.mozilla.org/en-US/docs/Web/Progressive_web_apps/Manifest/Reference/display)
 
 ### First access
 
 Use one quiet masthead with the product name and, when available, **Sign out**. Keep the wordmark and status cues legible without a tall dark banner. Use one continuous setup sheet, not a welcome hero or a set of floating cards. The slim three-part step indicator is a read-only ordered list with a named current step, not clickable tabs. Never suggest the user can skip MFA.
 
-- **Phone:** use a single column, 16 px outer spacing where it fits, and a full-width primary action after the fields. At large text sizes, wrap the step labels or show the current label and position without losing the accessible list. Keep help and keyboard focus in view.
+- **Phone:** use a single column with an edge-to-edge work surface and the shared gutter around the content. Place full-width primary actions after the fields. At large text sizes, wrap the step labels while retaining the accessible list. Keep help and keyboard focus in view.
 - **Wide:** give the sheet a compact step column and a task column up to 30 rem wide. Align the active mark and the task heading near the top. Keep room for the keyboard, errors and long file names; do not vertically recenter the form when its contents change.
 - **Access:** sign in, confirm the password for enrollment, scan a locally rendered QR or reveal the manual key, then verify a single pasteable code. Keep the QR still and unobstructed. Show recovery help from sign-in without revealing whether an arbitrary account exists.
 - **Activation:** present **Download activation request** as the outgoing file and **Import license** as the return action. Separate the two with a rule, not a pair of generic upload cards. Show the selected filename and the verified term or a specific rejection. A selected file is not an accepted license.
@@ -80,11 +100,11 @@ Group work details, crew, controls and review. Show upload progress and preview 
 
 | Moment | Behavior | Timing |
 | --- | --- | --- |
-| Pointer hover and press | On a fine pointer, darken an available action or tint a row. On press, compress the action's inner content to 98%, keeping its hit area fixed. Release or cancel returns to rest. | 100 ms press, 140 ms return |
-| Confirmed setup step or deliberate record selection | Move the index mark within its track, keeping text and the next action in place. Update selection semantics immediately. Skip travel on first paint, reflow, or a jump to another page. | 180 ms, ease in/out |
-| Help or manual key | Open content in document flow immediately. Rotate the disclosure chevron and fade in the new content; reverse cleanly if closed mid-action. | 160 ms in, 100 ms out |
-| Saving or importing | Acknowledge on submit with a stable-width busy action and a specific verb, e.g. **Saving…**. After confirmation, show a persistent check and message until the next edit. No artificial wait. | Immediate label; 140 ms icon reveal |
-| Menu or sheet, when needed | Anchor to the trigger or entry edge. Fade and move at most 4 px. Closing restores focus; a new interaction interrupts the previous transition. | 180 ms in, 120 ms out |
+| Pointer hover and press | On a fine pointer, darken an available action or tint a row. On press, move the action label down 1 px within its fixed hit area. Release or cancel returns to rest. | 100 ms press, 120 ms return |
+| Confirmed setup step or deliberate record selection | Move the index mark within its track, keeping text and the next action in place. Update selection semantics immediately. Skip travel on first paint, reflow, or a jump to another page. | 140 ms, ease in/out |
+| Help or manual key | Open content in document flow immediately. Rotate the disclosure chevron and fade in the new content; reverse cleanly if closed mid-action. | 140 ms in, 100 ms out |
+| Saving or importing | Acknowledge on submit with a stable-width busy action and a specific verb, e.g. **Saving…**. After confirmation, show a persistent check and message until the next edit. No artificial wait. | Immediate label, 140 ms icon reveal |
+| Menu or sheet, when needed | Anchor to the trigger or entry edge. Fade the surface into view. Closing restores focus; a new interaction interrupts the previous transition. | 140 ms in, 120 ms out |
 | Keyboard use, errors, expiry, revoked access, outage or stop | Update focus, controls, relevant text and action availability immediately. No slide, shake, fade-out of private data or queued animation. | 0 ms |
 
 Use `cubic-bezier(0.23, 1, 0.32, 1)` for arrivals and `cubic-bezier(0.65, 0, 0.35, 1)` for the index mark. Prefer CSS transforms and opacity, with explicit properties for small color changes. Never transition all properties. Under reduced motion, show the final state immediately without movement, spinning or smooth scrolling. Status text, checkmarks, focus and selection must work with animations disabled. Background refresh, reconnect and repeated clicks must not replay an entrance or steal focus.
@@ -97,7 +117,7 @@ Use `cubic-bezier(0.23, 1, 0.32, 1)` for arrivals and `cubic-bezier(0.65, 0, 0.3
 | Active | Only after server-confirmed Start: **Active until 18:00 IST** with explicit validity and site zone. Keep custody separate. |
 | Suspended or elapsed | Red stop symbol and text such as **Work window ended**. Show **Hand-back pending** separately when custody is unresolved. |
 | Save response lost | Keep edits visible. Show **Checking whether changes were saved** only while checking. Offer **Check whether saved** before any explicit retry. Never show a success check on a timer. |
-| Lost connection | Show **Plant server unreachable**, last-confirmed time and **Status unverified**. Replace live authority cues immediately, disable authoritative actions, retain open edits where allowed and offer **Check connection**. Point to the plant contingency. A cold offline launch shows only the public outage screen. |
+| Lost connection | Show **Plant server unreachable**, last-confirmed time and **Status unverified**. Replace live authority cues immediately, disable authoritative actions, retain open edits where allowed and offer **Check connection**. Point to the plant contingency. A cold offline launch shows only the public outage screen, with the same Foundry canvas, heading, mark and connection action. |
 | License inactive or clock untrusted | Distinguish not started, ended and clock check from a permit's work window. Remove operational data and navigation. Offer **Import license** or **Export records** only to people with the relevant grant and only when implemented. |
 | Recovery or training | Show **Reconciliation required** with the designated next actor. Only recovery roles see comparison and reopening actions. Label training surfaces, registers, PDFs and archives **Training** throughout. |
 
@@ -105,4 +125,4 @@ Use persistent labels and inline errors. After a failed submit, focus a linked s
 
 ## Design verification
 
-Target [WCAG 2.2 AA](https://www.w3.org/TR/WCAG22/). Check 320 and 390 px, tablet, wide desktop, 200% text, keyboard-only use, screen reader announcements, contrast, forced colors, reduced motion and print where applicable. Check one realistic permit across [T004–T007](implementation-plan.md#2-one-complete-permit); include restricted export when delivered. On physical phones verify home-screen launch, capture, keyboard overlap, logout, server loss and update prompts during edits. Record what was tested separately from what still requires site qualification.
+Target [WCAG 2.2 AA](https://www.w3.org/TR/WCAG22/). Review each workflow first at 320 and 390 px in touch mode, then in short landscape, tablet and wide desktop layouts. Check 200% text, keyboard-only use, screen reader announcements, contrast, forced colors, reduced motion and print where applicable. Check one realistic permit across [T004–T007](implementation-plan.md#2-one-complete-permit) and include restricted export when delivered. On installed iOS and Android phones, verify home-screen launch, safe areas, the native keyboard and file picker, capture, return navigation, logout, server loss and update prompts during edits. Record physical-device results separately from browser emulation.

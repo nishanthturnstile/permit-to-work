@@ -4,6 +4,17 @@ T001 is the local installation and first administrator journey: provision a name
 
 See the [core implementation plan](docs/core/implementation-plan.md) and [T001 implementation plan](docs/implementation-plans/t001-implementation-plan.md).
 
+## Review the design system
+
+Run `pnpm --filter @ptw/web dev --host 127.0.0.1` and open [the design system](http://127.0.0.1:5173/design-system). If Vite chooses another port, use its origin with the same path. The gallery runs only in development, uses synthetic data and needs no API, database or sign-in.
+
+- **Training permit** opens the [Foundry permit example](http://127.0.0.1:5173/design-system#studio) with review, stop and outage scenarios. See the [design system](docs/core/design-system.md) and [Foundry design decision](docs/core/design-directions.md).
+- Press `/` on desktop to search, or open the navigation panel on mobile. The [component index](http://127.0.0.1:5173/design-system#components) lists local exports and copyable imports.
+- Use **Customize** to compare accent colors, corner radii and target sizes. Copy the CSS to keep a proposal. Reset or reload to restore Foundry defaults.
+- Try the [button playground](http://127.0.0.1:5173/design-system#buttons), [form states](http://127.0.0.1:5173/design-system#fields) and [training register](http://127.0.0.1:5173/design-system#register). The examples have no operational effect.
+
+Run `pnpm run test:design-system` with Playwright Chromium installed. This suite starts or reuses the local development server on port 5173. The separate installation acceptance suite uses the production build.
+
 ## Build and verify
 
 Use Node **26.15.1** and pnpm **12.31.0**. TypeScript and Vite+ are installed from the workspace lockfile. Keep Node as the runtime for schema generation and migrations; Bun generated different SQL defaults in the compatibility probe.

@@ -1,3 +1,5 @@
+import { InstallationSteps } from "@/components/installation-steps";
+import { TextField } from "@/components/text-field";
 import {
   downloadActivationRequest,
   importLicense,
@@ -12,7 +14,9 @@ import { onlineManager, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createAuthClient } from "better-auth/react";
 import { twoFactorClient } from "better-auth/client/plugins";
 import { QRCodeSVG } from "qrcode.react";
-import { Check, ChevronDown, CircleAlert, Info, TriangleAlert } from "lucide-react";
+import { Message } from "@/components/message";
+import { Help } from "@/components/help";
+import { Wordmark } from "@/components/wordmark";
 import {
   useEffect,
   useRef,
@@ -23,8 +27,7 @@ import {
 } from "react";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
-import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
+import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
@@ -46,35 +49,6 @@ function rejected(data: unknown, fallback: string) {
   );
 }
 
-const messageStyles = {
-  error: { icon: CircleAlert, variant: "destructive", role: "alert" },
-  warning: { icon: TriangleAlert, variant: "warning", role: "alert" },
-  success: { icon: Check, variant: "success", role: "status" },
-  info: { icon: Info, variant: "default", role: "status" },
-} as const;
-
-function Message({
-  children,
-  kind,
-  animate = false,
-}: {
-  children: ReactNode;
-  kind: keyof typeof messageStyles;
-  animate?: boolean;
-}) {
-  const { icon: Icon, variant, role } = messageStyles[kind];
-  return (
-    <Alert variant={variant} role={role}>
-      <Icon
-        aria-hidden="true"
-        className={kind === "success" ? "setup-confirmation-icon" : undefined}
-        data-enter={animate}
-      />
-      <span>{children}</span>
-    </Alert>
-  );
-}
-
 function Panel({ title, children }: { title: string; children: ReactNode }) {
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
@@ -87,23 +61,6 @@ function Panel({ title, children }: { title: string; children: ReactNode }) {
       </h1>
       {children}
     </section>
-  );
-}
-
-function Help({ label, children }: { label: string; children: ReactNode }) {
-  const [pointer, setPointer] = useState(false);
-  return (
-    <Collapsible className="setup-disclosure" data-pointer={pointer}>
-      <CollapsibleTrigger
-        render={<Button type="button" variant="ghost" />}
-        onPointerDown={() => setPointer(true)}
-        onKeyDown={() => setPointer(false)}
-      >
-        <span>{label}</span>
-        <ChevronDown data-icon="inline-end" aria-hidden="true" />
-      </CollapsibleTrigger>
-      <CollapsibleContent className="setup-disclosure-content">{children}</CollapsibleContent>
-    </Collapsible>
   );
 }
 
@@ -195,34 +152,22 @@ function SignIn({
           </Alert>
         )}
         <FieldGroup className="gap-4">
-          <Field data-invalid={Boolean(form.formState.errors.email)}>
-            <FieldLabel htmlFor="email">Administrator email</FieldLabel>
-            <Input
-              id="email"
-              type="email"
-              autoComplete="username"
-              {...form.register("email")}
-              aria-invalid={Boolean(form.formState.errors.email)}
-              aria-describedby={form.formState.errors.email ? "email-error" : undefined}
-            />
-            <FieldError id="email-error" errors={[form.formState.errors.email]} role={undefined} />
-          </Field>
-          <Field data-invalid={Boolean(form.formState.errors.password)}>
-            <FieldLabel htmlFor="password">Password</FieldLabel>
-            <Input
-              id="password"
-              type="password"
-              autoComplete="current-password"
-              {...form.register("password")}
-              aria-invalid={Boolean(form.formState.errors.password)}
-              aria-describedby={form.formState.errors.password ? "password-error" : undefined}
-            />
-            <FieldError
-              id="password-error"
-              errors={[form.formState.errors.password]}
-              role={undefined}
-            />
-          </Field>
+          <TextField
+            label="Administrator email"
+            error={form.formState.errors.email?.message}
+            id="email"
+            type="email"
+            autoComplete="username"
+            {...form.register("email")}
+          />
+          <TextField
+            label="Password"
+            error={form.formState.errors.password?.message}
+            id="password"
+            type="password"
+            autoComplete="current-password"
+            {...form.register("password")}
+          />
         </FieldGroup>
         {failure && <Message kind="error">{failure}</Message>}
         <div className="setup-actions">
@@ -266,19 +211,16 @@ function CodeForm({ onDone }: { onDone: () => Promise<unknown> }) {
       })}
     >
       <FieldGroup className="gap-4">
-        <Field data-invalid={Boolean(form.formState.errors.code)}>
-          <FieldLabel htmlFor="authenticator-code">Authenticator code</FieldLabel>
-          <Input
-            id="authenticator-code"
-            inputMode="numeric"
-            autoComplete="one-time-code"
-            maxLength={6}
-            {...form.register("code")}
-            aria-invalid={Boolean(form.formState.errors.code)}
-            aria-describedby={form.formState.errors.code ? "code-error" : undefined}
-          />
-          <FieldError id="code-error" errors={[form.formState.errors.code]} role={undefined} />
-        </Field>
+        <TextField
+          label="Authenticator code"
+          error={form.formState.errors.code?.message}
+          id="authenticator-code"
+          inputMode="numeric"
+          autoComplete="one-time-code"
+          className="font-mono"
+          maxLength={6}
+          {...form.register("code")}
+        />
       </FieldGroup>
       {failure && <Message kind="error">{failure}</Message>}
       <div className="setup-actions">
@@ -342,22 +284,14 @@ function Enroll({ onDone }: { onDone: () => Promise<unknown> }) {
             })}
           >
             <FieldGroup className="gap-4">
-              <Field data-invalid={Boolean(form.formState.errors.password)}>
-                <FieldLabel htmlFor="confirm-password">Confirm password</FieldLabel>
-                <Input
-                  id="confirm-password"
-                  type="password"
-                  autoComplete="current-password"
-                  {...form.register("password")}
-                  aria-invalid={Boolean(form.formState.errors.password)}
-                  aria-describedby={form.formState.errors.password ? "confirm-error" : undefined}
-                />
-                <FieldError
-                  id="confirm-error"
-                  errors={[form.formState.errors.password]}
-                  role={undefined}
-                />
-              </Field>
+              <TextField
+                label="Confirm password"
+                error={form.formState.errors.password?.message}
+                id="confirm-password"
+                type="password"
+                autoComplete="current-password"
+                {...form.register("password")}
+              />
             </FieldGroup>
             {failure && <Message kind="error">{failure}</Message>}
             <div className="setup-actions">
@@ -661,22 +595,14 @@ function Company({
                 : ""}
           </p>
           <FieldGroup className="gap-4">
-            <Field data-invalid={Boolean(form.formState.errors.displayName)}>
-              <FieldLabel htmlFor="display-name">Company display name</FieldLabel>
-              <Input
-                id="display-name"
-                {...form.register("displayName", { onChange: () => setConfirmed("") })}
-                maxLength={120}
-                readOnly={Boolean(pending || operation) || !reachable}
-                aria-invalid={Boolean(form.formState.errors.displayName)}
-                aria-describedby={form.formState.errors.displayName ? "name-error" : undefined}
-              />
-              <FieldError
-                id="name-error"
-                errors={[form.formState.errors.displayName]}
-                role={undefined}
-              />
-            </Field>
+            <TextField
+              label="Company display name"
+              error={form.formState.errors.displayName?.message}
+              id="display-name"
+              {...form.register("displayName", { onChange: () => setConfirmed("") })}
+              maxLength={120}
+              readOnly={Boolean(pending || operation) || !reachable}
+            />
           </FieldGroup>
           <div className="setup-actions">
             {pending ? (
@@ -786,14 +712,7 @@ export function Setup() {
     <>
       <header className="masthead">
         <div className="masthead-inner">
-          <span className="wordmark">
-            <span className="wordmark-marker" aria-hidden="true">
-              <i />
-              <i />
-              <i />
-            </span>
-            Permit to Work
-          </span>
+          <Wordmark />
           {stage && !["bootstrap", "sign-in", "challenge"].includes(stage) && (
             <Button
               type="button"
@@ -816,20 +735,10 @@ export function Setup() {
         }}
       >
         <div className="setup-sheet">
-          <div
-            className="setup-steps"
-            data-current={activeStep}
-            data-track={Boolean(!unverified && motionDestination && stage === motionDestination)}
-          >
-            <ol aria-label="Installation steps">
-              {["Access", "Activation", "Company"].map((label, index) => (
-                <li key={label} aria-current={activeStep === index ? "step" : undefined}>
-                  {label}
-                </li>
-              ))}
-            </ol>
-            <span className="setup-index" aria-hidden="true" />
-          </div>
+          <InstallationSteps
+            current={activeStep}
+            track={Boolean(!unverified && motionDestination && stage === motionDestination)}
+          />
           <div className="setup-content">
             {(authFailure || unverified) && (
               <div className="setup-feedback">
@@ -863,13 +772,11 @@ export function Setup() {
                   Ask plant IT to run the local bootstrap command and create your named
                   administrator account.
                 </p>
-                <Button
-                  type="button"
-                  className="justify-self-start"
-                  onClick={() => void state.refetch()}
-                >
-                  Check setup status
-                </Button>
+                <div className="setup-actions">
+                  <Button type="button" onClick={() => void state.refetch()}>
+                    Check setup status
+                  </Button>
+                </div>
               </Panel>
             )}
             {stage === "sign-in" && (

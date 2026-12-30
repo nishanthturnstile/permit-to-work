@@ -145,7 +145,16 @@ test("AC-001: first access, local activation, durable settings and recovery", as
     expect((await read(page, "/api/health/ready")).status()).toBe(200);
     await page.setViewportSize({ width: 320, height: 730 });
     await page.goto("/");
-    await expect(page.getByRole("heading", { name: "Provision the installation" })).toBeVisible();
+    const installationTitle = page.getByRole("heading", { name: "Provision the installation" });
+    await expect(installationTitle).toBeVisible();
+    await expect(installationTitle).toHaveCSS("font-family", /Barlow Condensed/);
+    await expect(page.locator("body")).toHaveCSS("background-color", "rgb(239, 238, 233)");
+    await expect(page.locator('meta[name="viewport"]')).toHaveAttribute("content", /viewport-fit=cover/);
+    await expect(page.locator('link[rel="apple-touch-icon"]')).toHaveAttribute("href", "/icon-192.png");
+    const manifest = await read(page, "/manifest.webmanifest");
+    expect(manifest.ok()).toBe(true);
+    expect(await manifest.json()).toMatchObject({ display: "standalone", start_url: "/" });
+    await expect(page.locator(".setup-sheet")).toHaveCSS("width", "320px");
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
     expect((await read(page, "/api/company-settings")).status()).toBe(401);
     expect((await post(page, "/api/auth/sign-up/email", bootstrap)).status()).toBe(404);
@@ -246,7 +255,7 @@ test("AC-001: first access, local activation, durable settings and recovery", as
     await page.getByRole("button", { name: "Import license" }).click();
     await expect(page.getByRole("heading", { name: "Company settings" })).toBeVisible();
     await expect(page.getByRole("listitem").filter({ hasText: "Company" })).toHaveAttribute("aria-current", "step");
-    await expect(page.locator(".setup-index")).toHaveCSS("transition-duration", "0.18s");
+    await expect(page.locator(".setup-index")).toHaveCSS("transition-duration", "0.14s");
     await page.emulateMedia({ reducedMotion: "reduce" });
     await expect(page.locator(".setup-index")).toHaveCSS("transition-duration", "0s");
     await page.emulateMedia({ reducedMotion: "no-preference" });
@@ -323,7 +332,12 @@ test("AC-001: first access, local activation, durable settings and recovery", as
       await expect(page.getByText("License status unverified", { exact: true })).toBeVisible();
       await expect(page.getByRole("button", { name: "Save changes" })).toBeDisabled();
       await page.goto("/");
-      await expect(page.getByRole("heading", { name: "Plant server unreachable" })).toBeVisible();
+      const offlineTitle = page.getByRole("heading", { name: "Plant server unreachable" });
+      await expect(offlineTitle).toBeVisible();
+      await expect(offlineTitle).toHaveCSS("font-family", /Barlow Condensed/);
+      await expect(page.locator("body")).toHaveCSS("background-color", "rgb(239, 238, 233)");
+      await expect(page.getByRole("link", { name: "Check connection" })).toHaveCSS("background-color", "rgb(184, 56, 8)");
+      await expect(page.locator('meta[name="viewport"]')).toHaveAttribute("content", /viewport-fit=cover/);
       await expect(page.getByText("Utilities North Plant")).toHaveCount(0);
     } finally {
       await page.context().setOffline(false);

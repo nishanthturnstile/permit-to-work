@@ -1,0 +1,110 @@
+@import "@fontsource-variable/source-sans-3";
+@import "@fontsource/barlow-condensed/latin-700.css";
+@import "./foundry.css";
+
+body {
+  margin: 0;
+  background: var(--background);
+  color: var(--foreground);
+  font: 1rem/1.5 var(--body-face);
+}
+
+header {
+  background: var(--card);
+  border-block-end: 1px solid var(--border);
+}
+
+.wordmark {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  max-inline-size: 76rem;
+  min-block-size: 3.75rem;
+  margin-inline: auto;
+  padding: 0.25rem clamp(var(--screen-gutter), 4vw, 2.5rem);
+  font: 700 1.5rem/1.1 var(--title-face);
+}
+
+.wordmark svg {
+  flex: none;
+  fill: var(--primary);
+}
+
+main {
+  box-sizing: border-box;
+  inline-size: min(34rem, calc(100% - min(2rem, 8vw)));
+  margin: clamp(1.5rem, 7vh, 4rem) auto;
+  padding: min(2rem, 5vw);
+  border: 1px solid var(--border);
+  border-block-start: 2px solid var(--foreground);
+  background: var(--card);
+  overflow-wrap: anywhere;
+}
+
+h1 {
+  margin: 0;
+  font: 700 var(--screen-title-size)/1.05 var(--title-face);
+  hyphens: auto;
+}
+
+p {
+  margin-block: 1rem var(--section-gap);
+  color: var(--muted-foreground);
+}
+
+a {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  min-block-size: var(--control-size);
+  max-inline-size: 100%;
+  padding-inline: min(1rem, 5vw);
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  background: var(--primary);
+  color: var(--primary-foreground);
+  font-weight: 650;
+  text-underline-offset: 3px;
+}
+
+a:hover,
+a:active {
+  background: var(--primary-pressed);
+}
+
+a:focus-visible {
+  outline: 3px solid var(--ring);
+  outline-offset: 3px;
+}
+
+@media (width < 40rem) {
+  body {
+    display: flex;
+    flex-direction: column;
+  }
+
+  main {
+    flex: 1;
+    inline-size: 100%;
+    margin: 0;
+    padding: 1.25rem var(--screen-gutter) 1.5rem;
+    border-inline: 0;
+    border-block-end: 0;
+  }
+
+  a {
+    inline-size: 100%;
+    justify-content: center;
+    text-align: center;
+  }
+}
+
+@media (forced-colors: active) {
+  a {
+    border-color: LinkText;
+  }
+
+  a:focus-visible {
+    outline-color: Highlight;
+  }
+}
