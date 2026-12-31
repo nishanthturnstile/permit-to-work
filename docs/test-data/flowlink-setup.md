@@ -87,7 +87,7 @@ Choose the plant first. Move only the listed units from that plant's Default Are
 
 ## Employee area assignments
 
-Use the date shown in the plant's roster. **Current** starts today with No expiry. **Expired** starts 30 days ago and ends yesterday. **Scheduled** starts in seven days with No expiry. For a partially populated installation, preserve equivalent assignments and review date overlaps. To test coverage, activate Meera, Arun, Divya and Karthik through the standard setup and MFA flow. Confirm Pattern and Stores has one covered owner, Finishing and Fabrication has two distinct covered approvers, and Maintenance and Utilities has an expired approval assignment. Other users can start awaiting activation.
+Use the date shown in the plant's roster. **Current** starts today with No expiry. **Expired** starts 30 days ago and ends yesterday. **Scheduled** starts in seven days with No expiry. For a partially populated installation, match the employee, area, role and date window. Preserve historical assignments and check for overlaps. To reproduce the covered preview, activate the six named area owners and Karthik, the second approver in Finishing and Fabrication, through the standard setup and MFA flow. Arun is an optional requester account for permit testing. Confirm each named area has a covered owner and Finishing and Fabrication has two distinct covered approvers. Maintenance and Utilities retains one expired assignment in its history alongside the current one. Other users can start awaiting activation.
 
 | Plant | Area | Login | Assignment role | Dates |
 | --- | --- | --- | --- | --- |
@@ -107,6 +107,7 @@ Use the date shown in the plant's roster. **Current** starts today with No expir
 | Foundry 2 | Melt and Pour | priya.das | Area owner | Current |
 | Foundry 2 | Melt and Pour | naveen.rao | Supervisor | Current |
 | Foundry 2 | Maintenance and Utilities | asha.thomas | Area owner | Expired |
+| Foundry 2 | Maintenance and Utilities | asha.thomas | Area owner | Current |
 
 ## Contractors
 

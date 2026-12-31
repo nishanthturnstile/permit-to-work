@@ -45,9 +45,10 @@ function App() {
 
 const rootRoute = createRootRoute({ component: App });
 const onboardingRoute = createRoute({ getParentRoute: () => rootRoute, path: "/onboarding" });
+const workspaceRoute = createRoute({ getParentRoute: () => rootRoute, path: "/workspace" });
 const activationRoute = createRoute({ getParentRoute: () => rootRoute, path: "/user-activation" });
 const router = createRouter({
-  routeTree: rootRoute.addChildren([onboardingRoute, activationRoute]),
+  routeTree: rootRoute.addChildren([onboardingRoute, workspaceRoute, activationRoute]),
 });
 const mount = document.getElementById("root");
 if (!mount) throw new Error("Missing app mount");

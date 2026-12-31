@@ -1,8 +1,8 @@
-import { and, eq, isNull } from "drizzle-orm";
+import { and, eq, inArray, isNull } from "drizzle-orm";
 import type { FastifyInstance, FastifyRequest } from "fastify";
 import type { TypeBoxTypeProvider } from "@fastify/type-provider-typebox";
-import { Type } from "typebox";
-import { lockInstallation, type Database, type Reader } from "./db/database.js";
+import { Type, type Static } from "typebox";
+import { lockInstallation, type Database, type Reader, type Transaction } from "./db/database.js";
 import { audit, companies, companyUsers, organizationUnits, permitAreaMemberships, permitAreas } from "./db/schema.js";
 import type { Actor } from "./identity.js";
 import { uuidSchema } from "./license.js";
@@ -11,6 +11,7 @@ import { Problem, problemResponse } from "./problems.js";
 const choice = Type.Object({ id: uuidSchema, name: Type.String() });
 const areaSchema = Type.Object({
   ...choice.properties,
+  revision: Type.Integer({ minimum: 1 }),
   ownerId: Type.Union([uuidSchema, Type.Null()]),
   secondApproverId: Type.Union([uuidSchema, Type.Null()]),
 });
@@ -19,12 +20,18 @@ const plantSchema = Type.Object({
   units: Type.Array(Type.Object({ ...choice.properties, parentId: uuidSchema, areaId: uuidSchema })),
   users: Type.Array(Type.Object({ ...choice.properties, email: Type.String() })),
 });
-const createSchema = Type.Object({
-  id: uuidSchema,
+const areaFields = {
   name: Type.String({ minLength: 1, maxLength: 100 }),
   ownerId: uuidSchema,
   secondApproverId: areaSchema.properties.secondApproverId,
+};
+const createSchema = Type.Object({
+  ...areaFields, id: uuidSchema,
   unitIds: Type.Array(uuidSchema, { minItems: 1, maxItems: 50000, uniqueItems: true }),
+});
+const editSchema = Type.Object({
+  ...areaFields, revision: areaSchema.properties.revision,
+  unitIds: Type.Array(uuidSchema, { maxItems: 50000, uniqueItems: true }),
 });
 const plantParams = Type.Object({ plantId: uuidSchema });
 const failure = {
@@ -88,6 +95,37 @@ function availableUsers(db: Reader, companyId: string) {
     .orderBy(companyUsers.name, companyUsers.email);
 }
 
+type PlantState = Awaited<ReturnType<typeof readPlant>>;
+type AreaMetadata = Pick<Static<typeof createSchema>, "name" | "ownerId" | "secondApproverId">;
+
+function verifyAreaMetadata(
+  plant: PlantState, users: Awaited<ReturnType<typeof availableUsers>>, id: string, area: AreaMetadata,
+) {
+  if (plant.areas.some(row => row.id !== id && row.name.toLowerCase() === area.name.toLowerCase()))
+    throw new Problem(409, "AREA_NAME_IN_USE", "That area name is already used in this plant");
+  if (area.ownerId === area.secondApproverId)
+    throw new Problem(400, "APPROVERS_MUST_DIFFER", "Choose a different person as the second approver");
+  const userIds = new Set(users.map(user => user.id));
+  if (!userIds.has(area.ownerId) || (area.secondApproverId && !userIds.has(area.secondApproverId)))
+    throw new Problem(400, "INVALID_AREA_OWNER", "Select available users for the area owner and second approver");
+}
+
+function verifyUnits(plant: PlantState, plantId: string, areaId: string, selected: Set<string>) {
+  const units = plant.units.filter(unit => selected.has(unit.id));
+  if (units.length !== selected.size)
+    throw new Problem(400, "WRONG_PLANT_UNIT", "Select units below this plant only");
+  if (units.some(unit => unit.areaId !== plantId && unit.areaId !== areaId))
+    throw new Problem(409, "AREA_MEMBERSHIP_CHANGED", "Some selected units are already assigned. Review the available units and try again");
+}
+
+async function insertMemberships(tx: Transaction, areaId: string, unitIds: string[]) {
+  for (let start = 0; start < unitIds.length; start += 1000) {
+    await tx.insert(permitAreaMemberships).values(
+      unitIds.slice(start, start + 1000).map(unitId => ({ unitId, areaId })),
+    );
+  }
+}
+
 export function registerPermitAreas(app: FastifyInstance, db: Database | undefined, authorize: Access) {
   function database() {
     if (!db) throw new Error("No setup runtime configured");
@@ -140,32 +178,77 @@ export function registerPermitAreas(app: FastifyInstance, db: Database | undefin
         return { ...plant, users };
       throw new Problem(409, "AREA_ID_IN_USE", "A different area already uses this identity");
     }
-    if (plant.areas.some(area => area.name.toLowerCase() === name.toLowerCase()))
-      throw new Problem(409, "AREA_NAME_IN_USE", "That area name is already used in this plant");
-    if (ownerId === secondApproverId)
-      throw new Problem(400, "APPROVERS_MUST_DIFFER", "Choose a different person as the second approver");
-    const userIds = new Set(users.map(user => user.id));
-    if (!userIds.has(ownerId) || (secondApproverId && !userIds.has(secondApproverId)))
-      throw new Problem(400, "INVALID_AREA_OWNER", "Select available users for the area owner and second approver");
-    const withinPlant = plant.units.filter(unit => selected.has(unit.id));
-    if (withinPlant.length !== selected.size)
-      throw new Problem(400, "WRONG_PLANT_UNIT", "Select units below this plant only");
-    if (withinPlant.some(unit => unit.areaId !== plantId))
-      throw new Problem(409, "AREA_MEMBERSHIP_CHANGED", "Some selected units are already assigned. Review the available units and try again");
+    verifyAreaMetadata(plant, users, id, { name, ownerId, secondApproverId });
+    verifyUnits(plant, plantId, id, selected);
     const [areaWithId] = await tx.select({ id: permitAreas.id }).from(permitAreas).where(eq(permitAreas.id, id));
     if (areaWithId)
       throw new Problem(409, "AREA_ID_IN_USE", "A different area already uses this identity");
 
-    const area = { id, name, ownerId, secondApproverId };
+    const area = { id, name, ownerId, secondApproverId, revision: 1 };
     await tx.insert(permitAreas).values({ ...area, plantId });
-    // A unit can only have one explicit membership. Units without an entry are in their plant's Default Area.
-    for (let start = 0; start < unitIds.length; start += 1000) {
-      await tx.insert(permitAreaMemberships).values(unitIds.slice(start, start + 1000).map(unitId => ({ unitId, areaId: id })));
-    }
+    await insertMemberships(tx, id, unitIds);
     await tx.insert(audit).values({
       event: "permit_area.created", actor: actor.id, target: id,
       detail: { plantId, ownerId, secondApproverId: secondApproverId ?? "", movedUnitIds: unitIds.join(",") },
     });
     return { areas: [...plant.areas, area], units: plant.units.map(unit => selected.has(unit.id) ? { ...unit, areaId: id } : unit), users };
   }));
+
+  routes.put("/api/company-settings/areas/:plantId/:areaId", {
+    bodyLimit: 2 * 1024 * 1024,
+    schema: {
+      operationId: "editPermitArea", params: Type.Object({ plantId: uuidSchema, areaId: uuidSchema }),
+      body: editSchema, response: { 200: plantSchema, ...failure },
+    },
+  }, request => database().transaction(async tx => {
+    await lockInstallation(tx);
+    const { company, actor } = await authorize(tx, request);
+    const { plantId, areaId } = request.params;
+    const plant = await readPlant(tx, company, plantId);
+    if (areaId === plantId)
+      throw new Problem(400, "DEFAULT_AREA_FIXED", "Choose a named area to edit the mapping");
+    const current = plant.areas.find(area => area.id === areaId);
+    if (!current) throw new Problem(404, "AREA_NOT_FOUND", "Choose a saved area in this plant");
+
+    const { ownerId, secondApproverId, unitIds, revision } = request.body;
+    const name = request.body.name.trim();
+    if (!name) throw new Problem(400, "AREA_NAME_REQUIRED", "Enter an area name");
+    const existing = new Set(plant.units.filter(unit => unit.areaId === areaId).map(unit => unit.id));
+    const selected = new Set(unitIds);
+    const added = unitIds.filter(id => !existing.has(id));
+    const removed = [...existing].filter(id => !selected.has(id));
+    const metadataChanged = current.name !== name || current.ownerId !== ownerId ||
+      current.secondApproverId !== secondApproverId;
+    const changed = metadataChanged || added.length > 0 || removed.length > 0;
+
+    if (current.revision !== revision && (changed || current.revision !== revision + 1))
+      throw new Problem(409, "AREA_CHANGED", "This area changed elsewhere. Reopen the saved area before editing");
+
+    const users = await availableUsers(tx, company.id);
+    if (!changed) return { ...plant, users };
+    const next = { name, ownerId, secondApproverId, revision: revision + 1 };
+    verifyAreaMetadata(plant, users, areaId, next);
+    verifyUnits(plant, plantId, areaId, selected);
+
+    await tx.update(permitAreas).set(next).where(and(eq(permitAreas.plantId, plantId), eq(permitAreas.id, areaId)));
+    // Default Area is implicit. Remove memberships only for units currently in this area.
+    for (let start = 0; start < removed.length; start += 1000) {
+      await tx.delete(permitAreaMemberships).where(and(
+        eq(permitAreaMemberships.areaId, areaId), inArray(permitAreaMemberships.unitId, removed.slice(start, start + 1000)),
+      ));
+    }
+    await insertMemberships(tx, areaId, added);
+    await tx.insert(audit).values({
+      event: "permit_area.updated", actor: actor.id, target: areaId,
+      detail: {
+        plantId, revision: String(next.revision),
+        previousName: current.name, name,
+        previousOwnerId: current.ownerId ?? "", ownerId,
+        previousSecondApproverId: current.secondApproverId ?? "", secondApproverId: secondApproverId ?? "",
+        addedUnitIds: added.join(","), returnedUnitIds: removed.join(","),
+      },
+    });
+    return { ...await readPlant(tx, company, plantId), users };
+  }));
+
 }

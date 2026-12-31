@@ -1,13 +1,14 @@
 import { StepActions, SaveStep } from "./onboarding-navigation";
 import {
   createPermitArea,
+  editPermitArea,
   readAreaPlants,
   readPlantAreas,
   type CreatePermitAreaBody,
   type ReadPlantAreas200,
 } from "@ptw/api-client";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { ChevronDown, ChevronRight, LockKeyhole, Plus } from "lucide-react";
+import { ChevronDown, ChevronRight, LockKeyhole, Pencil, Plus } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -20,6 +21,8 @@ type Props = {
 };
 type Unit = ReadPlantAreas200["units"][number];
 type Draft = Omit<CreatePermitAreaBody, "unitIds">;
+type SavedArea = ReadPlantAreas200["areas"][number];
+type Baseline = { area: SavedArea; units: Unit[] };
 const countText = (count: number) => (count === 1 ? "1 unit" : count + " units");
 
 export function Areas({ onScopeChange, reachable }: Props) {
@@ -33,9 +36,10 @@ export function Areas({ onScopeChange, reachable }: Props) {
     },
   });
   const [chosenPlantId, setChosenPlantId] = useState("");
-  const [lastCreatedArea, setLastCreatedArea] = useState<string>();
+  const [lastSavedArea, setLastSavedArea] = useState<string>();
   const [collapsed, setCollapsed] = useState<Set<string>>(() => new Set());
   const [draft, setDraft] = useState<Draft>();
+  const [baseline, setBaseline] = useState<Baseline>();
   const [selected, setSelected] = useState<Set<string>>(() => new Set());
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("");
@@ -43,12 +47,14 @@ export function Areas({ onScopeChange, reachable }: Props) {
   const heading = useRef<HTMLHeadingElement>(null);
   const newArea = useRef<HTMLButtonElement>(null);
   const areaName = useRef<HTMLInputElement>(null);
+  const editButtons = useRef(new Map<string, HTMLButtonElement>());
 
   useEffect(() => heading.current?.focus(), []);
   const formOpen = Boolean(draft);
+  const draftId = draft?.id;
   useEffect(() => {
-    if (formOpen) areaName.current?.focus();
-  }, [formOpen]);
+    if (draftId) areaName.current?.focus();
+  }, [draftId]);
 
   const plantId = chosenPlantId || plants.data?.[0]?.id || "";
   const plantKey = ["company", "plant-areas", plantId];
@@ -75,25 +81,50 @@ export function Areas({ onScopeChange, reachable }: Props) {
     counts.set(unit.areaId, (counts.get(unit.areaId) ?? 0) + 1);
   }
   const available = data?.units.filter((unit) => unit.areaId === plantId) ?? [];
-  const moving = available.filter((unit) => selected.has(unit.id));
-  const hasStaleSelection = selected.size !== moving.length;
+  const originIds = new Set(baseline?.units.map((unit) => unit.id));
+
+  function unitEligible(unit: Unit) {
+    return unit.areaId === plantId || unit.areaId === baseline?.area.id;
+  }
+
+  const selectedUnits =
+    data?.units.filter((unit) => selected.has(unit.id) && unitEligible(unit)) ?? [];
+  const moving = selectedUnits.filter((unit) => !originIds.has(unit.id));
+  const returning = baseline?.units.filter((unit) => !selected.has(unit.id)) ?? [];
+  const hasStaleSelection = selected.size !== selectedUnits.length;
+  const savedArea = baseline && areaById.get(baseline.area.id);
+  const areaChanged = Boolean(baseline && savedArea?.revision !== baseline.area.revision);
   const approversDiffer = !draft?.secondApproverId || draft.ownerId !== draft.secondApproverId;
+  const ownersAvailable = Boolean(
+    draft &&
+    data?.users.some((user) => user.id === draft.ownerId) &&
+    (!draft.secondApproverId || data.users.some((user) => user.id === draft.secondApproverId)),
+  );
+
+  const dirty = Boolean(
+    draft &&
+    (baseline
+      ? draft.name !== baseline.area.name ||
+        draft.ownerId !== baseline.area.ownerId ||
+        draft.secondApproverId !== baseline.area.secondApproverId ||
+        selected.size !== originIds.size ||
+        [...selected].some((id) => !originIds.has(id))
+      : selected.size || draft.name.trim() || draft.ownerId || draft.secondApproverId),
+  );
   const canSave = Boolean(
     draft?.name.trim() &&
-    draft.ownerId &&
-    moving.length &&
+    ownersAvailable &&
+    (baseline ? dirty : selectedUnits.length) &&
     approversDiffer &&
     !locked &&
-    !hasStaleSelection,
+    !hasStaleSelection &&
+    !areaChanged,
   );
 
   useEffect(() => {
-    if (plantId) onScopeChange({ plantId, areaId: lastCreatedArea });
-  }, [plantId, lastCreatedArea, onScopeChange]);
+    if (plantId) onScopeChange({ plantId, areaId: lastSavedArea });
+  }, [plantId, lastSavedArea, onScopeChange]);
 
-  const dirty = Boolean(
-    draft && (selected.size || draft.name.trim() || draft.ownerId || draft.secondApproverId),
-  );
   function mayLeave() {
     return !dirty || window.confirm("Discard the unsaved area and unit selection?");
   }
@@ -101,12 +132,41 @@ export function Areas({ onScopeChange, reachable }: Props) {
   function changePlant(next: string) {
     if (!mayLeave()) return;
     setChosenPlantId(next);
-    setLastCreatedArea(undefined);
+    setLastSavedArea(undefined);
     setDraft(undefined);
+    setBaseline(undefined);
     setSelected(new Set());
     setCollapsed(new Set());
     setError("");
     setNotice("");
+  }
+
+  function startEditing(area: SavedArea) {
+    if (!area.ownerId || !mayLeave()) return;
+    const units = data?.units.filter((unit) => unit.areaId === area.id) ?? [];
+    setDraft({
+      id: area.id,
+      name: area.name,
+      ownerId: area.ownerId,
+      secondApproverId: area.secondApproverId,
+    });
+    setBaseline({ area, units });
+    setSelected(new Set(units.map((unit) => unit.id)));
+    setCollapsed(new Set());
+    setNotice("");
+    setError("");
+  }
+
+  function restoreFocus(areaId?: string) {
+    requestAnimationFrame(() => {
+      (areaId
+        ? editButtons.current.get(areaId)
+        : newArea.current?.disabled
+          ? undefined
+          : newArea.current
+      )?.focus();
+      if (!areaId && newArea.current?.disabled) heading.current?.focus();
+    });
   }
 
   function update(changes: Partial<Draft>) {
@@ -117,9 +177,10 @@ export function Areas({ onScopeChange, reachable }: Props) {
   function cancel() {
     if (!mayLeave()) return;
     setDraft(undefined);
+    setBaseline(undefined);
     setSelected(new Set());
     setError("");
-    requestAnimationFrame(() => newArea.current?.focus());
+    restoreFocus(baseline?.area.id);
   }
 
   async function save() {
@@ -128,27 +189,46 @@ export function Areas({ onScopeChange, reachable }: Props) {
     setError("");
     try {
       await client.cancelQueries({ queryKey: plantKey });
-      const response = await createPermitArea(plantId, {
-        ...draft,
-        unitIds: moving.map((unit) => unit.id),
-      });
+      const unitIds = selectedUnits.map((unit) => unit.id);
+      const response = baseline
+        ? await editPermitArea(plantId, draft.id, {
+            name: draft.name,
+            ownerId: draft.ownerId,
+            secondApproverId: draft.secondApproverId,
+            unitIds,
+            revision: baseline.area.revision,
+          })
+        : await createPermitArea(plantId, { ...draft, unitIds });
       if (response.status !== 200) {
         setError(response.data.title);
-        if (response.data.code === "AREA_MEMBERSHIP_CHANGED") await plant.refetch();
+        if (["AREA_MEMBERSHIP_CHANGED", "AREA_CHANGED"].includes(response.data.code))
+          await plant.refetch();
         if (response.status === 401 || response.status === 403)
           void client.invalidateQueries({ queryKey: ["setup"] });
         return;
       }
       client.setQueryData(plantKey, response.data);
-      setLastCreatedArea(draft.id);
+      setLastSavedArea(draft.id);
       setDraft(undefined);
+      setBaseline(undefined);
       setSelected(new Set());
       setNotice(
-        draft.name.trim() + " created. Moved " + countText(moving.length) + " from Default Area.",
+        baseline
+          ? [
+              draft.name.trim() + " updated.",
+              moving.length ? "Added " + countText(moving.length) + " from Default Area." : "",
+              returning.length
+                ? "Returned " + countText(returning.length) + " to Default Area."
+                : "",
+            ]
+              .filter(Boolean)
+              .join(" ")
+          : draft.name.trim() +
+              " created. Moved " +
+              countText(moving.length) +
+              " from Default Area.",
       );
-      requestAnimationFrame(() =>
-        (newArea.current?.disabled ? heading.current : newArea.current)?.focus(),
-      );
+      restoreFocus(baseline?.area.id);
     } catch {
       setError("Save unconfirmed. Retry with the same selection to check the result.");
     } finally {
@@ -178,7 +258,7 @@ export function Areas({ onScopeChange, reachable }: Props) {
 
   function availableBranch(unit: Unit): Unit[] {
     return [
-      ...(unit.areaId === plantId ? [unit] : []),
+      ...(unitEligible(unit) ? [unit] : []),
       ...(children.get(unit.id) ?? []).flatMap(availableBranch),
     ];
   }
@@ -188,7 +268,7 @@ export function Areas({ onScopeChange, reachable }: Props) {
     const open = !collapsed.has(unit.id);
     const eligible = draft ? availableBranch(unit) : [];
     const checkedCount = eligible.filter((item) => selected.has(item.id)).length;
-    const assigned = unit.areaId !== plantId;
+    const assigned = !unitEligible(unit);
     const checked = !assigned && eligible.length > 0 && checkedCount === eligible.length;
     const mixed = !assigned && checkedCount > 0 && !checked;
     return (
@@ -218,7 +298,7 @@ export function Areas({ onScopeChange, reachable }: Props) {
                 type="checkbox"
                 aria-label={unit.name}
                 aria-describedby={"area-status-" + unit.id}
-                disabled={locked || assigned}
+                disabled={locked || assigned || areaChanged}
                 checked={checked}
                 ref={(input) => {
                   if (input) input.indeterminate = mixed;
@@ -273,9 +353,11 @@ export function Areas({ onScopeChange, reachable }: Props) {
             )}
           </header>
           <p className="setup-intro">
-            {draft
-              ? "Select units to move from Default Area. Selecting a branch includes all available units below it."
-              : "Create areas within one plant. Only units in Default Area can move into a new area."}
+            {baseline
+              ? "Keep the units that belong in this area checked. Unchecked members return to Default Area when you save."
+              : draft
+                ? "Select units to move from Default Area. Selecting a branch includes all available units below it."
+                : "Create or edit named areas within the selected plant."}
           </p>
           {plants.error && <Message kind="error">{plants.error.message}</Message>}
           {!plants.data && !plants.error && <p role="status">Loading plants…</p>}
@@ -302,10 +384,31 @@ export function Areas({ onScopeChange, reachable }: Props) {
               <ul className="area-counts" aria-label="Areas in selected plant">
                 {data.areas.map((area) => (
                   <li key={area.id}>
-                    <strong>{area.name}</strong>
-                    <span className="text-sm text-muted-foreground">
-                      {countText(counts.get(area.id) ?? 0)}
-                    </span>
+                    {area.id === plantId ? (
+                      <>
+                        <strong>{area.name}</strong>
+                        <span className="text-sm text-muted-foreground">
+                          {countText(counts.get(area.id) ?? 0)}
+                        </span>
+                      </>
+                    ) : (
+                      <Button
+                        ref={(button) => {
+                          if (button) editButtons.current.set(area.id, button);
+                          else editButtons.current.delete(area.id);
+                        }}
+                        variant={baseline?.area.id === area.id ? "secondary" : "outline"}
+                        aria-label={`Edit area ${area.name}`}
+                        disabled={locked || Boolean(draft)}
+                        onClick={() => startEditing(area)}
+                      >
+                        <Pencil aria-hidden="true" />
+                        {area.name}
+                        <span className="text-sm text-muted-foreground">
+                          {countText(counts.get(area.id) ?? 0)}
+                        </span>
+                      </Button>
+                    )}
                   </li>
                 ))}
               </ul>
@@ -318,6 +421,7 @@ export function Areas({ onScopeChange, reachable }: Props) {
                     className="gap-2"
                     disabled={locked || !available.length || !data.users.length}
                     onClick={() => {
+                      setBaseline(undefined);
                       setDraft({
                         id: crypto.randomUUID(),
                         name: "",
@@ -342,8 +446,10 @@ export function Areas({ onScopeChange, reachable }: Props) {
                   The Default Area covers this plant. Add units below the plant to create named
                   areas.
                 </Message>
-              ) : !available.length ? (
-                <Message kind="info">All units in this plant are already in named areas.</Message>
+              ) : !available.length && !draft ? (
+                <Message kind="info">
+                  Edit a named area to change its mapping or return units to Default Area.
+                </Message>
               ) : (
                 !data.users.length && (
                   <Message kind="info">
@@ -365,7 +471,13 @@ export function Areas({ onScopeChange, reachable }: Props) {
               void save();
             }}
           >
-            <h2>New area</h2>
+            <h2>{baseline ? "Edit area" : "New area"}</h2>
+            {baseline && (
+              <p className="text-sm text-muted-foreground">
+                Employees keep their existing assignments to this area. Review approval coverage if
+                you change the owner or second approver.
+              </p>
+            )}
             <label className="grid gap-2 font-semibold">
               Area name
               <Input
@@ -373,7 +485,7 @@ export function Areas({ onScopeChange, reachable }: Props) {
                 value={draft.name}
                 maxLength={100}
                 required
-                disabled={locked}
+                disabled={locked || areaChanged}
                 onChange={(event) => update({ name: event.target.value })}
               />
             </label>
@@ -381,11 +493,16 @@ export function Areas({ onScopeChange, reachable }: Props) {
               Area owner
               <NativeSelect
                 required
-                disabled={locked}
+                disabled={locked || areaChanged}
                 value={draft.ownerId}
                 onChange={(event) => update({ ownerId: event.target.value })}
               >
                 <option value="">Select a user</option>
+                {draft.ownerId && !data.users.some((user) => user.id === draft.ownerId) && (
+                  <option value={draft.ownerId} disabled>
+                    Current owner unavailable
+                  </option>
+                )}
                 {data.users.map((user) => (
                   <option key={user.id} value={user.id}>
                     {userLabel(user)}
@@ -398,11 +515,17 @@ export function Areas({ onScopeChange, reachable }: Props) {
                 Second approver <small className="font-normal">(optional)</small>
               </span>
               <NativeSelect
-                disabled={locked}
+                disabled={locked || areaChanged}
                 value={draft.secondApproverId ?? ""}
                 onChange={(event) => update({ secondApproverId: event.target.value || null })}
               >
                 <option value="">None</option>
+                {draft.secondApproverId &&
+                  !data.users.some((user) => user.id === draft.secondApproverId) && (
+                    <option value={draft.secondApproverId} disabled>
+                      Current second approver unavailable
+                    </option>
+                  )}
                 {data.users.map((user) => (
                   <option key={user.id} value={user.id} disabled={user.id === draft.ownerId}>
                     {userLabel(user)}
@@ -426,12 +549,36 @@ export function Areas({ onScopeChange, reachable }: Props) {
               )}
             </div>
 
-            {hasStaleSelection && (
+            {baseline && (
+              <div className="grid gap-2">
+                <p role="status" className="font-semibold">
+                  {countText(returning.length)} to return to Default Area
+                </p>
+                {returning.length > 0 && (
+                  <ul
+                    className="list-disc ps-5 text-sm"
+                    aria-label="Units returning to Default Area"
+                  >
+                    {returning.map((unit) => (
+                      <li key={unit.id}>{unitPath(unit)}</li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            )}
+
+            {areaChanged && (
+              <Message kind="warning">
+                This area changed elsewhere. Cancel and reopen it to load the latest mapping.
+              </Message>
+            )}
+
+            {hasStaleSelection && !areaChanged && (
               <Button
                 variant="outline"
                 disabled={locked}
                 onClick={() => {
-                  setSelected(new Set(moving.map((unit) => unit.id)));
+                  setSelected(new Set(selectedUnits.map((unit) => unit.id)));
                   setError("");
                 }}
               >
@@ -454,7 +601,7 @@ export function Areas({ onScopeChange, reachable }: Props) {
               Cancel
             </Button>
             <SaveStep busy={busy} disabled={!canSave}>
-              Save area
+              {baseline ? "Save area changes" : "Save area"}
             </SaveStep>
           </>
         )}

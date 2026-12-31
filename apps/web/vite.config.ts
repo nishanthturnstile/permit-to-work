@@ -60,7 +60,7 @@ export default defineConfig({
             urlPattern: ({ request, sameOrigin, url }) =>
               sameOrigin &&
               request.mode === "navigate" &&
-              ["/", "/onboarding"].includes(url.pathname),
+              ["/", "/onboarding", "/workspace"].includes(url.pathname),
             handler: "NetworkOnly",
             options: { precacheFallback: { fallbackURL: "/offline.html" } },
           },

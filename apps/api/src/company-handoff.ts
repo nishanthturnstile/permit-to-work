@@ -14,7 +14,10 @@ import { assignmentStatus, dayInPlant } from "./permit-area-assignments.js";
 import { Problem, problemResponse } from "./problems.js";
 
 const nullableText = Type.Union([Type.String(), Type.Null()]);
-const personSchema = Type.Object({ id: uuidSchema, name: Type.String(), email: Type.String(), activated: Type.Boolean() });
+const personSchema = Type.Object({
+  id: uuidSchema, name: Type.String(), email: Type.String(), activated: Type.Boolean(),
+  authenticatorReady: Type.Boolean(),
+});
 const offerSchema = Type.Object({
   id: uuidSchema, recipient: personSchema, offeredAt: Type.String(), acceptedAt: nullableText,
 });
@@ -25,7 +28,7 @@ const reviewSchema = Type.Object({
     step: Type.String(), label: Type.String(), ready: Type.Boolean(), detail: Type.String(),
   })),
   areas: Type.Array(Type.Object({
-    id: uuidSchema, plant: Type.String(), name: Type.String(),
+    id: uuidSchema, plantId: uuidSchema, plant: Type.String(), name: Type.String(),
     owner: coverageSchema, secondApprover: coverageSchema,
   })),
   candidates: Type.Array(personSchema),
@@ -44,11 +47,17 @@ const failure = {
 
 type Company = typeof companies.$inferSelect;
 type Handoff = typeof companyHandoffs.$inferSelect;
-type Recipient = Pick<typeof companyUsers.$inferSelect, "id" | "name" | "email" | "authUserId">;
+const recipientFields = {
+  id: companyUsers.id, name: companyUsers.name, email: companyUsers.email, authUserId: companyUsers.authUserId,
+  disabledAt: companyUsers.disabledAt, enrolled: user.twoFactorEnabled,
+};
+type Recipient = Pick<typeof companyUsers.$inferSelect, "id" | "name" | "email" | "authUserId"> & {
+  enrolled: boolean | null;
+};
 type Access = (db: Reader, request: FastifyRequest) => Promise<{ company: Company; actor: Actor }>;
 
 function personView(person: Recipient) {
-  return { id: person.id, name: person.name, email: person.email, activated: Boolean(person.authUserId) };
+  return { id: person.id, name: person.name, email: person.email, activated: Boolean(person.authUserId), authenticatorReady: Boolean(person.enrolled) };
 }
 
 function offerView(handoff: Handoff, person: Recipient) {
@@ -61,9 +70,9 @@ export async function companyHandoff(db: Reader, companyId: string) {
 }
 
 async function findRecipient(db: Reader, companyId: string, recipientId: string) {
-  const [person] = await db.select().from(companyUsers).where(and(
-    eq(companyUsers.companyId, companyId), eq(companyUsers.id, recipientId),
-  ));
+  const [person] = await db.select(recipientFields).from(companyUsers)
+    .leftJoin(user, eq(user.id, companyUsers.authUserId))
+    .where(and(eq(companyUsers.companyId, companyId), eq(companyUsers.id, recipientId)));
   return person;
 }
 
@@ -75,10 +84,7 @@ async function summarize(db: Reader, company: Company, now: Date) {
     ownerId: permitAreas.ownerId, secondApproverId: permitAreas.secondApproverId,
   }).from(permitAreas).innerJoin(organizationUnits, eq(organizationUnits.id, permitAreas.plantId))
     .where(eq(organizationUnits.companyId, company.id)).orderBy(permitAreas.name);
-  const people = await db.select({
-    id: companyUsers.id, name: companyUsers.name, email: companyUsers.email, authUserId: companyUsers.authUserId,
-    disabledAt: companyUsers.disabledAt, enrolled: user.twoFactorEnabled,
-  }).from(companyUsers).leftJoin(user, eq(user.id, companyUsers.authUserId))
+  const people = await db.select(recipientFields).from(companyUsers).leftJoin(user, eq(user.id, companyUsers.authUserId))
     .where(eq(companyUsers.companyId, company.id)).orderBy(companyUsers.name, companyUsers.email);
   const roles = await db.select().from(permitRoles).where(eq(permitRoles.companyId, company.id));
   const assignments = await db.select({ assignment: permitAreaAssignments }).from(permitAreaAssignments)
@@ -129,7 +135,7 @@ async function summarize(db: Reader, company: Company, now: Date) {
   return {
     companyName: company.displayName, checks,
     areas: areas.map(area => ({
-      id: area.id, name: area.name, plant: plants.get(area.plantId)?.name ?? "Plant",
+      id: area.id, plantId: area.plantId, name: area.name, plant: plants.get(area.plantId)?.name ?? "Plant",
       owner: contact(area.id, area.ownerId), secondApprover: contact(area.id, area.secondApproverId),
     })),
     candidates: candidates.map(personView),

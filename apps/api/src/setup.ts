@@ -37,6 +37,11 @@ const licenseStatus = Type.Union([
 const stateSchema = Type.Object({
   stage,
   onboardingComplete: Type.Optional(Type.Literal(true)),
+  providerSetup: Type.Optional(Type.Object({
+    administratorName: Type.String(),
+    clientName: Type.String(),
+    handoffPending: Type.Boolean(),
+  })),
   license: Type.Optional(Type.Object({
     status: licenseStatus,
     startsAt: Type.Optional(Type.String()),
@@ -251,7 +256,14 @@ export function registerSetup(app: FastifyInstance, context: SetupContext | unde
       ? { status: currentStatus, startsAt: term.startsAt.toISOString(), endsAt: term.endsAt.toISOString() }
       : { status: currentStatus };
     const handoff = currentStatus === "active" ? await companyHandoff(db, installation.companyId) : undefined;
+    const provider = await providerCanSetUp(db, installation.companyId, actor);
+    const [client] = provider ? await db.select({ name: companies.displayName }).from(companies)
+      .where(eq(companies.id, installation.companyId)) : [];
     return {
+      ...(client && { providerSetup: {
+        administratorName: current.user.name, clientName: client.name,
+        handoffPending: Boolean(handoff && !handoff.acceptedAt),
+      } }),
       ...(handoff?.clientUserId === actor.id && { onboardingComplete: true as const }),
       stage: currentStatus === "active" ? "company" : currentStatus === "not-installed" ? "activate" : "restricted",
       license,

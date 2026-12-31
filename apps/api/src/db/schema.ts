@@ -113,6 +113,7 @@ export const permitAreas = pgTable("permit_areas", {
   name: text().notNull(),
   ownerId: uuid("owner_id").references(() => companyUsers.id),
   secondApproverId: uuid("second_approver_id").references(() => companyUsers.id),
+  revision: integer().default(1).notNull(),
 }, (row) => [
   uniqueIndex("permit_area_name_in_plant").on(row.plantId, sql`lower(${row.name})`),
   check("permit_area_default", sql`

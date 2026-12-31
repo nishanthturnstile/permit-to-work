@@ -1,3 +1,4 @@
+import { PermitWorkspace } from "./permit-workspace";
 import { OnboardingSteps, StepActions, SaveStep, useSetupStep } from "./onboarding-navigation";
 import { InstallationSteps } from "@/components/installation-steps";
 import { AcceptHandoff, CompanyReview } from "./company-handoff";
@@ -20,7 +21,7 @@ import {
 } from "@ptw/api-client";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { onlineManager, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useLocation, useNavigate } from "@tanstack/react-router";
+import { Link, useLocation, useNavigate } from "@tanstack/react-router";
 import { createAuthClient } from "better-auth/react";
 import { twoFactorClient } from "better-auth/client/plugins";
 import { QRCodeSVG } from "qrcode.react";
@@ -36,7 +37,7 @@ import {
   type ReactNode,
 } from "react";
 import { Alert } from "@/components/ui/alert";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -780,7 +781,16 @@ function OnboardingTask({
     case "contractors":
       return <Contractors reachable={reachable} />;
     case "review":
-      return <CompanyReview reachable={reachable} openStep={openStep} />;
+      return (
+        <CompanyReview
+          reachable={reachable}
+          openStep={openStep}
+          openArea={(plantId, areaId) => {
+            setAssignmentScope({ plantId, areaId });
+            openStep("assignments");
+          }}
+        />
+      );
   }
 }
 
@@ -818,13 +828,19 @@ export function Setup() {
       queryClient.removeQueries({ queryKey: ["company"] });
     }
   }, [stage, queryClient]);
-  const onboardingComplete = state.data?.onboardingComplete;
+  const clientAdmin = stage === "company" && state.data?.onboardingComplete === true;
+  const providerSetup = challenge ? undefined : state.data?.providerSetup;
   useEffect(() => {
     if (!stage || unverified) return;
-    const destination = stage === "company" ? "/onboarding" : "/";
+    if (stage === "company" && path === "/onboarding") return;
+    const destination = clientAdmin ? "/workspace" : stage === "company" ? "/onboarding" : "/";
     if (path !== destination)
-      void navigate({ to: destination, hash: onboardingComplete ? "review" : "", replace: true });
-  }, [navigate, path, stage, unverified, onboardingComplete]);
+      void navigate({
+        to: destination,
+        hash: destination === "/onboarding" && providerSetup?.handoffPending ? "review" : "",
+        replace: true,
+      });
+  }, [navigate, path, stage, unverified, clientAdmin, providerSetup?.handoffPending]);
 
   async function advance(destination: "activate" | "company") {
     setMotionDestination(pointer ? destination : undefined);
@@ -851,22 +867,51 @@ export function Setup() {
     }
   }
 
+  if (clientAdmin && path === "/workspace") {
+    return (
+      <PermitWorkspace
+        reachable={!unverified}
+        authError={authFailure}
+        signingOut={signingOut}
+        onSignOut={() => void signedOut()}
+        onCheckConnection={() => void state.refetch()}
+      />
+    );
+  }
+
   return (
     <>
       <header className="masthead" data-onboarding={stage === "company" || undefined}>
         <div className="masthead-inner">
-          <Wordmark />
-          {stage && !["bootstrap", "sign-in", "challenge"].includes(stage) && (
-            <Button
-              type="button"
-              variant="ghost"
-              pending={signingOut}
-              busyLabel="Signing out…"
-              onClick={() => void signedOut()}
-            >
-              Sign out
-            </Button>
-          )}
+          <div className="setup-identity">
+            <Wordmark />
+            {providerSetup && (
+              <div className="setup-account" aria-label="Provider setup account">
+                <span>Thaarei Ventures · Super Admin</span>
+                <span>
+                  {providerSetup.administratorName} · {providerSetup.clientName}
+                </span>
+              </div>
+            )}
+          </div>
+          <div className="flex min-w-0 flex-wrap items-center gap-2">
+            {clientAdmin && (
+              <Link to="/workspace" className={buttonVariants({ variant: "outline" })}>
+                Back to dashboard
+              </Link>
+            )}
+            {stage && !["bootstrap", "sign-in", "challenge"].includes(stage) && (
+              <Button
+                type="button"
+                variant="ghost"
+                pending={signingOut}
+                busyLabel="Signing out…"
+                onClick={() => void signedOut()}
+              >
+                Sign out
+              </Button>
+            )}
+          </div>
         </div>
       </header>
       <main
@@ -917,8 +962,8 @@ export function Setup() {
             {stage === "bootstrap" && (
               <Panel title="Provision the installation">
                 <p className="setup-intro">
-                  Ask plant IT to run the local bootstrap command and create your named
-                  administrator account.
+                  Thaarei Ventures and plant IT use the local bootstrap command to create the named
+                  Super Admin account for this installation.
                 </p>
                 <div className="setup-actions">
                   <Button type="button" onClick={() => void state.refetch()}>
@@ -944,8 +989,10 @@ export function Setup() {
                 reachable={!unverified}
                 onAccepted={async () => {
                   queryClient.removeQueries({ queryKey: ["company"] });
-                  await state.refetch();
-                  await navigate({ to: "/onboarding", hash: "review", replace: true });
+                  const result = await state.refetch();
+                  if (result.data?.onboardingComplete) {
+                    await navigate({ to: "/workspace", replace: true });
+                  }
                 }}
               />
             )}

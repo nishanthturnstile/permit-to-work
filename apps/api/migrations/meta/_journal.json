@@ -78,6 +78,13 @@
       "when": 1798697101587,
       "tag": "0010_company_parent",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1798702432381,
+      "tag": "0011_revise_permit_area",
+      "breakpoints": true
     }
   ]
 }

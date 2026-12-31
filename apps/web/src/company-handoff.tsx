@@ -2,36 +2,70 @@ import { StepActions } from "./onboarding-navigation";
 import {
   acceptCompanyHandoff,
   cancelCompanyHandoff,
+  createUserInvitation,
   offerCompanyHandoff,
   readCompanyReview,
   readHandoffInvitation,
   type ReadCompanyReview200,
 } from "@ptw/api-client";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowRight, Check, CircleAlert } from "lucide-react";
+import { ArrowRight, Check, CircleAlert, Copy } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { NativeSelect } from "@/components/ui/native-select";
 import { Message } from "@/components/message";
+import { Input } from "@/components/ui/input";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 
-type ReviewProps = { openStep: (step: string) => void; reachable: boolean };
-const key = ["company", "review"] as const;
+type ReviewProps = {
+  openStep: (step: string) => void;
+  openArea: (plantId: string, areaId: string) => void;
+  reachable: boolean;
+};
+type Recipient = ReadCompanyReview200["candidates"][number];
+
+function accountStatus(person: Recipient) {
+  if (!person.activated) return "Account setup needed";
+  return person.authenticatorReady ? "Authenticator set up" : "Authenticator setup needed";
+}
+export const companyReviewKey = ["company", "review"] as const;
 const displayTime = (time: string) =>
   new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" }).format(
     new Date(time),
   );
 
-async function loadReview() {
+export async function loadCompanyReview() {
   const response = await readCompanyReview();
   if (response.status !== 200) throw new Error(response.data.title);
   return response.data;
 }
 
-export function CompanyReview({ openStep, reachable }: ReviewProps) {
-  const query = useQuery({ queryKey: key, queryFn: loadReview, refetchInterval: 15000 });
+export function CompanyReview({ openStep, openArea, reachable }: ReviewProps) {
+  const query = useQuery({
+    queryKey: companyReviewKey,
+    queryFn: loadCompanyReview,
+    refetchInterval: 15000,
+  });
   const client = useQueryClient();
   const [recipientId, setRecipientId] = useState("");
-  const [busy, setBusy] = useState(false);
+  const [operation, setOperation] = useState<"offer" | "cancel" | "invite">();
+  const [confirmation, setConfirmation] = useState<"offer" | "cancel">();
+  const [invitation, setInvitation] = useState<{
+    offerId: string;
+    url: string;
+    expiresAt: string;
+  }>();
+  const [notice, setNotice] = useState("");
+  const busy = Boolean(operation);
   const [error, setError] = useState("");
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => heading.current?.focus(), []);
@@ -39,18 +73,61 @@ export function CompanyReview({ openStep, reachable }: ReviewProps) {
   const data = query.data;
   const offer = data?.offer;
   const candidate = data?.candidates.find((person) => person.id === recipientId);
+  const setupLink =
+    offer && invitation?.offerId === offer.id && !offer.recipient.activated
+      ? invitation
+      : undefined;
+  const nextSetupItem = data?.checks.find((check) => !check.ready);
+  const areaGaps =
+    data?.areas.filter(
+      (area) =>
+        area.id !== area.plantId &&
+        (!area.owner.covered || (area.secondApprover.name && !area.secondApprover.covered)),
+    ).length ?? 0;
+
+  async function createSetupLink() {
+    if (busy || !reachable || !offer || offer.recipient.activated) return;
+    setOperation("invite");
+    setError("");
+    setNotice("");
+    setInvitation(undefined);
+    try {
+      const response = await createUserInvitation(offer.recipient.id);
+      if (response.status === 200) {
+        setInvitation({ offerId: offer.id, ...response.data });
+      } else {
+        setError(response.data.title);
+        void query.refetch();
+      }
+    } catch {
+      setError("Could not confirm the setup link. Check the connection before creating another.");
+    } finally {
+      setOperation(undefined);
+    }
+  }
+
+  async function copySetupLink(url: string) {
+    try {
+      await navigator.clipboard.writeText(url);
+      setNotice("Setup link copied.");
+    } catch {
+      setNotice("Select and copy the link from the field.");
+    }
+  }
 
   async function manage(action: "offer" | "cancel") {
     if (busy || !reachable) return;
-    setBusy(true);
+    setOperation(action);
     setError("");
+    setNotice("");
+    setConfirmation(undefined);
     try {
       if (action === "offer" && candidate) {
         const response = await offerCompanyHandoff({ recipientId: candidate.id });
         if (response.status === 200) {
           const updated = response.data;
           client.setQueryData<ReadCompanyReview200>(
-            key,
+            companyReviewKey,
             (current) => current && { ...current, offer: updated },
           );
         } else setError(response.data.title);
@@ -59,17 +136,18 @@ export function CompanyReview({ openStep, reachable }: ReviewProps) {
         const response = await cancelCompanyHandoff({ id: offer.id });
         if (response.status === 200) {
           client.setQueryData<ReadCompanyReview200>(
-            key,
+            companyReviewKey,
             (current) => current && { ...current, offer: null },
           );
           setRecipientId("");
+          setInvitation(undefined);
         } else setError(response.data.title);
       }
-      await client.invalidateQueries({ queryKey: key });
+      await client.invalidateQueries({ queryKey: companyReviewKey });
     } catch {
       setError("The change could not be confirmed. Refresh the handoff status before retrying.");
     } finally {
-      setBusy(false);
+      setOperation(undefined);
     }
   }
 
@@ -85,6 +163,28 @@ export function CompanyReview({ openStep, reachable }: ReviewProps) {
               {data.companyName} · {data.checks.filter((check) => check.ready).length} of{" "}
               {data.checks.length} checks ready
             </p>
+          )}
+          {data?.provider && (
+            <section className="review-status" aria-label="Installation status">
+              <div>
+                <h2>Company setup</h2>
+                <p>{data.ready ? "Ready for handoff" : "Setup items remaining"}</p>
+              </div>
+              <div>
+                <h2>Client handoff</h2>
+                <p>
+                  {offer
+                    ? "Awaiting client acceptance"
+                    : data.ready
+                      ? "Choose a client administrator"
+                      : "Company setup required"}
+                </p>
+              </div>
+              <div>
+                <h2>Live permit work</h2>
+                <p>Permit procedures and commissioning pending</p>
+              </div>
+            </section>
           )}
           {query.error && (
             <>
@@ -140,38 +240,50 @@ export function CompanyReview({ openStep, reachable }: ReviewProps) {
                     Approval coverage
                   </h2>
                   <p className="text-sm text-muted-foreground">
-                    Resolve coverage gaps before enabling live permit work for an area.
+                    {areaGaps > 0
+                      ? `${areaGaps} named ${areaGaps === 1 ? "area needs" : "areas need"} approval coverage. Resolve these before enabling live permit work.`
+                      : "Review area coverage before enabling live permit work."}
                   </p>
                   <ul className="divide-y divide-border border-y border-border">
                     {data.areas.map((area) => (
-                      <li className="grid gap-1 py-2.5" key={area.id}>
-                        <strong>
-                          {area.plant} / {area.name}
-                        </strong>
-                        <p className="text-sm text-muted-foreground">
-                          {area.owner.name
-                            ? "Owner · " +
-                              area.owner.name +
-                              (area.owner.covered ? " · Covered" : " · Assignment needed")
-                            : "Owner · Unassigned"}
-                        </p>
-                        {area.secondApprover.name && (
-                          <p className="text-sm text-muted-foreground">
-                            Second approver · {area.secondApprover.name} ·{" "}
-                            {area.secondApprover.covered ? "Covered" : "Assignment needed"}
-                          </p>
-                        )}
+                      <li className="review-area" key={area.id}>
+                        <div className="grid gap-1 min-w-0">
+                          <strong>
+                            {area.plant} / {area.name}
+                          </strong>
+                          {area.id === area.plantId ? (
+                            <p className="text-sm text-muted-foreground">
+                              Unmapped units stay here
+                            </p>
+                          ) : (
+                            <p className="text-sm text-muted-foreground">
+                              {area.owner.name
+                                ? "Owner · " +
+                                  area.owner.name +
+                                  (area.owner.covered ? " · Covered" : " · Assignment needed")
+                                : "Owner · Unassigned"}
+                            </p>
+                          )}
+                          {area.secondApprover.name && (
+                            <p className="text-sm text-muted-foreground">
+                              Second approver · {area.secondApprover.name} ·{" "}
+                              {area.secondApprover.covered ? "Covered" : "Assignment needed"}
+                            </p>
+                          )}
+                        </div>
+                        <Button
+                          className="justify-self-start"
+                          variant="ghost"
+                          size="sm"
+                          aria-label={`Review assignments for ${area.plant} / ${area.name}`}
+                          disabled={busy}
+                          onClick={() => openArea(area.plantId, area.id)}
+                        >
+                          Open assignments <ArrowRight />
+                        </Button>
                       </li>
                     ))}
                   </ul>
-                  <Button
-                    className="justify-self-start"
-                    variant="outline"
-                    disabled={busy}
-                    onClick={() => openStep("assignments")}
-                  >
-                    Review area assignments
-                  </Button>
                 </section>
               )}
             </>
@@ -203,19 +315,85 @@ export function CompanyReview({ openStep, reachable }: ReviewProps) {
                   <strong>{offer.recipient.name}</strong>
                   <p className="text-sm text-muted-foreground">{offer.recipient.email}</p>
                 </div>
-                <p>
-                  {offer.recipient.activated
-                    ? "Ask them to sign in here and verify their authenticator to see the handoff."
-                    : "Create their account setup link in Users. They can accept the handoff after setting up their account and authenticator."}
+                <p className="font-semibold">{accountStatus(offer.recipient)}</p>
+                <p className="text-sm text-muted-foreground">
+                  Prepared {displayTime(offer.offeredAt)}.
                 </p>
+                {offer.recipient.activated ? (
+                  <p>
+                    Ask the client administrator to sign in at this installation and complete the
+                    authenticator step. They can then accept the handoff.
+                  </p>
+                ) : (
+                  <>
+                    <p>
+                      Create a one-time link and share it directly with this person. They'll set
+                      their password and authenticator before accepting.
+                    </p>
+                    {setupLink && (
+                      <div className="grid gap-2">
+                        <label className="font-semibold" htmlFor="client-setup-link">
+                          Client setup link
+                        </label>
+                        <Input
+                          id="client-setup-link"
+                          readOnly
+                          value={setupLink.url}
+                          onFocus={(event) => event.target.select()}
+                        />
+                        <p className="text-sm text-muted-foreground">
+                          Expires {displayTime(setupLink.expiresAt)}.
+                        </p>
+                        <Button
+                          className="justify-self-start"
+                          variant="outline"
+                          onClick={() => void copySetupLink(setupLink.url)}
+                        >
+                          <Copy /> Copy setup link
+                        </Button>
+                        <p role="status" className="text-sm">
+                          {notice}
+                        </p>
+                      </div>
+                    )}
+                    <Button
+                      className="justify-self-start"
+                      variant="outline"
+                      disabled={!reachable || busy}
+                      pending={operation === "invite"}
+                      busyLabel="Creating link…"
+                      onClick={() => void createSetupLink()}
+                    >
+                      {setupLink ? "Replace setup link" : "Create client setup link"}
+                    </Button>
+                  </>
+                )}
+                <Button
+                  className="justify-self-start"
+                  variant="ghost"
+                  disabled={!reachable || busy || query.isFetching}
+                  onClick={() => void query.refetch()}
+                >
+                  Refresh handoff status
+                </Button>
               </>
             ) : (
               data.provider && (
                 <>
-                  {!data.ready && (
-                    <Message kind="info">
-                      Complete the required checklist items to prepare the handoff.
-                    </Message>
+                  {nextSetupItem && (
+                    <>
+                      <Message kind="info">
+                        Complete the remaining setup items to prepare the handoff.
+                      </Message>
+                      <Button
+                        className="justify-self-start"
+                        variant="outline"
+                        disabled={busy}
+                        onClick={() => openStep(nextSetupItem.step)}
+                      >
+                        Open {nextSetupItem.label.toLowerCase()}
+                      </Button>
+                    </>
                   )}
                   <label className="grid gap-2 font-semibold">
                     Client administrator
@@ -235,6 +413,9 @@ export function CompanyReview({ openStep, reachable }: ReviewProps) {
                       ))}
                     </NativeSelect>
                   </label>
+                  {candidate && (
+                    <p className="text-sm text-muted-foreground">{accountStatus(candidate)}</p>
+                  )}
                   <p>
                     The client administrator signs in and accepts the transfer. Your provider access
                     ends when they accept.
@@ -252,21 +433,52 @@ export function CompanyReview({ openStep, reachable }: ReviewProps) {
             <Button
               variant="outline"
               disabled={!reachable || busy}
-              onClick={() => void manage("cancel")}
+              pending={operation === "cancel"}
+              busyLabel="Cancelling…"
+              onClick={() => setConfirmation("cancel")}
             >
               Cancel handoff
             </Button>
           ) : (
             <Button
-              pending={busy}
+              pending={operation === "offer"}
               busyLabel="Preparing…"
               disabled={!reachable || busy || !data.ready || !candidate}
-              onClick={() => void manage("offer")}
+              onClick={() => setConfirmation("offer")}
             >
               Prepare handoff
             </Button>
           ))}
       </StepActions>
+      <AlertDialog
+        open={Boolean(confirmation)}
+        onOpenChange={(open) => {
+          if (!open) setConfirmation(undefined);
+        }}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>
+              {confirmation === "cancel" ? "Cancel this handoff?" : "Confirm client administrator"}
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              {confirmation === "cancel"
+                ? `${offer?.recipient.name ?? "The nominee"} will lose this pending transfer. You can prepare another handoff later.`
+                : `${candidate?.name ?? "This person"} will take over administration of ${data?.companyName ?? "this installation"} when they accept. Thaarei Ventures setup access and sessions will end at that point.`}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Go back</AlertDialogCancel>
+            <AlertDialogAction
+              variant={confirmation === "cancel" ? "destructive" : "default"}
+              disabled={!reachable || busy}
+              onClick={() => confirmation && void manage(confirmation)}
+            >
+              {confirmation === "cancel" ? "Confirm cancellation" : "Confirm handoff"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </>
   );
 }

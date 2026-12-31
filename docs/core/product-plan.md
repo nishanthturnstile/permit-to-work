@@ -8,7 +8,7 @@ An installable, mobile-first Permit to Work application for small and midsize in
 | --- | --- |
 | Maintenance and contractor leads | Raise a request at the worksite, see what is blocking it, and hand work back when it finishes or stops. |
 | Plant operations and Safety | Identify the work and applicable controls, direct approvals to qualified people, and see outstanding work at a shift change. |
-| Company administrators | Set up sites, workers and authority, then publish the company's approved procedure from supported profiles. |
+| Company administrators | Maintain company setup, users, roles, area mappings and contractors. Monitor permits across plants in a read-only register and review high-level incident totals. |
 | Customer IT and records custodians | Install, activate, back up, restore and retrieve the company's records locally. |
 
 ## Product boundaries

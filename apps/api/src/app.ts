@@ -81,7 +81,7 @@ export async function createApp(runtime?: Runtime) {
         reply.header("Cache-Control", path.includes("/assets/") ? "public, max-age=31536000, immutable" : "no-cache");
       },
     });
-    for (const path of ["/", "/onboarding", "/user-activation"]) {
+    for (const path of ["/", "/onboarding", "/workspace", "/user-activation"]) {
       app.get(path, { schema: { hide: true } }, async (_request, reply) => {
         return reply.sendFile("index.html", { cacheControl: false });
       });

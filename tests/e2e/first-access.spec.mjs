@@ -826,6 +826,78 @@ test("AC-001: first access, local activation, durable settings and recovery", as
     await button("Back to company details").click();
   });
 
+  await test.step("Edit an existing area mapping and preserve its employee roster", async () => {
+    const button = name => page.getByRole("button", { name, exact: true });
+    const nav = page.getByRole("navigation", { name: "Company setup" });
+    const areasPath = "/api/company-settings/areas";
+    const plants = (await (await read(page, areasPath)).json()).plants;
+    const east = plants.find(plant => plant.name === "East Works");
+    const west = plants.find(plant => plant.name === "West Works");
+    const path = areasPath + "/" + east.id;
+    const before = await (await read(page, path)).json();
+    const area = before.areas.find(row => row.name === "Utilities East");
+    const unit = name => before.units.find(row => row.name === name);
+    const westData = await (await read(page, areasPath + "/" + west.id)).json();
+    const roster = "/api/company-settings/assignments/" + east.id + "?areaId=" + area.id;
+    const assignments = (await (await read(page, roster)).json()).assignments;
+    expect(assignments.length).toBeGreaterThan(0);
+    const body = { name: area.name, ownerId: area.ownerId, secondApproverId: area.secondApproverId,
+      unitIds: [unit("Utilities").id], revision: area.revision };
+    const edit = (patch = {}, plantId = east.id, areaId = area.id) => page.request.put(
+      origin + areasPath + "/" + plantId + "/" + areaId, { headers, data: { ...body, ...patch } },
+    );
+    expect((await edit({}, east.id, east.id)).status()).toBe(400);
+    expect((await edit({}, west.id)).status()).toBe(404);
+    expect((await edit({ unitIds: [westData.units[0].id] })).status()).toBe(400);
+    expect((await edit({ unitIds: [unit("Electrical").id] })).status()).toBe(409);
+    expect((await edit({ secondApproverId: area.ownerId })).status()).toBe(400);
+    expect((await edit({ name: "Default Area" })).status()).toBe(409);
+
+    await nav.getByRole("button", { name: "Areas", exact: true }).click();
+    await page.getByRole("combobox", { name: "Plant", exact: true }).selectOption(east.id);
+    await button("Edit area Utilities East").click();
+    const utilities = page.getByRole("checkbox", { name: "Utilities", exact: true });
+    const assembly = page.getByRole("checkbox", { name: "Assembly", exact: true });
+    await expect(utilities).toBeChecked();
+    await expect(page.getByRole("checkbox", { name: "Electrical", exact: true })).toBeDisabled();
+    await expect(button("Save area changes")).toBeDisabled();
+    await utilities.uncheck();
+    await assembly.check();
+    await expect(page.getByRole("list", { name: "Units returning to Default Area" })).toContainText("Utilities");
+    await expect(page.getByRole("list", { name: "Units to move" })).toContainText("Assembly");
+    await captureReview(page, "edit-area-mapping");
+    await button("Save area changes").click();
+    await expect(page.getByText(/Utilities East updated.*Returned 1 unit/)).toBeVisible();
+
+    const mapped = await (await read(page, path)).json();
+    expect(mapped.areas.find(row => row.id === area.id)).toMatchObject({ name: area.name, revision: area.revision + 1 });
+    expect(mapped.units.find(row => row.id === unit("Utilities").id).areaId).toBe(east.id);
+    expect(mapped.units.find(row => row.id === unit("Assembly").id).areaId).toBe(area.id);
+    expect((await (await read(page, roster)).json()).assignments).toEqual(assignments);
+    expect((await edit({ unitIds: [unit("Assembly").id] })).status()).toBe(200);
+    expect((await edit({ name: "Stale change" })).status()).toBe(409);
+    expect(sql("select count(*) from audit_events where event='permit_area.updated'")).toBe("1");
+
+    await button("Edit area Utilities East").click();
+    await expect(assembly).toBeChecked();
+    await page.getByLabel("Area name").fill("Unsaved rename");
+    const renamed = await edit({ name: "Utilities East updated", unitIds: [], revision: area.revision + 1 });
+    expect(renamed.status()).toBe(200);
+    await button("Save area changes").click();
+    await expect(page.getByText("This area changed elsewhere. Cancel and reopen it to load the latest mapping.")).toBeVisible();
+    await expect(button("Save area changes")).toBeDisabled();
+    page.once("dialog", dialog => dialog.accept());
+    await button("Cancel").click();
+    await button("Edit area Utilities East updated").click();
+    await expect(assembly).not.toBeChecked();
+    await expect(utilities).not.toBeChecked();
+    await expect(page.getByLabel("Area name")).toHaveValue("Utilities East updated");
+    await button("Cancel").click();
+    expect((await edit({ revision: area.revision + 2 })).status()).toBe(200);
+
+    await nav.getByRole("button", { name: "Company details", exact: true }).click();
+  });
+
   await test.step("Save, find and retire a contractor without losing its directory identity", async () => {
     const button = name => page.getByRole("button", { name, exact: true });
     const path = "/api/company-settings/contractors";
@@ -1103,33 +1175,62 @@ test("AC-001: first access, local activation, durable settings and recovery", as
     const disabled = users.find(user => user.status === "disabled");
     await page.goto("/onboarding#review");
     await expect(page.getByRole("heading", { name: "Review and handoff" })).toBeVisible();
+    await expect(page.getByText("Thaarei Ventures · Super Admin", { exact: true })).toBeVisible();
+    await expect(page.getByRole("region", { name: "Installation status" }))
+      .toContainText("Ready for handoff");
     const review = await (await read(page, reviewPath)).json();
     expect(review.ready).toBe(true);
     expect(review.areas.some(area => area.owner.name && !area.owner.covered)).toBe(true);
     expect((await post(page, offerPath, { recipientId: disabled.id })).status()).toBe(400);
     await captureReview(page, "review-and-handoff");
 
+    await page.getByRole("button", { name: "Review assignments for East Works / Utilities East", exact: true }).click();
+    const utilities = review.areas.find(area => area.plant === "East Works" && area.name === "Utilities East");
+    await expect(page.getByRole("combobox", { name: "Plant", exact: true })).toHaveValue(utilities.plantId);
+    await expect(page.getByRole("combobox", { name: "Area", exact: true })).toHaveValue(utilities.id);
+    await page.getByRole("navigation", { name: "Company setup" })
+      .getByRole("button", { name: "Review and handoff", exact: true }).click();
+
     const nominee = page.getByRole("combobox", { name: "Client administrator", exact: true });
+    const decision = page.getByRole("alertdialog");
     await nominee.selectOption(client.id);
     await page.getByRole("button", { name: "Prepare handoff", exact: true }).click();
+    await expect(decision).toContainText(client.name);
+    await decision.getByRole("button", { name: "Go back", exact: true }).click();
+    await expect(decision).toBeHidden();
+    expect((await (await read(page, reviewPath)).json()).offer).toBeNull();
+    await page.getByRole("button", { name: "Prepare handoff", exact: true }).click();
+    await decision.getByRole("button", { name: "Confirm handoff", exact: true }).click();
     await expect(page.getByText("Waiting for the client administrator to accept.")).toBeVisible();
     const original = (await (await read(page, reviewPath)).json()).offer;
     expect((await post(page, acceptPath, { id: original.id })).status()).toBe(404);
     expect((await read(page, "/api/company-settings/users")).status()).toBe(200);
+    await page.goto("/");
+    await expect(page).toHaveURL(/\/onboarding#review$/);
+    await expect(page.getByText("Waiting for the client administrator to accept.")).toBeVisible();
+    await expect(page.getByText("Account setup needed", { exact: true })).toBeVisible();
     await page.getByRole("button", { name: "Cancel handoff", exact: true }).click();
+    await decision.getByRole("button", { name: "Confirm cancellation", exact: true }).click();
     await expect(nominee).toBeVisible();
     await nominee.selectOption(client.id);
     await page.getByRole("button", { name: "Prepare handoff", exact: true }).click();
+    await decision.getByRole("button", { name: "Confirm handoff", exact: true }).click();
     await expect(page.getByText("Waiting for the client administrator to accept.")).toBeVisible();
     const current = (await (await read(page, reviewPath)).json()).offer;
     expect(current.id).not.toBe(original.id);
-    const link = await post(page, "/api/company-settings/users/" + client.id + "/invitation", {});
-    expect(link.status()).toBe(200);
-    const token = new URL((await link.json()).url).hash.slice(1);
+    await page.getByRole("button", { name: "Create client setup link", exact: true }).click();
+    const link = page.getByRole("textbox", { name: "Client setup link", exact: true });
+    await expect(link).toHaveValue(/user-activation#/);
+    const firstLink = await link.inputValue();
+    await page.getByRole("button", { name: "Replace setup link", exact: true }).click();
+    await expect(link).not.toHaveValue(firstLink);
+    await expect(link).toHaveValue(/user-activation#/);
+    const token = new URL(await link.inputValue()).hash.slice(1);
     const clientPassword = "Synthetic client admin passphrase 717";
     const clientContext = await browser.newContext({ baseURL: origin, ignoreHTTPSErrors: true });
     try {
       const recipient = await clientContext.newPage();
+      expect((await post(recipient, "/api/user-activation", { token: new URL(firstLink).hash.slice(1), password: clientPassword })).status()).toBe(404);
       expect((await post(recipient, "/api/user-activation", { token, password: clientPassword })).status()).toBe(200);
       await recipient.goto("/");
       await signIn(recipient, clientPassword, client.email);
@@ -1140,7 +1241,35 @@ test("AC-001: first access, local activation, durable settings and recovery", as
       expect((await read(recipient, "/api/company-settings/users")).status()).toBe(403);
       expect((await post(recipient, acceptPath, { id: original.id })).status()).toBe(409);
       await recipient.getByRole("button", { name: "Accept handoff", exact: true }).click({ timeout: 8000 });
+      await expect(recipient).toHaveURL(/\/workspace$/);
+      await expect(recipient.getByRole("heading", { name: "Dashboard", exact: true })).toBeVisible();
+      await expect(recipient.getByText("Thaarei Ventures · Super Admin", { exact: true })).toHaveCount(0);
+      await expect(recipient.getByText("Commissioning pending", { exact: true })).toBeVisible();
+      await expect(recipient.getByRole("heading", { name: "Approval coverage", exact: true })).toBeVisible();
+
+      const workspaceNav = recipient.getByRole("navigation", { name: "Permit workspace" });
+      await recipient.setViewportSize({ width: 390, height: 820 });
+      await expect(workspaceNav).toBeInViewport();
+      expect(await recipient.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+      await captureReview(recipient, "client-dashboard-phone");
+      await expect(workspaceNav.getByRole("link", { name: "My Work", exact: true })).toHaveCount(0);
+      await workspaceNav.getByRole("link", { name: "Register", exact: true }).click();
+      await expect(recipient.getByRole("heading", { name: "Permit register", exact: true })).toBeVisible();
+      await expect(recipient.getByText(/read-only register/)).toBeVisible();
+      await expect(workspaceNav.locator('[aria-current="page"]')).toHaveCount(1);
+      await expect(workspaceNav.getByRole("link", { name: "Register", exact: true })).toHaveAttribute("aria-current", "page");
+      await workspaceNav.getByRole("link", { name: "Company", exact: true }).click();
+      await recipient.getByRole("link", { name: "Permit procedures", exact: true }).click();
+      await expect(recipient.getByRole("heading", { name: "Permit procedures", exact: true })).toBeVisible();
+      await expect(workspaceNav.getByRole("link", { name: "Company", exact: true })).toHaveAttribute("aria-current", "page");
+      await recipient.getByRole("link", { name: "Review area coverage" }).click();
       await expect(recipient.getByText("Handoff complete.")).toBeVisible();
+      await recipient.getByRole("link", { name: "Back to dashboard", exact: true }).click();
+      await expect(recipient).toHaveURL(/\/workspace$/);
+      await recipient.setViewportSize({ width: 320, height: 720 });
+      expect(await recipient.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+      await recipient.setViewportSize({ width: 1440, height: 900 });
+      await captureReview(recipient, "client-dashboard-desktop");
       expect((await read(page, "/api/company-settings")).status()).toBe(401);
       expect((await read(recipient, "/api/company-settings/users")).status()).toBe(200);
       expect((await post(recipient, "/api/company-settings/users/" + client.id + "/disable", {})).status()).toBe(409);
@@ -1154,11 +1283,17 @@ test("AC-001: first access, local activation, durable settings and recovery", as
       compose("restart", "api");
       await expect.poll(async () => (await read(recipient, "/api/health/ready")).status(), { timeout: 20000 }).toBe(200);
       await recipient.goto("/");
-      await expect(recipient).toHaveURL(/\/onboarding#review$/);
-      await expect(recipient.getByText("Handoff complete.")).toBeVisible();
+      await expect(recipient).toHaveURL(/\/workspace$/);
+      await expect(recipient.getByRole("heading", { name: "Dashboard", exact: true })).toBeVisible();
       expect((await read(recipient, reviewPath)).status()).toBe(200);
       expect((await read(page, reviewPath)).status()).toBe(401);
-      await captureReview(recipient, "handoff-complete");
+
+      await page.goto("/workspace#register");
+      await expect(page.getByRole("heading", { name: "Sign in", exact: true })).toBeVisible();
+      await expect(page.getByRole("navigation", { name: "Permit workspace" })).toHaveCount(0);
+      await recipient.getByRole("button", { name: "Sign out", exact: true }).click();
+      await expect(recipient.getByRole("heading", { name: "Sign in", exact: true })).toBeVisible();
+      await expect(recipient.getByText("Utilities North Plant", { exact: true })).toHaveCount(0);
     } finally {
       await clientContext.close();
     }

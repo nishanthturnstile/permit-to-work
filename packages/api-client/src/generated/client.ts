@@ -39,6 +39,8 @@ export type ReadCompanyReview200AreasItemSecondApprover = {
 export type ReadCompanyReview200AreasItem = {
   /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
   id: string;
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  plantId: string;
   plant: string;
   name: string;
   owner: ReadCompanyReview200AreasItemOwner;
@@ -51,6 +53,7 @@ export type ReadCompanyReview200CandidatesItem = {
   name: string;
   email: string;
   activated: boolean;
+  authenticatorReady: boolean;
 };
 
 export type ReadCompanyReview200OfferRecipient = {
@@ -59,6 +62,7 @@ export type ReadCompanyReview200OfferRecipient = {
   name: string;
   email: string;
   activated: boolean;
+  authenticatorReady: boolean;
 };
 
 export type ReadCompanyReview200Offer = {
@@ -160,6 +164,7 @@ export type OfferCompanyHandoff200Recipient = {
   name: string;
   email: string;
   activated: boolean;
+  authenticatorReady: boolean;
 };
 
 export type OfferCompanyHandoff200 = {
@@ -325,6 +330,7 @@ export type ReadHandoffInvitation200OfferRecipient = {
   name: string;
   email: string;
   activated: boolean;
+  authenticatorReady: boolean;
 };
 
 export type ReadHandoffInvitation200Offer = {
@@ -573,6 +579,8 @@ export type ReadPlantAreas200AreasItem = {
   /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
   id: string;
   name: string;
+  /** @minimum 1 */
+  revision: number;
   ownerId: string | null;
   secondApproverId: string | null;
 };
@@ -671,8 +679,6 @@ export type ReadPlantAreas503 = {
 };
 
 export type CreatePermitAreaBody = {
-  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
-  id: string;
   /**
      * @minLength 1
      * @maxLength 100
@@ -681,6 +687,8 @@ export type CreatePermitAreaBody = {
   /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
   ownerId: string;
   secondApproverId: string | null;
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  id: string;
   /**
      * @minItems 1
      * @maxItems 50000
@@ -693,6 +701,8 @@ export type CreatePermitArea200AreasItem = {
   /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
   id: string;
   name: string;
+  /** @minimum 1 */
+  revision: number;
   ownerId: string | null;
   secondApproverId: string | null;
 };
@@ -784,6 +794,127 @@ export type CreatePermitArea500 = {
 };
 
 export type CreatePermitArea503 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type EditPermitAreaBody = {
+  /**
+     * @minLength 1
+     * @maxLength 100
+     */
+  name: string;
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  ownerId: string;
+  secondApproverId: string | null;
+  /** @minimum 1 */
+  revision: number;
+  /**
+     * @maxItems 50000
+     * @items.pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$
+     */
+  unitIds: string[];
+};
+
+export type EditPermitArea200AreasItem = {
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  id: string;
+  name: string;
+  /** @minimum 1 */
+  revision: number;
+  ownerId: string | null;
+  secondApproverId: string | null;
+};
+
+export type EditPermitArea200UnitsItem = {
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  id: string;
+  name: string;
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  parentId: string;
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  areaId: string;
+};
+
+export type EditPermitArea200UsersItem = {
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  id: string;
+  name: string;
+  email: string;
+};
+
+export type EditPermitArea200 = {
+  areas: EditPermitArea200AreasItem[];
+  units: EditPermitArea200UnitsItem[];
+  users: EditPermitArea200UsersItem[];
+};
+
+export type EditPermitArea400 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type EditPermitArea401 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type EditPermitArea403 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type EditPermitArea404 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type EditPermitArea409 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type EditPermitArea413 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type EditPermitArea415 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type EditPermitArea429 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type EditPermitArea500 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type EditPermitArea503 = {
   type: string;
   title: string;
   status: number;
@@ -2089,6 +2220,12 @@ export const ReadSetup200Stage = {  bootstrap: 'bootstrap',
   'member-restricted': 'member-restricted',
   handoff: 'handoff',
 } as const
+export type ReadSetup200ProviderSetup = {
+  administratorName: string;
+  clientName: string;
+  handoffPending: boolean;
+};
+
 export const ReadSetup200LicenseStatus = {  'not-installed': 'not-installed',
   'clock-untrusted': 'clock-untrusted',
   future: 'future',
@@ -2104,6 +2241,7 @@ export type ReadSetup200License = {
 export type ReadSetup200 = {
   stage: typeof ReadSetup200Stage[keyof typeof ReadSetup200Stage];
   onboardingComplete?: true;
+  providerSetup?: ReadSetup200ProviderSetup;
   license?: ReadSetup200License;
 };
 
@@ -4322,6 +4460,99 @@ export const createPermitArea = async (plantId: string,
 
   const data: createPermitAreaResponse['data'] = body ? JSON.parse(body) : {}
   return { data, status: res.status, headers: res.headers } as createPermitAreaResponse
+}
+
+
+
+export type editPermitAreaResponse200 = {
+  data: EditPermitArea200
+  status: 200
+}
+
+export type editPermitAreaResponse400 = {
+  data: EditPermitArea400
+  status: 400
+}
+
+export type editPermitAreaResponse401 = {
+  data: EditPermitArea401
+  status: 401
+}
+
+export type editPermitAreaResponse403 = {
+  data: EditPermitArea403
+  status: 403
+}
+
+export type editPermitAreaResponse404 = {
+  data: EditPermitArea404
+  status: 404
+}
+
+export type editPermitAreaResponse409 = {
+  data: EditPermitArea409
+  status: 409
+}
+
+export type editPermitAreaResponse413 = {
+  data: EditPermitArea413
+  status: 413
+}
+
+export type editPermitAreaResponse415 = {
+  data: EditPermitArea415
+  status: 415
+}
+
+export type editPermitAreaResponse429 = {
+  data: EditPermitArea429
+  status: 429
+}
+
+export type editPermitAreaResponse500 = {
+  data: EditPermitArea500
+  status: 500
+}
+
+export type editPermitAreaResponse503 = {
+  data: EditPermitArea503
+  status: 503
+}
+
+export type editPermitAreaResponseSuccess = (editPermitAreaResponse200) & {
+  headers: Headers;
+};
+export type editPermitAreaResponseError = (editPermitAreaResponse400 | editPermitAreaResponse401 | editPermitAreaResponse403 | editPermitAreaResponse404 | editPermitAreaResponse409 | editPermitAreaResponse413 | editPermitAreaResponse415 | editPermitAreaResponse429 | editPermitAreaResponse500 | editPermitAreaResponse503) & {
+  headers: Headers;
+};
+
+export type editPermitAreaResponse = (editPermitAreaResponseSuccess | editPermitAreaResponseError)
+
+export const getEditPermitAreaUrl = (plantId: string,
+    areaId: string,) => {
+
+
+
+
+  return `/api/company-settings/areas/${plantId}/${areaId}`
+}
+
+export const editPermitArea = async (plantId: string,
+    areaId: string,
+    editPermitAreaBody: EditPermitAreaBody, options?: RequestInit): Promise<editPermitAreaResponse> => {
+
+  const res = await fetch(getEditPermitAreaUrl(plantId,areaId),
+  {
+    ...options,
+    ...jsonRequestOptions('PUT', editPermitAreaBody, options?.headers)
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: editPermitAreaResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as editPermitAreaResponse
 }
 
 

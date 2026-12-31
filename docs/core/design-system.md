@@ -80,6 +80,12 @@ Use the shared [onboarding navigation](../../apps/web/src/onboarding-navigation.
 
 Keep **Back** at the left edge of the desktop action bar. Align **Cancel** when editing a side panel, the outlined **Save** button and the filled **Continue to …** button on the right. Save keeps the editor open for additional records. Continue names the destination and waits for edits to be saved or cancelled. On the final step **Prepare handoff** occupies the forward position. Keep add, edit and search controls beside the records they affect. Confirm before dropping unsaved edits when switching steps.
 
+### Permit workspace after handoff
+
+The client administrator lands on **Dashboard** after accepting handoff and on subsequent sign-ins. The header identifies Permit to Work and provides sign-out. Show company setup, administrator handoff and commissioning as separate readiness states, and summarize named-area approval coverage by plant. The overview gives the Company Admin a read-only permit register and a place for company-level incident totals as records become available. Put procedure configuration under Company.
+
+Use a bottom bar on phones and a left rail on wide screens for **Dashboard**, **Register** and **Company**. Use the same destinations and visible text labels at both widths, keep touch targets clear of the device safe area, and mark the current destination in text semantics and visually. Company links to existing administration screens, which provide a return to the dashboard. Reserve My Work for operational accounts. The Company Admin register shows its availability until permit records exist.
+
 ### Plant setup and daily work
 
 Use a plant/area context line, a clear task title and one primary action per decision. On desktop, align a compact navigation rail, a filterable list and the selected record's details when they fit. At intermediate widths, collapse navigation before narrowing the form. At phone widths, show one task at a time. Avoid a horizontal scroll requirement for primary information, and preserve logical heading and focus order as the layout changes.

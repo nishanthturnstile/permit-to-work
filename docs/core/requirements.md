@@ -55,6 +55,10 @@ A company administrator manually onboards and disables named local users and ass
 
 Create company-defined roles from application permissions and grant permit authority through dated employee assignments to a plant area. Each area names an owner and may name a distinct second approver who acts after the owner. Preserve past grants for audit. Request, performing lead, Area Clearance, Area Owner, issuance, alternate coverage, policy publication, hand-back, archive custody, reconciliation, Safety and Security are separately granted capabilities. Permit procedures apply the appropriate role scope and independence at each decision.
 
+**Company administrator.** After handoff, the client administrator maintains company details, organization structure, area mappings, roles, employee accounts, dated area assignments and the contractor directory. Disable employee accounts and mark contractors inactive to preserve historical references. Give the Company Admin read-only visibility of permit records across the company’s plants and summary monitoring for permit activity and incident counts. Apply existing field-level restrictions for sensitive operational details.
+
+The Company Admin account is for setup and oversight. Permit actions such as creating, submitting, returning, approving, rejecting, issuing, starting and closing a permit require an operational account with the applicable dated area assignment. Enforce this at each operational write endpoint when the workflow is introduced. Keep the existing requirement for separate approval stages and independent reviewers.
+
 T002 adds the company contractor directory and stable lookup. Contractor sponsorship, dated work access and evidence belong to the permit workflows that use them.
 
 ### REQ-004

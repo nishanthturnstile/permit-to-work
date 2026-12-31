@@ -6,13 +6,13 @@
 
 Today the local `operator bootstrap` command creates the company, installation and one named administrator. The administrator signs in, verifies MFA and imports the signed license. Successful activation opens Company settings. Reuse that flow and move its destination to **Company onboarding** for an installation that still needs setup. Carry the existing company name and license binding into the first step. Keep the activation and recovery journeys working for existing installations. [Operator runbook](../../README.md#start-the-built-stack) · [Current setup](../../apps/web/src/setup.tsx)
 
-Each client has a separate installation. The software provider's named Super Admin runs the local bootstrap and performs initial setup on a desktop connected to that installation. A named client admin takes top-level responsibility for that company after accepting the handoff with MFA. Record the transfer and revoke the provider's setup access and sessions. Later provider access requires an explicit client grant. Active license, completed onboarding and authorization for live work are separate states. **Prepare handoff** nominates the client administrator. The nominated user signs in, completes MFA and chooses **Accept handoff**. Completed handoff opens the review with the next configuration task. The live-work gate remains part of plant commissioning. [Current commissioning acceptance](../core/requirements.md#module-6-commissioning-and-expansion)
+Each client has a separate installation. The software provider's named Super Admin runs the local bootstrap and performs initial setup on a desktop connected to that installation. A named client admin takes top-level responsibility for that company after accepting the handoff with MFA. Record the transfer and revoke the provider's setup access and sessions. Later provider access requires an explicit client grant. Active license, completed onboarding and authorization for live work are separate states. **Prepare handoff** nominates the client administrator. The nominated user signs in, completes MFA and chooses **Accept handoff**. Accepted handoff opens the client dashboard with the next configuration task and a link back to the review. The live-work gate remains part of plant commissioning. [Current commissioning acceptance](../core/requirements.md#module-6-commissioning-and-expansion)
 
 ## What the Super Admin does
 
 | Step | What happens on screen | Proposed defaults and checks |
 | --- | --- | --- |
-| 1. Company details | Review the name entered in the CLI and fill in the company details. | Require the display name. Offer legal name, business address and main contact as optional fields. Preserve the company ID if the name changes. |
+| 1. Company details | Review the name entered in the CLI and fill in the company details. | Require the display name. Offer legal name, parent company, business address and main contact as optional fields. Preserve the company ID if the name changes. |
 | 2. Organization hierarchy levels | Start with four editable labels, such as Headquarters, Plant, Department and Sub-department. Add, remove or reorder levels and see a sample path update. | Allow 2–10 levels including the company root. Mark one lower level as the plant boundary, with whatever label the client uses, such as Site or Factory. Use buttons for reordering, including by keyboard. |
 | 3. Organization structure | Configure the single company root and add units under the level above them. For example, add Foundry 1 under Headquarters, Utilities under Foundry 1 and Pumps under Utilities. | Allow many units at a level. Show the full path in selectors so the same department name can appear at different plants. Collect each plant's time zone here because the later area assignment form uses plant-local dates. |
 | 4. Roles and permissions | Add roles with customer-defined names and choose their permissions from grouped checkboxes. | Offer example roles such as Requester, Supervisor and Approver. Keep permission names fixed in the product. Explain each permission and where it applies. |
@@ -39,6 +39,8 @@ The role selected on the Users form preselects a role when adding an area assign
 ### Area membership and changes
 
 Each unit below the plant boundary belongs to exactly one area. Creating a named area moves eligible units out of that plant's Default Area in one transaction. Server-side checks reject duplicate assignment, stale membership and another plant's units. Selecting a branch fills the preview with its eligible units. The save rechecks the exact units in that preview and fails as a whole if a unit is no longer available. Units added later start in Default Area. To reuse a unit assigned to a named area, the admin first returns it to Default Area through an explicit, audited edit. If a company uses only two levels, company root and plant, the Default Area covers the plant. Named areas become available when there are units below the plant to map.
+
+To edit a named area, select its plant and open the area. Check units in Default Area to add them and uncheck current members to return them. The review shows both sets of changes before saving. Returning the last unit leaves the named area available for reuse and preserves its employee assignment history. After changing the owner or second approver, review their approval coverage in Employee Area Assignments. If another admin saves the same area first, reopen the area to load the latest version.
 
 After go-live, allow renames and new units. Handle level reordering, depth changes or moving existing branches through a reviewed change that previews affected areas, users, approvals and open work before applying it. Preserve stable IDs and historical permit records. Keep the hierarchy and area mapping consistent if a change affects the plant boundary.
 
@@ -69,6 +71,17 @@ Company setup   Step 6 of 9     Areas                        Plant  Foundry 1 �
 - **Desktop is the primary setup surface.** Review at 1280 and 1440 px, keyboard-only and at 200% zoom. Let the rail and side-by-side panels stack at narrower widths so the existing app stays usable at high zoom. Field permit work retains the Foundry phone layout.
 
 Proposed completion rules require valid company details, a saved hierarchy, at least one plant, a role and area assignment, and a client admin who can accept handoff. Show permit coverage gaps separately from handoff readiness. Resolve them during procedure setup and commissioning before enabling work for an area.
+
+## Thaarei Ventures Super Admin workflow
+
+The setup header identifies the verified provider administrator and the client installation. First access still starts with the named account, authenticator and license activation. The setup steps lead to **Review and handoff**, the provider's final workspace for this installation.
+
+- Review the checklist, open any unfinished item, and open the correct plant and area from the coverage list. Company setup readiness, administrator transfer and live commissioning each show their own status.
+- Select an eligible employee as the client administrator and confirm the transfer to that named person. If they need to activate their account, create a local one-time setup link from the handoff panel and share it directly. The panel shows the link expiry and whether the nominee needs an authenticator. A replacement link invalidates the previous link.
+- While the transfer is pending, the provider can sign out and return directly to the review, refresh the status, or confirm cancellation. Cancelling the transfer ends the administrator nomination. Employee account activation follows its own lifecycle.
+- The nominee signs in, verifies their authenticator, and accepts. Acceptance records the new administrator and ends the provider's setup grant and sessions. The client lands on the Permit to Work dashboard on acceptance and subsequent sign-ins. They can open the review and setup editors from Company.
+
+Validate this flow on a disposable installation. Use a named client administrator for a real handoff, with a setup link shared directly if they need one.
 
 ## Recreate the local sample
 
