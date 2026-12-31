@@ -2,7 +2,7 @@
 
 ## Scope and reading order
 
-This document defines user outcomes, business rules and acceptance on a standalone company installation. **REQ** and **SYS** identify requirements. **AC** identifies a worked acceptance case. The [implementation plan](implementation-plan.md) owns the **T** task labels, dependencies and progress. Use the [product plan](product-plan.md) for scope, [architecture](architecture-and-tech-stack.md) for technical decisions, and [design system](design-system.md) for interface behavior.
+This document captures proposed user outcomes, business rules and acceptance for a standalone company installation. Use it as context when confirming the workflow and scope with the user, as described in [AGENTS.md](../../AGENTS.md). **REQ** and **SYS** identify requirements. **AC** identifies a worked acceptance case. The [implementation plan](implementation-plan.md) owns the **T** task labels, dependencies and progress. Use the [product plan](product-plan.md) for scope, [architecture](architecture-and-tech-stack.md) for technical decisions, and [design system](design-system.md) for interface behavior.
 
 ## System requirement
 
@@ -49,11 +49,13 @@ Use a fictional plant with a Utilities area. Reuse the baseline across linked sc
 
 ### REQ-003
 
-**Commission a worksite.** Configure plants, areas and exact work locations independently of departments and employers. Assign employees and sponsored contractors to a work area with effective dates. Grant named issuers and alternates separate authority within the plant, area and permit-type scope. Preserve past grants for audit.
+**Set up the company and worksite.** After license activation, the named provider Super Admin configures the client installation in a desktop workspace and hands administration to a named client admin. Define 2–10 organization levels, including the company root and one designated plant level. Map units below each plant to exactly one area. New units start in Default Area. Named areas draw units from their own plant's Default Area. See the [company onboarding plan](../implementation-plans/t002-company-onboarding.md) for the setup and handoff workflow.
 
 A company administrator manually onboards and disables named local users and assigns scoped roles. Use the local person directory for employee search. Selecting a person by their stable ID fills the employee name and snapshots it when submitted. A name change updates future selections and preserves signed history. The launch assumption is about 50 users. FLS means the existing Flowlink Systems application and is contextual reference. Local provisioning and search operate independently of FLS and external identity providers. Keep the existing MFA and account recovery requirements.
 
-Maintain contractor firms as company records with a sponsor and dated plant or area assignments. One firm may serve multiple areas. Request, performing lead, Area Clearance, Area Owner, issuer, alternate, policy publication, hand-back, archive custody, reconciliation, Safety decision and Security verification or intervention are separately granted capabilities. Allow multiple grants where policy permits. Enforce independence for each actual decision.
+Create company-defined roles from application permissions and grant permit authority through dated employee assignments to a plant area. Each area names an owner and may name a distinct second approver who acts after the owner. Preserve past grants for audit. Request, performing lead, Area Clearance, Area Owner, issuance, alternate coverage, policy publication, hand-back, archive custody, reconciliation, Safety and Security are separately granted capabilities. Permit procedures apply the appropriate role scope and independence at each decision.
+
+T002 adds the company contractor directory and stable lookup. Contractor sponsorship, dated work access and evidence belong to the permit workflows that use them.
 
 ### REQ-004
 
@@ -63,7 +65,7 @@ Maintain contractor firms as company records with a sponsor and dated plant or a
 
 #### AC-002
 
-**Area authority.** Save a worksite and manually onboard named local employees and reviewers. Link one contractor firm to two areas with separate assignments. Reopen employee postings and issuer, alternate, Safety and Security grants. Verify wrong-area and revoked grants cannot qualify and a disabled account loses access. Exercise provisioning and lookup without an external directory or internet connection.
+**Company onboarding and area authority.** Activate the installation and resume saved desktop setup after signing back in. Save a configurable hierarchy with two plants, create a custom role and named users, and move selected units from Default Area into a named area. Verify another plant's unit and an already-mapped unit cannot be added. Save an owner and optional distinct second approver and verify coverage uses dated employee assignments. Verify wrong-area, elapsed and revoked grants cannot qualify and a disabled account loses access. Save and reopen a contractor record and demonstrate employee and contractor lookup locally. Confirm the named client admin can take over and the provider's setup session loses access after handoff.
 
 #### AC-003
 
@@ -80,6 +82,8 @@ Maintain contractor firms as company records with a sponsor and dated plant or a
 ### REQ-006
 
 **Issue and accept.** A qualified independent reviewer may return or issue the current revision according to the pinned profile. Record the Toolbox Talk (TBT) lead, time, topics or control reference, and crew participation. Before Start, the performing lead accepts the issued conditions and confirms the current crew was briefed. The server checks conditions again at Start. Every signoff records the named actor, role, statement, time and exact revision. Distinguish issued and awaiting acceptance, scheduled, active, suspended and elapsed authority in worklists and history.
+
+**Reject before issue.** At a pending approval stage, the server must verify that the actor is the assigned approver for the permit's area and current stage, has the **Reject permit** permission through a valid assignment and is acting on the current unissued revision. Require a reason with non-whitespace text. Record the reason, actor, role, stage, time and revision with the final rejection. A returned request can be corrected and resubmitted. A rejected request ends and requires a new request for another decision.
 
 ### REQ-007
 
@@ -102,6 +106,8 @@ Maintain contractor firms as company records with a sponsor and dated plant or a
 #### AC-005
 
 **Independent issue.** Return a revision with a reason, apply a newly effective profile on corrected resubmission and issue once. An unchanged pending revision keeps its pinned profile. Fail self-issue, a wrong-area or revoked signer, stale revisions, conflicting duplicate decisions, an approval at or after the requested finish and a window beyond the term.
+
+**Pre-issuance rejection.** With separate permissions for approval, return and rejection, confirm that return allows resubmission and rejection ends the request. Deny rejection by an unassigned approver, a wrong-area or wrong-stage approver, a user with only approve or return permission, or when the permit is already issued or the reason is blank. Verify that the rejection reason and decision history survive reopening.
 
 #### AC-006
 

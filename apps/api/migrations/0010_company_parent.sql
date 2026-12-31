@@ -1,0 +1,1 @@
+ALTER TABLE "companies" ADD COLUMN "parent_company" text;

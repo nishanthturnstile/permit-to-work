@@ -70,13 +70,21 @@ Use one quiet masthead with the product name and, when available, **Sign out**. 
 - **Wide:** give the sheet a compact step column and a task column up to 30 rem wide. Align the active mark and the task heading near the top. Keep room for the keyboard, errors and long file names; do not vertically recenter the form when its contents change.
 - **Access:** sign in, confirm the password for enrollment, scan a locally rendered QR or reveal the manual key, then verify a single pasteable code. Keep the QR still and unobstructed. Show recovery help from sign-in without revealing whether an arbitrary account exists.
 - **Activation:** present **Download activation request** as the outgoing file and **Import license** as the return action. Separate the two with a rule, not a pair of generic upload cards. Show the selected filename and the verified term or a specific rejection. A selected file is not an accepted license.
-- **Company:** after activation, show the server-confirmed term with explicit UTC dates, then the editable display name and **Save changes**. Put feedback next to the action. Keep this as the destination until plant setup is available.
+- **Company:** before T002, activation opens Company settings. The T002 destination is **Company onboarding**, where the provider reviews the prefilled company details and can resume saved setup.
+
+### Desktop company onboarding
+
+Use Foundry's continuous work surface with a persistent step rail, an editor for the current step and a contextual preview where it helps with a decision. In the area editor, keep the selected plant, existing memberships and proposed unit moves visible. Give partially selected branches a clear checkbox state and display the current area beside units unavailable to select. Use desktop widths and keyboard workflows for primary setup review, with stacked content at high zoom. See the [onboarding interaction plan](../implementation-plans/t002-company-onboarding.md#desktop-experience-using-foundry).
+
+Use the shared [onboarding navigation](../../apps/web/src/onboarding-navigation.tsx) for all nine steps. The numbered rail shows the current location. At narrow widths a step selector replaces it. The review checklist shows which steps meet the handoff requirements.
+
+Keep **Back** at the left edge of the desktop action bar. Align **Cancel** when editing a side panel, the outlined **Save** button and the filled **Continue to …** button on the right. Save keeps the editor open for additional records. Continue names the destination and waits for edits to be saved or cancelled. On the final step **Prepare handoff** occupies the forward position. Keep add, edit and search controls beside the records they affect. Confirm before dropping unsaved edits when switching steps.
 
 ### Plant setup and daily work
 
 Use a plant/area context line, a clear task title and one primary action per decision. On desktop, align a compact navigation rail, a filterable list and the selected record's details when they fit. At intermediate widths, collapse navigation before narrowing the form. At phone widths, show one task at a time. Avoid a horizontal scroll requirement for primary information, and preserve logical heading and focus order as the layout changes.
 
-For T002, selecting an area reveals its named issuer and alternate, effective coverage, and any gaps. An empty list should identify the first permitted action. When scope changes, remove the old coverage result while checking the new area. Never momentarily show another area's authority as current.
+For T002, selecting an area reveals its owner, any configured second approver, effective employee assignments and coverage gaps. An empty list should identify the first permitted action. When scope changes, clear the previous coverage result while checking the new area.
 
 For field roles, **My Work** and **Register** are the primary destinations. Show Setup only to authorized roles. For each permit, keep the same summary across list, detail and print: number and revision, work scope and location, authority and validity, outstanding custody, and next actor or action. A possible assembly with fictional data:
 
@@ -125,4 +133,4 @@ Use persistent labels and inline errors. After a failed submit, focus a linked s
 
 ## Design verification
 
-Target [WCAG 2.2 AA](https://www.w3.org/TR/WCAG22/). Review each workflow first at 320 and 390 px in touch mode, then in short landscape, tablet and wide desktop layouts. Check 200% text, keyboard-only use, screen reader announcements, contrast, forced colors, reduced motion and print where applicable. Check one realistic permit across [T004–T007](implementation-plan.md#2-one-complete-permit) and include restricted export when delivered. On installed iOS and Android phones, verify home-screen launch, safe areas, the native keyboard and file picker, capture, return navigation, logout, server loss and update prompts during edits. Record physical-device results separately from browser emulation.
+Target [WCAG 2.2 AA](https://www.w3.org/TR/WCAG22/). Start company onboarding review at desktop widths and check reflow at high zoom. Start field workflow review at 320 and 390 px in touch mode, then check short landscape, tablet and wide desktop layouts. Check 200% text, keyboard-only use, screen reader announcements, contrast, forced colors, reduced motion and print where applicable. Check one realistic permit across [T004–T007](implementation-plan.md#2-one-complete-permit) and include restricted export when delivered. On installed iOS and Android phones, verify home-screen launch, safe areas, the native keyboard and file picker, capture, return navigation, logout, server loss and update prompts during edits. Record physical-device results separately from browser emulation.

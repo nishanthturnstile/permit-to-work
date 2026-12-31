@@ -7,7 +7,7 @@ import { registerAuth } from "./identity.js";
 import { Problem, problemResponse, requireOrigin, unavailable } from "./problems.js";
 import { registerSetup, type SetupContext } from "./setup.js";
 
-type Runtime = SetupContext & { origin: string; webRoot: string; hasLease: () => boolean };
+type Runtime = SetupContext & { webRoot: string; hasLease: () => boolean };
 
 export async function createApp(runtime?: Runtime) {
   const app = Fastify({
@@ -81,9 +81,11 @@ export async function createApp(runtime?: Runtime) {
         reply.header("Cache-Control", path.includes("/assets/") ? "public, max-age=31536000, immutable" : "no-cache");
       },
     });
-    app.get("/", { schema: { hide: true } }, async (_request, reply) => {
-      return reply.sendFile("index.html", { cacheControl: false });
-    });
+    for (const path of ["/", "/onboarding", "/user-activation"]) {
+      app.get(path, { schema: { hide: true } }, async (_request, reply) => {
+        return reply.sendFile("index.html", { cacheControl: false });
+      });
+    }
   }
   return app;
 }

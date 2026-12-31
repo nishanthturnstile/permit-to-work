@@ -1,8 +1,8 @@
 # Permit to Work high-level implementation plan
 
-**Next command:** implement [T002](#t002) only. Set up a plant and area, manually onboard local staff and contractor records, and verify scoped authority. T001 has a recorded synthetic acceptance pass.
+**Next planned work** — [T002](#t002) starts with the desktop company onboarding entry after license activation. T001 has a recorded synthetic acceptance pass.
 
-Use the [requirements](requirements.md) for behavior and acceptance, the [product plan](product-plan.md) for release gates, the [architecture](architecture-and-tech-stack.md) for technical choices and the [design system](design-system.md) for each screen. **T** is a build task, **SYS/REQ** is a requirement, and **AC** is a worked acceptance case.
+Use the [requirements](requirements.md) for proposed behavior and acceptance, the [product plan](product-plan.md) for release gates, the [architecture](architecture-and-tech-stack.md) for technical choices and the [design system](design-system.md) for each screen. **T** is a build task, **SYS/REQ** is a requirement, and **AC** is a worked acceptance case.
 
 ## Sequence at a glance
 
@@ -28,8 +28,8 @@ Task IDs are stable. The newly added slices run before the existing commissionin
 
 ## How to execute one task
 
-1. Read the task, use the [mapping](#requirement-mapping) to find its requirements, and follow its prerequisite and linked acceptance case. Carry earlier checks forward when a later task uses the same behavior.
-2. Deliver one complete user or operator outcome in the application, including its interface, authorized operation, persistence and recovery. Introduce the schema and adapters the task uses. Use synthetic fixtures.
+1. Use the task, its prerequisites and the [requirements and acceptance mapping](#requirement-mapping) as context. Confirm the user's intended workflow and scope before implementation, following [AGENTS.md](../../AGENTS.md). Carry earlier checks forward when a later task uses the same behavior.
+2. Deliver the agreed user or operator outcome. Include the interface, authorized operation, persistence and recovery needed for that scope. Introduce the schema and adapters the task uses. Use synthetic fixtures.
 3. Run the case and affected regression checks before ticking the task. Report task and requirement IDs, paths, checks, results, any evidence still needed and the next eligible task. Track software completion separately from authorization for live plant use.
 
 ## 1. Installation and plant setup
@@ -44,16 +44,16 @@ Task IDs are stable. The newly added slices run before the existing commissionin
 
 ### T002
 
-- [ ] **T002** · Admin maps a plant and area, manually onboards named local users, and assigns requester, performing lead, issuer, alternate, publisher, Safety and Security grants by scope. Add contractor firms, sponsors and dated plant/area assignments. Give the application a local, stable-ID employee lookup for form use in T004. Exercise disabled accounts and wrong-area access with no external identity service. After T001. Verify [AC-002](requirements.md#ac-002).
+- [ ] **T002** · The provider Super Admin completes desktop onboarding and hands off to the client admin. Configure the organization hierarchy, local users and custom roles, plant areas and dated employee assignments. Add a contractor directory and stable employee and contractor lookups for T004. Follow the [company onboarding plan](../implementation-plans/t002-company-onboarding.md) and verify [AC-002](requirements.md#ac-002). After T001.
   - [x] **Design-system foundation** — the [shadcn/ui and Base UI migration](../implementation-plans/t002-design-system-foundation.md#implementation-evidence--2026-12-29) is complete for T001; AC-001 passed on the built stack. Reuse the shared controls on the T002 screens.
-- [ ] **T003** · Plant lead publishes and schedules versions of the basic profile. Capture the plant time zone and maintain the holiday calendar for routing in T020. Prove that both versions can be retrieved. Exercise the profile boundary with actual submissions in T004–T005. After T002. Verify [AC-003](requirements.md#ac-003).
+- [ ] **T003** · Plant lead publishes and schedules versions of the basic profile. Use the plant time zone from T002 and maintain the holiday calendar for routing in T020. Prove that both versions can be retrieved. Exercise the profile boundary with actual submissions in T004–T005. After T002. Verify [AC-003](requirements.md#ac-003).
 
 ## 2. One complete permit
 
 Carry one synthetic worksite and one basic profile through the phase. Introduce the worklist and register views as the actions they represent become usable.
 
 - [ ] **T004** · Initiator saves and submits a Daily Work Permit using local employee name lookup, Contractor Name and Number of People. Add the 18:00 default on the selected finish date and explicit draft override within policy. Verify the profile and requested window used at submission. After T003. Verify [AC-004](requirements.md#ac-004).
-- [ ] **T005** · Area issuer returns or issues a request with a revision-bound signoff. Exercise T002 authority through the actual issue action and T003 profile behavior through correction and resubmission. After T004. Verify [AC-005](requirements.md#ac-005).
+- [ ] **T005** · The assigned reviewer returns or issues a request with a revision-bound signoff. An assigned approver with Reject permit permission can decline an unissued request with a recorded reason. Exercise T002 authority through the actual issue action and T003 profile behavior through correction and resubmission. After T004. Verify [AC-005](requirements.md#ac-005).
 - [ ] **T006** · Performing lead accepts, records the Toolbox Talk for the current crew and explicitly starts work. Add the basic hold and linked replacement after a material change. After T005. Verify [AC-006](requirements.md#ac-006).
 - [ ] **T007** · Add hand-back authority and complete worksite return, clearance references and authorized closure or ordinary pre-activation cancellation. Test cancellation denial for Area Clearance. Active Security intervention lands in T021. After T006. Verify [AC-007](requirements.md#ac-007).
 
@@ -108,6 +108,6 @@ Completion through T009 makes the application ready for the synthetic developmen
 | [REQ-016](requirements.md#req-016) | T002, T018–T019, T021 |
 | [REQ-017](requirements.md#req-017) | T005, T007, T013, T018–T022 |
 
-## Next implementation command
+## Next implementation slice
 
-> Implement T002 only. Read the companion documents and the T002 entry in this plan. Deliver plant and area setup, manual local user onboarding and employee lookup, contractor assignments, and scoped grants. Run AC-002 and the relevant T001 regression checks. Report evidence before moving to T003.
+The [company onboarding plan](../implementation-plans/t002-company-onboarding.md#build-in-reviewable-slices) starts with the post-activation route, company details and saved progress. Use [AGENTS.md](../../AGENTS.md) when confirming the scope for implementation.

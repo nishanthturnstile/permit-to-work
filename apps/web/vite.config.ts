@@ -58,7 +58,9 @@ export default defineConfig({
         runtimeCaching: [
           {
             urlPattern: ({ request, sameOrigin, url }) =>
-              sameOrigin && request.mode === "navigate" && url.pathname === "/",
+              sameOrigin &&
+              request.mode === "navigate" &&
+              ["/", "/onboarding"].includes(url.pathname),
             handler: "NetworkOnly",
             options: { precacheFallback: { fallbackURL: "/offline.html" } },
           },

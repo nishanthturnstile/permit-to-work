@@ -1,11 +1,18 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { createRootRoute, createRouter, RouterProvider } from "@tanstack/react-router";
+import {
+  createRootRoute,
+  createRoute,
+  createRouter,
+  RouterProvider,
+  useLocation,
+} from "@tanstack/react-router";
 import { createRoot } from "react-dom/client";
 import { useRegisterSW } from "virtual:pwa-register/react";
 import { Button } from "@/components/ui/button";
 import "@fontsource-variable/source-sans-3";
 import "@fontsource/barlow-condensed/latin-700.css";
 import "@fontsource/ibm-plex-mono/latin-500.css";
+import { UserActivation } from "./user-activation";
 import { Setup } from "./setup";
 import "./styles.css";
 
@@ -18,9 +25,12 @@ function App() {
     needRefresh: [needsUpdate],
     updateServiceWorker,
   } = useRegisterSW();
+  const activatingUser = useLocation({
+    select: (location) => location.pathname === "/user-activation",
+  });
   return (
     <div className="setup-app">
-      <Setup />
+      {activatingUser ? <UserActivation /> : <Setup />}
       {needsUpdate && (
         <footer className="pwa-update">
           <p>A new version is ready. Save your work before updating.</p>
@@ -33,7 +43,12 @@ function App() {
   );
 }
 
-const router = createRouter({ routeTree: createRootRoute({ component: App }) });
+const rootRoute = createRootRoute({ component: App });
+const onboardingRoute = createRoute({ getParentRoute: () => rootRoute, path: "/onboarding" });
+const activationRoute = createRoute({ getParentRoute: () => rootRoute, path: "/user-activation" });
+const router = createRouter({
+  routeTree: rootRoute.addChildren([onboardingRoute, activationRoute]),
+});
 const mount = document.getElementById("root");
 if (!mount) throw new Error("Missing app mount");
 

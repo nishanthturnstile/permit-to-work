@@ -1,4 +1,13 @@
+import { OnboardingSteps, StepActions, SaveStep, useSetupStep } from "./onboarding-navigation";
 import { InstallationSteps } from "@/components/installation-steps";
+import { AcceptHandoff, CompanyReview } from "./company-handoff";
+import { Contractors } from "./contractors";
+import { EmployeeAssignments } from "./employee-assignments";
+import { Areas } from "./areas";
+import { Users } from "./users";
+import { Roles } from "./roles";
+import { Structure } from "./structure";
+import { Hierarchy } from "./hierarchy";
 import { TextField } from "@/components/text-field";
 import {
   downloadActivationRequest,
@@ -11,6 +20,7 @@ import {
 } from "@ptw/api-client";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { onlineManager, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useLocation, useNavigate } from "@tanstack/react-router";
 import { createAuthClient } from "better-auth/react";
 import { twoFactorClient } from "better-auth/client/plugins";
 import { QRCodeSVG } from "qrcode.react";
@@ -29,7 +39,8 @@ import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { useForm } from "react-hook-form";
+import { Textarea } from "@/components/ui/textarea";
+import { useForm, useWatch } from "react-hook-form";
 import { z } from "zod";
 
 const auth = createAuthClient({ plugins: [twoFactorClient()] });
@@ -92,9 +103,7 @@ function SignIn({
   }, [showSummary, summaryRequest]);
   return (
     <Panel title="Sign in">
-      <p className="setup-intro">
-        Use your named administrator account to set up this installation.
-      </p>
+      <p className="setup-intro">Use your company email and password.</p>
       <form
         className="grid min-w-0 gap-4"
         noValidate
@@ -153,7 +162,7 @@ function SignIn({
         )}
         <FieldGroup className="gap-4">
           <TextField
-            label="Administrator email"
+            label="Email"
             error={form.formState.errors.email?.message}
             id="email"
             type="email"
@@ -177,10 +186,7 @@ function SignIn({
         </div>
       </form>
       <Help label="Can't sign in?">
-        <p>
-          Contact plant IT. They can reset your administrator credentials locally without internet
-          or email.
-        </p>
+        <p>Contact plant IT for help with your account.</p>
       </Help>
     </Panel>
   );
@@ -477,18 +483,28 @@ function Activate({
 
 const settingsValidator = z.object({
   displayName: z.string().trim().min(1, "Enter a company display name").max(120),
+  legalName: z.string().trim().max(180),
+  parentCompany: z.string().trim().max(180),
+  businessAddress: z.string().trim().max(500),
+  mainContact: z.string().trim().max(180),
 });
-type Save = { displayName: string; operationId: string };
+type Save = Parameters<typeof saveCompanySettings>[0];
+type CompanySettings = Extract<
+  Awaited<ReturnType<typeof readCompanySettings>>,
+  { status: 200 }
+>["data"];
 
-function Company({
-  license,
-  reachable,
-  pointer,
-}: {
-  license: SetupState["license"];
-  reachable: boolean;
-  pointer: boolean;
-}) {
+function companyFields(settings?: CompanySettings) {
+  return {
+    displayName: settings?.displayName ?? "",
+    legalName: settings?.onboarding?.legalName ?? "",
+    parentCompany: settings?.onboarding?.parentCompany ?? "",
+    businessAddress: settings?.onboarding?.businessAddress ?? "",
+    mainContact: settings?.onboarding?.mainContact ?? "",
+  };
+}
+
+function Company({ reachable, license }: { reachable: boolean; license: SetupState["license"] }) {
   const queryClient = useQueryClient();
   const settingsQuery = useQuery({
     queryKey: ["company"],
@@ -500,7 +516,7 @@ function Company({
   });
   const form = useForm({
     resolver: zodResolver(settingsValidator),
-    defaultValues: { displayName: "" },
+    defaultValues: companyFields(),
   });
   const [warning, setWarning] = useState("");
   const [confirmed, setConfirmed] = useState("");
@@ -508,19 +524,24 @@ function Company({
   const [canRetry, setCanRetry] = useState(false);
   const [operation, setOperation] = useState<"save" | "check">();
   const { reset } = form;
+  const displayNamePreview = useWatch({ control: form.control, name: "displayName" });
   const hasEdits = form.formState.isDirty;
+  const onboarding = settingsQuery.data?.onboarding;
+  const saved = onboarding?.saved === true;
+  const locked = Boolean(pending || operation) || !reachable;
+  const fieldOptions = { onChange: () => setConfirmed("") };
 
   useEffect(() => {
-    if (settingsQuery.data && !hasEdits) reset(settingsQuery.data);
+    if (settingsQuery.data && !hasEdits) reset(companyFields(settingsQuery.data));
   }, [settingsQuery.data, hasEdits, reset]);
 
-  function accept(result: { displayName: string }) {
+  function accept(result: CompanySettings) {
     queryClient.setQueryData(["company"], result);
-    reset(result);
+    reset(companyFields(result));
     setPending(undefined);
     setCanRetry(false);
     setWarning("");
-    setConfirmed("Company settings saved.");
+    setConfirmed(result.onboarding ? "Company details saved." : "Company settings saved.");
   }
 
   async function save(attempt: Save) {
@@ -571,40 +592,127 @@ function Company({
   }
 
   return (
-    <Panel title="Company settings">
-      <Term license={license} verified={reachable} />
-      {settingsQuery.isPending && <p role="status">Loading company settings…</p>}
-      {settingsQuery.isError && (
-        <Message kind="error">
-          {errorText(settingsQuery.error, "Company settings are unavailable.")}
-        </Message>
-      )}
-      {settingsQuery.data && (
-        <form
-          className="grid min-w-0 gap-4"
-          noValidate
-          onSubmit={form.handleSubmit(({ displayName }) =>
-            save({ displayName, operationId: crypto.randomUUID() }),
+    <>
+      <div className="setup-content">
+        <Panel title="Company details">
+          {settingsQuery.isPending && <p role="status">Loading company details…</p>}
+          {settingsQuery.isError && (
+            <Message kind="error">
+              {errorText(settingsQuery.error, "Company settings are unavailable.")}
+            </Message>
           )}
-        >
-          <p role="status" className="sr-only">
-            {operation === "save"
-              ? "Saving company settings…"
-              : operation === "check"
-                ? "Checking whether changes were saved…"
-                : ""}
+          {settingsQuery.data && (
+            <>
+              <p className="setup-intro">
+                Confirm the company name used on permits and in the workspace.
+              </p>
+              {!onboarding && (
+                <Message kind="info">
+                  A provider setup administrator can complete onboarding. You can still update the
+                  display name.
+                </Message>
+              )}
+              <form
+                id="step-editor"
+                className="grid min-w-0 gap-4"
+                noValidate
+                onSubmit={form.handleSubmit(({ displayName, ...details }) =>
+                  save({
+                    displayName,
+                    operationId: crypto.randomUUID(),
+                    ...(onboarding && { onboarding: details }),
+                  }),
+                )}
+              >
+                <p role="status" className="sr-only">
+                  {operation === "save"
+                    ? "Saving company settings…"
+                    : operation === "check"
+                      ? "Checking whether changes were saved…"
+                      : ""}
+                </p>
+                <FieldGroup className="gap-4">
+                  <TextField
+                    label="Company display name"
+                    error={form.formState.errors.displayName?.message}
+                    id="display-name"
+                    {...form.register("displayName", fieldOptions)}
+                    maxLength={120}
+                    readOnly={locked}
+                  />
+                  {onboarding && (
+                    <>
+                      <div className="onboarding-contact">
+                        <TextField
+                          label="Legal name (optional)"
+                          {...form.register("legalName", fieldOptions)}
+                          maxLength={180}
+                          readOnly={locked}
+                        />
+                        <TextField
+                          label="Parent company (optional)"
+                          {...form.register("parentCompany", fieldOptions)}
+                          maxLength={180}
+                          readOnly={locked}
+                        />
+                      </div>
+                      <TextField
+                        label="Main contact (optional)"
+                        {...form.register("mainContact", fieldOptions)}
+                        maxLength={180}
+                        readOnly={locked}
+                      />
+                      <Field>
+                        <FieldLabel htmlFor="business-address">
+                          Business address (optional)
+                        </FieldLabel>
+                        <Textarea
+                          id="business-address"
+                          {...form.register("businessAddress", fieldOptions)}
+                          maxLength={500}
+                          readOnly={locked}
+                          rows={2}
+                        />
+                      </Field>
+                    </>
+                  )}
+                </FieldGroup>
+                {warning && <Message kind="warning">{warning}</Message>}
+                {saved && !hasEdits && !confirmed && reachable && (
+                  <p className="onboarding-saved">
+                    Company details saved. You can return to this setup after signing out.
+                  </p>
+                )}
+              </form>
+            </>
+          )}
+        </Panel>
+      </div>
+      <aside className="onboarding-context" aria-label="Onboarding context">
+        <h2>Installation</h2>
+        <Term license={license} verified={reachable} />
+        <div className="onboarding-next">
+          <h2>Company name on permits</h2>
+          <p className="font-semibold wrap-anywhere">
+            {displayNamePreview?.trim() || "Enter a display name"}
           </p>
-          <FieldGroup className="gap-4">
-            <TextField
-              label="Company display name"
-              error={form.formState.errors.displayName?.message}
-              id="display-name"
-              {...form.register("displayName", { onChange: () => setConfirmed("") })}
-              maxLength={120}
-              readOnly={Boolean(pending || operation) || !reachable}
-            />
-          </FieldGroup>
-          <div className="setup-actions">
+        </div>
+      </aside>
+      <StepActions
+        notice={confirmed}
+        busy={Boolean(operation)}
+        dirty={hasEdits || Boolean(pending)}
+        hint={
+          pending
+            ? "Save unconfirmed"
+            : !saved && onboarding && !hasEdits
+              ? "Save these details to continue"
+              : undefined
+        }
+        canContinue={saved && !locked}
+      >
+        {settingsQuery.data && (
+          <>
             {pending ? (
               <>
                 <Button
@@ -620,6 +728,7 @@ function Company({
                 {canRetry && (
                   <Button
                     type="button"
+                    variant="outline"
                     disabled={!reachable || operation === "check"}
                     pending={operation === "save"}
                     busyLabel="Saving…"
@@ -630,30 +739,55 @@ function Company({
                 )}
               </>
             ) : (
-              <Button
-                type="submit"
-                disabled={!reachable || !form.formState.isDirty}
-                pending={operation === "save"}
-                busyLabel="Saving…"
+              <SaveStep
+                busy={operation === "save"}
+                disabled={!reachable || (!hasEdits && (!onboarding || saved))}
               >
-                Save changes
-              </Button>
+                {onboarding ? "Save company details" : "Save changes"}
+              </SaveStep>
             )}
-          </div>
-          {warning && <Message kind="warning">{warning}</Message>}
-          {confirmed && (
-            <Message kind="success" animate={pointer}>
-              {confirmed}
-            </Message>
-          )}
-        </form>
-      )}
-    </Panel>
+          </>
+        )}
+      </StepActions>
+    </>
   );
+}
+
+function OnboardingTask({
+  reachable,
+  license,
+}: {
+  reachable: boolean;
+  license: SetupState["license"];
+}) {
+  const { step, openStep } = useSetupStep();
+  const [assignmentScope, setAssignmentScope] = useState<{ plantId: string; areaId?: string }>();
+  switch (step) {
+    case "company":
+      return <Company reachable={reachable} license={license} />;
+    case "levels":
+      return <Hierarchy reachable={reachable} />;
+    case "structure":
+      return <Structure reachable={reachable} />;
+    case "roles":
+      return <Roles reachable={reachable} />;
+    case "users":
+      return <Users reachable={reachable} />;
+    case "areas":
+      return <Areas reachable={reachable} onScopeChange={setAssignmentScope} />;
+    case "assignments":
+      return <EmployeeAssignments reachable={reachable} initial={assignmentScope} />;
+    case "contractors":
+      return <Contractors reachable={reachable} />;
+    case "review":
+      return <CompanyReview reachable={reachable} openStep={openStep} />;
+  }
 }
 
 export function Setup() {
   const queryClient = useQueryClient();
+  const navigate = useNavigate();
+  const path = useLocation({ select: (location) => location.pathname });
   const [challenge, setChallenge] = useState(false);
   const [authFailure, setAuthFailure] = useState("");
   const [signingOut, setSigningOut] = useState(false);
@@ -680,8 +814,17 @@ export function Setup() {
   const activeStep =
     stage === "company" ? 2 : stage === "activate" || stage === "restricted" ? 1 : 0;
   useEffect(() => {
-    if (stage && stage !== "company") queryClient.removeQueries({ queryKey: ["company"] });
+    if (stage && stage !== "company") {
+      queryClient.removeQueries({ queryKey: ["company"] });
+    }
   }, [stage, queryClient]);
+  const onboardingComplete = state.data?.onboardingComplete;
+  useEffect(() => {
+    if (!stage || unverified) return;
+    const destination = stage === "company" ? "/onboarding" : "/";
+    if (path !== destination)
+      void navigate({ to: destination, hash: onboardingComplete ? "review" : "", replace: true });
+  }, [navigate, path, stage, unverified, onboardingComplete]);
 
   async function advance(destination: "activate" | "company") {
     setMotionDestination(pointer ? destination : undefined);
@@ -710,7 +853,7 @@ export function Setup() {
 
   return (
     <>
-      <header className="masthead">
+      <header className="masthead" data-onboarding={stage === "company" || undefined}>
         <div className="masthead-inner">
           <Wordmark />
           {stage && !["bootstrap", "sign-in", "challenge"].includes(stage) && (
@@ -728,6 +871,7 @@ export function Setup() {
       </header>
       <main
         className="setup"
+        data-onboarding={stage === "company" || undefined}
         onPointerDownCapture={() => setPointer(true)}
         onKeyDownCapture={() => {
           setPointer(false);
@@ -735,11 +879,15 @@ export function Setup() {
         }}
       >
         <div className="setup-sheet">
-          <InstallationSteps
-            current={activeStep}
-            track={Boolean(!unverified && motionDestination && stage === motionDestination)}
-          />
-          <div className="setup-content">
+          {stage === "company" ? (
+            <OnboardingSteps />
+          ) : (
+            <InstallationSteps
+              current={activeStep}
+              track={Boolean(!unverified && motionDestination && stage === motionDestination)}
+            />
+          )}
+          <div className={stage === "company" ? "levels-feedback" : "setup-content"}>
             {(authFailure || unverified) && (
               <div className="setup-feedback">
                 {authFailure && <Message kind="error">{authFailure}</Message>}
@@ -783,6 +931,29 @@ export function Setup() {
               <SignIn onDone={state.refetch} onChallenge={() => setChallenge(true)} />
             )}
             {stage === "enroll" && <Enroll onDone={() => advance("activate")} />}
+            {stage === "member" && (
+              <Panel title="Account ready">
+                <p>
+                  Your sign-in is set up. Contact your administrator about your permit area
+                  assignments.
+                </p>
+              </Panel>
+            )}
+            {stage === "handoff" && (
+              <AcceptHandoff
+                reachable={!unverified}
+                onAccepted={async () => {
+                  queryClient.removeQueries({ queryKey: ["company"] });
+                  await state.refetch();
+                  await navigate({ to: "/onboarding", hash: "review", replace: true });
+                }}
+              />
+            )}
+            {stage === "member-restricted" && (
+              <Panel title="Access restricted">
+                <p>An active license and trusted plant clock are required. Contact plant IT.</p>
+              </Panel>
+            )}
             {stage === "unauthorized" && (
               <Panel title="Administration unavailable">
                 <p className="setup-intro">
@@ -818,10 +989,10 @@ export function Setup() {
                 onDone={() => advance("company")}
               />
             )}
-            {stage === "company" && (
-              <Company license={state.data?.license} reachable={!unverified} pointer={pointer} />
-            )}
           </div>
+          {stage === "company" && (
+            <OnboardingTask reachable={!unverified} license={state.data?.license} />
+          )}
         </div>
       </main>
     </>

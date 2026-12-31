@@ -2,10 +2,10 @@ import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { fromNodeHeaders } from "better-auth/node";
 import { twoFactor } from "better-auth/plugins";
-import { and, eq, gt } from "drizzle-orm";
+import { and, eq, exists, gt, isNotNull } from "drizzle-orm";
 import type { FastifyInstance } from "fastify";
 import type { Database, Reader, Transaction } from "./db/database.js";
-import { administrators, assurance, session, user } from "./db/schema.js";
+import { administrators, assurance, companyHandoffs, companyUsers, session, user } from "./db/schema.js";
 import * as schema from "./db/schema.js";
 import { Problem, requireOrigin } from "./problems.js";
 
@@ -41,6 +41,16 @@ export function createAuth(db: Database, settings: AuthSettings) {
         "/two-factor/verify-totp": { window: 60, max: 10 },
       },
     },
+    databaseHooks: {
+      session: { create: { before: async record => {
+        const [disabled] = await db.select({ id: companyUsers.id }).from(companyUsers)
+          .where(and(eq(companyUsers.authUserId, record.userId), isNotNull(companyUsers.disabledAt)));
+        if (disabled) return false;
+        const [formerProvider] = await db.select({ id: companyHandoffs.id }).from(companyHandoffs)
+          .where(and(eq(companyHandoffs.providerUserId, record.userId), isNotNull(companyHandoffs.acceptedAt)));
+        return !formerProvider;
+      } } },
+    },
     plugins: [twoFactor({ issuer: "Permit to Work" })],
   });
 }
@@ -62,14 +72,21 @@ export async function hasAdminRole(db: Reader, userId: string, companyId: string
   return Boolean(role);
 }
 
-export async function verifyAdmin(db: Reader, actor: Actor, companyId: string) {
+export async function verifyMfa(db: Reader, actor: Actor, adminCompanyId?: string) {
+  const adminRole = adminCompanyId ? exists(db.select({ userId: administrators.userId })
+    .from(administrators).where(and(
+      eq(administrators.companyId, adminCompanyId), eq(administrators.userId, actor.id),
+    ))) : undefined;
   const [verified] = await db.select({ id: user.id })
     .from(session)
     .innerJoin(assurance, eq(assurance.sessionId, session.id))
     .innerJoin(user, and(eq(user.id, session.userId), eq(user.twoFactorEnabled, true)))
-    .innerJoin(administrators, and(eq(administrators.userId, user.id), eq(administrators.companyId, companyId)))
-    .where(and(eq(session.id, actor.sessionId), eq(user.id, actor.id), gt(session.expiresAt, new Date())));
+    .where(and(eq(session.id, actor.sessionId), eq(user.id, actor.id), gt(session.expiresAt, new Date()), adminRole));
   return Boolean(verified);
+}
+
+export function verifyAdmin(db: Reader, actor: Actor, companyId: string) {
+  return verifyMfa(db, actor, companyId);
 }
 
 const authPosts = new Set(["/sign-in/email", "/sign-out", "/two-factor/enable", "/two-factor/verify-totp"]);

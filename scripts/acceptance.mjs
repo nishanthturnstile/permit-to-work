@@ -84,6 +84,9 @@ try {
   await run("docker", ["compose", "up", "-d", "--wait", "--wait-timeout", "75"]);
   await run("curl", ["--fail", "--silent", "--show-error", "--cacert", env.NODE_EXTRA_CA_CERTS, `${env.PTW_ORIGIN}/api/health/ready`]);
   console.log();
+  // The browser test takes ownership of the clock fixture, including deliberate trust changes.
+  clearInterval(refresh);
+  await refreshFixtureClock();
   await run("pnpm", ["exec", "playwright", "test"]);
 } catch (error) {
   await run("docker", ["compose", "logs", "--tail", "25"]).catch(() => {});

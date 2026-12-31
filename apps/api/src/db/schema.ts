@@ -1,4 +1,4 @@
-import { bigint, boolean, check, integer, jsonb, pgTable, primaryKey, text, timestamp, uuid } from "drizzle-orm/pg-core";
+import { type AnyPgColumn, bigint, boolean, check, date, index, integer, jsonb, pgTable, primaryKey, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
 import { sql } from "drizzle-orm";
 import { session, user } from "./auth-schema.js";
 
@@ -9,6 +9,16 @@ const instant = (name: string) => timestamp(name, { withTimezone: true });
 export const companies = pgTable("companies", {
   id: uuid().primaryKey(),
   displayName: text("display_name").notNull(),
+  legalName: text("legal_name"),
+  parentCompany: text("parent_company"),
+  businessAddress: text("business_address"),
+  mainContact: text("main_contact"),
+  detailsSavedAt: instant("details_saved_at"),
+  hierarchyLevels: jsonb("hierarchy_levels").$type<{
+    revision: number;
+    levels: { id: string; name: string }[];
+    plantId: string;
+  }>(),
 });
 
 export const installations = pgTable("installations", {
@@ -20,6 +30,7 @@ export const installations = pgTable("installations", {
 export const administrators = pgTable("administrators", {
   companyId: uuid("company_id").notNull().references(() => companies.id),
   userId: text("user_id").notNull().references(() => user.id),
+  providerSetup: boolean("provider_setup").default(false).notNull(),
 }, (row) => [primaryKey({ columns: [row.companyId, row.userId] })]);
 
 export const assurance = pgTable("mfa_assurance", {
@@ -54,5 +65,111 @@ export const receipts = pgTable("operation_receipts", {
   actorId: text("actor_id").notNull().references(() => user.id),
   operationId: uuid("operation_id").notNull(),
   digest: text().notNull(),
-  result: jsonb().$type<{ displayName: string }>().notNull(),
+  result: jsonb().$type<{
+    displayName: string;
+    onboarding?: { legalName: string; businessAddress: string; mainContact: string; saved: boolean };
+  }>().notNull(),
 }, (row) => [primaryKey({ columns: [row.installationId, row.actorId, row.operationId] })]);
+
+export const organizationUnits = pgTable("organization_units", {
+  id: uuid().primaryKey(),
+  companyId: uuid("company_id").notNull().references(() => companies.id),
+  parentId: uuid("parent_id").references((): AnyPgColumn => organizationUnits.id),
+  levelId: uuid("level_id").notNull(),
+  name: text().notNull(),
+  timeZone: text("time_zone"),
+  revision: integer().notNull(),
+  createdAt: instant("created_at").defaultNow().notNull(),
+});
+
+export const permitRoles = pgTable("permit_roles", {
+  id: uuid().primaryKey(),
+  companyId: uuid("company_id").notNull().references(() => companies.id),
+  name: text().notNull(),
+  permissions: text().array().notNull(),
+  revision: integer().notNull(),
+});
+
+export const companyUsers = pgTable("company_users", {
+  id: uuid().primaryKey(),
+  companyId: uuid("company_id").notNull().references(() => companies.id),
+  name: text().notNull(),
+  email: text().notNull().unique(),
+  roleId: uuid("role_id").notNull().references(() => permitRoles.id),
+  unitId: uuid("unit_id").notNull().references(() => organizationUnits.id),
+  jobTitle: text("job_title").notNull(),
+  phone: text().notNull(),
+  location: text().notNull(),
+  revision: integer().notNull(),
+  authUserId: text("auth_user_id").unique().references(() => user.id),
+  disabledAt: instant("disabled_at"),
+  invitationDigest: text("invitation_digest").unique(),
+  invitationExpiresAt: instant("invitation_expires_at"),
+});
+
+export const permitAreas = pgTable("permit_areas", {
+  id: uuid().primaryKey(),
+  plantId: uuid("plant_id").notNull().references(() => organizationUnits.id),
+  name: text().notNull(),
+  ownerId: uuid("owner_id").references(() => companyUsers.id),
+  secondApproverId: uuid("second_approver_id").references(() => companyUsers.id),
+}, (row) => [
+  uniqueIndex("permit_area_name_in_plant").on(row.plantId, sql`lower(${row.name})`),
+  check("permit_area_default", sql`
+    (${row.id} = ${row.plantId} and ${row.name} = 'Default Area' and ${row.ownerId} is null and ${row.secondApproverId} is null)
+    or (${row.id} <> ${row.plantId} and lower(${row.name}) <> 'default area' and ${row.ownerId} is not null)
+  `),
+  check("permit_area_distinct_approvers", sql`${row.ownerId} is distinct from ${row.secondApproverId} or ${row.secondApproverId} is null`),
+]);
+
+export const permitAreaMemberships = pgTable("permit_area_memberships", {
+  unitId: uuid("unit_id").primaryKey().references(() => organizationUnits.id),
+  areaId: uuid("area_id").notNull().references(() => permitAreas.id),
+});
+
+export const permitAreaAssignments = pgTable("permit_area_assignments", {
+  id: uuid().primaryKey(),
+  areaId: uuid("area_id").notNull().references(() => permitAreas.id),
+  employeeId: uuid("employee_id").notNull().references(() => companyUsers.id),
+  roleId: uuid("role_id").notNull().references(() => permitRoles.id),
+  validFrom: date("valid_from").notNull(),
+  validTo: date("valid_to"),
+  revokedAt: instant("revoked_at"),
+  revocationReason: text("revocation_reason"),
+  createdAt: instant("created_at").defaultNow().notNull(),
+}, (row) => [
+  index("permit_area_assignment_lookup").on(row.areaId, row.employeeId, row.roleId),
+  check("permit_area_assignment_dates", sql`${row.validTo} is null or ${row.validFrom} <= ${row.validTo}`),
+  check("permit_area_assignment_revocation", sql`(${row.revokedAt} is null) = (${row.revocationReason} is null)`),
+]);
+
+export const contractors = pgTable("contractors", {
+  id: uuid().primaryKey(),
+  companyId: uuid("company_id").notNull().references(() => companies.id),
+  name: text().notNull(),
+  referenceType: text("reference_type").$type<"vendor-code" | "gstin" | "registration-number" | "other">(),
+  referenceNumber: text("reference_number"),
+  contactName: text("contact_name").notNull(),
+  contactEmail: text("contact_email").notNull(),
+  contactPhone: text("contact_phone").notNull(),
+  active: boolean().notNull(),
+  revision: integer().notNull(),
+}, (row) => [
+  uniqueIndex("contractor_company_reference").on(row.companyId, row.referenceType, sql`lower(${row.referenceNumber})`)
+    .where(sql`${row.referenceNumber} is not null`),
+  uniqueIndex("contractor_company_name_without_reference").on(row.companyId, sql`lower(${row.name})`)
+    .where(sql`${row.referenceNumber} is null`),
+  check("contractor_reference_pair", sql`(${row.referenceType} is null) = (${row.referenceNumber} is null)`),
+]);
+
+export const companyHandoffs = pgTable("company_handoffs", {
+  companyId: uuid("company_id").primaryKey().references(() => companies.id),
+  id: uuid().notNull().unique(),
+  providerUserId: text("provider_user_id").notNull().references(() => user.id),
+  recipientId: uuid("recipient_id").notNull().references(() => companyUsers.id),
+  startedAt: instant("started_at").notNull(),
+  clientUserId: text("client_user_id").references(() => user.id),
+  acceptedAt: instant("accepted_at"),
+}, (row) => [
+  check("company_handoff_accepted", sql`(${row.clientUserId} is null) = (${row.acceptedAt} is null)`),
+]);

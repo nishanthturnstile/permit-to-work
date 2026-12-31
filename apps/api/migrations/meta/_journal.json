@@ -8,6 +8,76 @@
       "when": 1798562606478,
       "tag": "0000_t001_installation",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1798648418669,
+      "tag": "0001_t002_company_onboarding",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1798650923481,
+      "tag": "0002_hierarchy_levels",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1798651420393,
+      "tag": "0003_organization_units",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1798686000419,
+      "tag": "0004_permit_roles",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1798688168736,
+      "tag": "0005_company_users",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1798689364587,
+      "tag": "0006_permit_areas",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1798690267033,
+      "tag": "0007_permit_area_assignments",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1798692580697,
+      "tag": "0008_contractors",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1798692910391,
+      "tag": "0009_company_handoffs",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1798697101587,
+      "tag": "0010_company_parent",
+      "breakpoints": true
     }
   ]
 }

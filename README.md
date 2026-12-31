@@ -4,6 +4,10 @@ T001 is the local installation and first administrator journey: provision a name
 
 See the [core implementation plan](docs/core/implementation-plan.md) and [T001 implementation plan](docs/implementation-plans/t001-implementation-plan.md).
 
+## Recreate the local onboarding sample
+
+Use the [Flowlink Systems sample data](docs/test-data/flowlink-setup.md) to recreate the company, plants, roles, users, areas, assignments and contractor directory after a local reset.
+
 ## Review the design system
 
 Run `pnpm --filter @ptw/web dev --host 127.0.0.1` and open [the design system](http://127.0.0.1:5173/design-system). If Vite chooses another port, use its origin with the same path. The gallery runs only in development, uses synthetic data and needs no API, database or sign-in.
@@ -51,9 +55,17 @@ After changing an API route schema, run `pnpm run api:generate` and review the O
    docker compose --profile ops run --rm operator bootstrap
    ```
 
-4. Open the configured HTTPS origin. Sign in as the named administrator and enroll a TOTP authenticator. Download the activation request, transfer it to the license provider through the agreed offline process, and import the returned signed file. Confirm the active term before saving company settings.
+4. Open the configured HTTPS origin. Sign in as the named administrator and enroll a TOTP authenticator. Download the activation request, transfer it to the license provider through the agreed offline process, and import the returned signed file. The active license opens Company onboarding. Save company details there and sign back in to resume setup.
 
 The bootstrap command prompts for secrets without echoing them. For local automation, use the equivalent JSON fields on protected standard input (`company`, `name`, `email`, `password`, `operator`), not command arguments. Restart with `docker compose down` followed by `docker compose up -d --wait`; do not use `down --volumes` for an installation you intend to keep.
+
+Bootstrap grants the named administrator provider setup access on a fresh installation. For an upgraded T001 installation, the authorized local operator can explicitly assign setup access to the named installation administrator who will perform provider onboarding. Existing administrators keep their company settings access.
+
+```sh
+docker compose --profile ops run --rm operator assign-provider-setup
+```
+
+For local automation, supply `email`, `operator`, and `reason` on protected standard input. The assignment is audited.
 
 For a disposable local demo only, `node scripts/synthetic-installation.mjs "$PWD/.local/demo"` will prepare local certificates, secrets, a temporary clock signal and an isolated fixture signing key. Create the parent `.local` directory first and use the matching `localhost` origin. Use the automated acceptance journey for a complete synthetic activation; synthetic material is not valid plant configuration.
 
