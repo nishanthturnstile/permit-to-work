@@ -85,6 +85,55 @@
       "when": 1798702432381,
       "tag": "0011_revise_permit_area",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1798752432381,
+      "tag": "0012_daily_drafts",
+      "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1798752432382,
+      "tag": "0013_daily_permit_approvals",
+      "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1798752432383,
+      "tag": "0014_daily_permit_numbers",
+      "breakpoints": true
+    },
+    {
+      "idx": 15,
+      "version": "7",
+      "when": 1798752432384,
+      "tag": "0015_daily_permit_work",
+      "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1798752432385,
+      "tag": "0016_daily_permit_closure",
+      "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1798752432386,
+      "tag": "0017_vehicle_entry",
+      "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1798752432387,
+      "tag": "0018_authentication_policy",
+      "breakpoints": true
     }
   ]
 }

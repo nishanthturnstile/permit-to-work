@@ -5,7 +5,7 @@ import {
   CalendarDays,
   Check,
   ChevronRight,
-  CirclePause,
+  CircleCheck,
   Clock3,
   FileClock,
   FileText,
@@ -62,13 +62,13 @@ const scenarios = {
     body: "Maya Rao is next to review this revision.",
     action: "Review permit",
   },
-  suspended: {
-    label: "Suspended",
-    icon: CirclePause,
-    variant: "destructive",
-    heading: "Work stopped",
-    body: "Stopped at 15:30 IST. Hand-back pending with Isha Shah, performing lead.",
-    action: "View stop record",
+  closed: {
+    label: "Closed",
+    icon: CircleCheck,
+    variant: "default",
+    heading: "Permit closed",
+    body: "Vikram Das closed the permit at 15:30 IST.",
+    action: "View closure",
   },
   outage: {
     label: "Status unverified",
@@ -109,7 +109,7 @@ function PermitHeader({ scenario, change }: { scenario: Scenario; change: (s: Sc
           onChange={(e) => change(e.target.value as Scenario)}
         >
           <NativeSelectOption value="review">Training · Review</NativeSelectOption>
-          <NativeSelectOption value="suspended">Training · Stop</NativeSelectOption>
+          <NativeSelectOption value="closed">Training · Closure</NativeSelectOption>
           <NativeSelectOption value="outage">Training · Outage</NativeSelectOption>
         </NativeSelect>
       </div>
@@ -132,7 +132,6 @@ function PermitTitle({
       <div className="ptw-copy">
         <div className="ptw-meta">
           <span>DWP-1024</span>
-          <span>Rev 2</span>
           <Badge role="status" variant={state.variant}>
             <Icon aria-hidden />
             {state.label}
@@ -190,14 +189,10 @@ function Activity({ scenario }: { scenario: Scenario }) {
   const events = [
     ["07:12", "Request created", "Vikram Das"],
     ["07:26", "Returned for location details", "Maya Rao"],
-    ["07:41", "Revision 2 submitted", "Vikram Das"],
+    ["07:41", "Permit submitted", "Vikram Das"],
   ];
-  if (scenario === "suspended")
-    events.push(
-      ["07:55", "Permit issued", "Maya Rao"],
-      ["08:03", "Work started", "Isha Shah"],
-      ["15:30", "Work suspended", "Isha Shah"],
-    );
+  if (scenario === "closed")
+    events.push(["07:55", "Permit issued", "Maya Rao"], ["15:30", "Permit closed", "Vikram Das"]);
   if (scenario === "outage")
     events.push(["14:30", "Last successful connection", "Status unverified"]);
   return (
@@ -350,15 +345,14 @@ function ReviewSheet({
         <SheetContent>
           <SheetHeader>
             <SheetTitle>{scenarios[scenario].action}</SheetTitle>
-            <SheetDescription>Training · DWP-1024 · Rev 2</SheetDescription>
+            <SheetDescription>Training · DWP-1024</SheetDescription>
           </SheetHeader>
           <div className="studio-review-body">
             <strong>Inspect pump guard</strong>
             <p>North plant / Utilities / Pump bay 2</p>
-            {scenario === "suspended" ? (
+            {scenario === "closed" ? (
               <>
-                <p>Work suspended at 15:30 IST. Hand-back is still pending.</p>
-                <Person {...lead} />
+                <p>Closed by Vikram Das at 15:30 IST.</p>
                 <SheetClose render={<Button variant="outline" />}>Close record</SheetClose>
               </>
             ) : (
@@ -379,7 +373,9 @@ function ReviewSheet({
                   </Field>
                   <Field orientation="horizontal">
                     <Checkbox id="training-revision" checked={checked} onCheckedChange={check} />
-                    <FieldLabel htmlFor="training-revision">I checked revision 2.</FieldLabel>
+                    <FieldLabel htmlFor="training-revision">
+                      I reviewed the permit details.
+                    </FieldLabel>
                   </Field>
                   <Button
                     disabled={!checked || !draft.trim()}

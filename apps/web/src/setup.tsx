@@ -1,6 +1,8 @@
 import { PermitWorkspace } from "./permit-workspace";
+import { EmployeeWorkspace, employeeHomeTab } from "./employee-workspace";
 import { OnboardingSteps, StepActions, SaveStep, useSetupStep } from "./onboarding-navigation";
 import { InstallationSteps } from "@/components/installation-steps";
+import { AccountMenu } from "@/components/account-menu";
 import { AcceptHandoff, CompanyReview } from "./company-handoff";
 import { Contractors } from "./contractors";
 import { EmployeeAssignments } from "./employee-assignments";
@@ -77,16 +79,18 @@ function Panel({ title, children }: { title: string; children: ReactNode }) {
 }
 
 const signInSchema = z.object({
-  email: z.email("Enter your administrator email"),
+  email: z.email("Enter your company email"),
   password: z.string().min(1, "Enter your password"),
 });
 
 function SignIn({
   onDone,
   onChallenge,
+  supportContact,
 }: {
   onDone: () => Promise<unknown>;
   onChallenge: () => void;
+  supportContact?: SetupState["supportContact"];
 }) {
   const form = useForm({ resolver: zodResolver(signInSchema), shouldFocusError: false });
   const [failure, setFailure] = useState("");
@@ -188,6 +192,14 @@ function SignIn({
       </form>
       <Help label="Can't sign in?">
         <p>Contact plant IT for help with your account.</p>
+        {supportContact && (
+          <p>
+            Your company administrator is {supportContact.name}.{" "}
+            <a className="underline wrap-anywhere" href={"mailto:" + supportContact.email}>
+              {supportContact.email}
+            </a>
+          </p>
+        )}
       </Help>
     </Panel>
   );
@@ -821,6 +833,7 @@ export function Setup() {
 
   const stage = challenge ? "challenge" : state.data?.stage;
   const unverified = !online || state.isError || state.isPaused;
+  const account = unverified || challenge ? undefined : state.data?.account;
   const activeStep =
     stage === "company" ? 2 : stage === "activate" || stage === "restricted" ? 1 : 0;
   useEffect(() => {
@@ -828,19 +841,25 @@ export function Setup() {
       queryClient.removeQueries({ queryKey: ["company"] });
     }
   }, [stage, queryClient]);
-  const clientAdmin = stage === "company" && state.data?.onboardingComplete === true;
+  const companyAdminId = stage === "company" ? state.data?.companyAdminId : undefined;
+  const clientAdmin = !!companyAdminId;
+  const employeeAccess = stage === "member" ? state.data?.employeeWorkspace : undefined;
+  const employeeHome = employeeAccess && employeeHomeTab(employeeAccess).id;
   const providerSetup = challenge ? undefined : state.data?.providerSetup;
   useEffect(() => {
     if (!stage || unverified) return;
     if (stage === "company" && path === "/onboarding") return;
-    const destination = clientAdmin ? "/workspace" : stage === "company" ? "/onboarding" : "/";
+    const destination =
+      clientAdmin || employeeHome ? "/workspace" : stage === "company" ? "/onboarding" : "/";
     if (path !== destination)
       void navigate({
         to: destination,
-        hash: destination === "/onboarding" && providerSetup?.handoffPending ? "review" : "",
+        hash:
+          employeeHome ||
+          (destination === "/onboarding" && providerSetup?.handoffPending ? "review" : ""),
         replace: true,
       });
-  }, [navigate, path, stage, unverified, clientAdmin, providerSetup?.handoffPending]);
+  }, [navigate, path, stage, unverified, clientAdmin, employeeHome, providerSetup?.handoffPending]);
 
   async function advance(destination: "activate" | "company") {
     setMotionDestination(pointer ? destination : undefined);
@@ -867,14 +886,29 @@ export function Setup() {
     }
   }
 
-  if (clientAdmin && path === "/workspace") {
-    return (
+  if (path === "/workspace" && (clientAdmin || employeeAccess)) {
+    const workspaceProps = {
+      account,
+      reachable: !unverified,
+      authError: authFailure,
+      signingOut,
+      onSignOut: () => void signedOut(),
+      onCheckConnection: () => void state.refetch(),
+    };
+    return employeeAccess ? (
+      <EmployeeWorkspace
+        key={employeeAccess.employeeId}
+        {...workspaceProps}
+        access={employeeAccess}
+        verifiedAt={state.dataUpdatedAt}
+      />
+    ) : (
       <PermitWorkspace
-        reachable={!unverified}
-        authError={authFailure}
-        signingOut={signingOut}
-        onSignOut={() => void signedOut()}
-        onCheckConnection={() => void state.refetch()}
+        key={companyAdminId}
+        {...workspaceProps}
+        employeeId={companyAdminId!}
+        verifiedAt={state.dataUpdatedAt}
+        vehicleEntry={state.data?.vehicleEntry}
       />
     );
   }
@@ -888,30 +922,26 @@ export function Setup() {
             {providerSetup && (
               <div className="setup-account" aria-label="Provider setup account">
                 <span>Thaarei Ventures · Super Admin</span>
-                <span>
-                  {providerSetup.administratorName} · {providerSetup.clientName}
-                </span>
+                <span>{providerSetup.clientName}</span>
               </div>
             )}
           </div>
-          <div className="flex min-w-0 flex-wrap items-center gap-2">
-            {clientAdmin && (
-              <Link to="/workspace" className={buttonVariants({ variant: "outline" })}>
-                Back to dashboard
-              </Link>
-            )}
-            {stage && !["bootstrap", "sign-in", "challenge"].includes(stage) && (
-              <Button
-                type="button"
-                variant="ghost"
-                pending={signingOut}
-                busyLabel="Signing out…"
-                onClick={() => void signedOut()}
-              >
-                Sign out
-              </Button>
-            )}
-          </div>
+          {clientAdmin && (
+            <Link
+              to="/workspace"
+              className={buttonVariants({ variant: "outline", className: "setup-dashboard-link" })}
+            >
+              Back to dashboard
+            </Link>
+          )}
+          {stage && !["bootstrap", "sign-in", "challenge"].includes(stage) && (
+            <AccountMenu
+              account={account}
+              role={providerSetup ? "Super Admin" : clientAdmin ? "Company Admin" : undefined}
+              signingOut={signingOut}
+              onSignOut={() => void signedOut()}
+            />
+          )}
         </div>
       </header>
       <main
@@ -926,12 +956,15 @@ export function Setup() {
         <div className="setup-sheet">
           {stage === "company" ? (
             <OnboardingSteps />
-          ) : (
+          ) : stage === "bootstrap" ||
+            stage === "enroll" ||
+            stage === "activate" ||
+            stage === "restricted" ? (
             <InstallationSteps
               current={activeStep}
               track={Boolean(!unverified && motionDestination && stage === motionDestination)}
             />
-          )}
+          ) : null}
           <div className={stage === "company" ? "levels-feedback" : "setup-content"}>
             {(authFailure || unverified) && (
               <div className="setup-feedback">
@@ -973,7 +1006,11 @@ export function Setup() {
               </Panel>
             )}
             {stage === "sign-in" && (
-              <SignIn onDone={state.refetch} onChallenge={() => setChallenge(true)} />
+              <SignIn
+                onDone={state.refetch}
+                onChallenge={() => setChallenge(true)}
+                supportContact={state.data?.supportContact}
+              />
             )}
             {stage === "enroll" && <Enroll onDone={() => advance("activate")} />}
             {stage === "member" && (

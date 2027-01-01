@@ -173,11 +173,11 @@
 .ptw-review {
   grid-area: review;
 }
-.ptw-review[data-state="suspended"] {
-  border-color: var(--destructive);
+.ptw-review[data-state="closed"] {
+  border-color: var(--success);
 }
-.ptw-review[data-state="suspended"] h2 {
-  color: var(--destructive);
+.ptw-review[data-state="closed"] h2 {
+  color: var(--success);
 }
 .ptw-review[data-state="outage"] h2 {
   color: var(--warning);

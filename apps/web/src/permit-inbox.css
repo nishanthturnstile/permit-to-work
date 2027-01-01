@@ -1,0 +1,307 @@
+.permit-inbox {
+  display: grid;
+  gap: 0;
+  min-inline-size: 0;
+}
+
+.permit-inbox-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.permit-inbox-band {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 0.5rem;
+  min-block-size: 2.125rem;
+  padding: 0.3125rem 0.75rem;
+  border-block: 1px solid var(--border);
+  background: var(--muted);
+  font-size: 0.875rem;
+  font-weight: 650;
+  line-height: 1.25rem;
+  overflow-wrap: anywhere;
+}
+
+.permit-inbox-band[data-priority] {
+  background: var(--secondary);
+  box-shadow: inset 3px 0 var(--primary);
+}
+
+.permit-inbox-count {
+  margin-inline-start: auto;
+  color: var(--muted-foreground);
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+}
+
+summary.permit-inbox-band {
+  min-block-size: var(--control-size);
+  cursor: pointer;
+}
+
+summary.permit-inbox-band::-webkit-details-marker {
+  display: none;
+}
+
+summary.permit-inbox-band svg {
+  inline-size: 1rem;
+  block-size: 1rem;
+  transform: rotate(90deg);
+}
+
+details[open] > summary.permit-inbox-band svg {
+  transform: rotate(-90deg);
+}
+
+.permit-review-history {
+  margin-block-start: 0.5rem;
+}
+
+summary.permit-review-history-heading {
+  justify-content: start;
+  gap: 0.625rem;
+  background: var(--card);
+}
+
+summary.permit-inbox-band.permit-review-history-heading .permit-review-history-icon,
+summary.permit-inbox-band.permit-review-history-heading .permit-review-history-chevron {
+  color: var(--muted-foreground);
+  transform: none;
+}
+
+summary.permit-review-history-heading .permit-review-history-chevron {
+  margin-inline-start: auto;
+}
+
+summary.permit-review-history-heading:has(.permit-inbox-count) .permit-review-history-chevron {
+  margin-inline-start: 0;
+}
+
+.permit-assigned-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.25rem 0.5rem;
+  padding: 0.25rem 0.5rem;
+  margin-block-end: -0.75rem;
+  border-inline-start: 3px solid var(--primary);
+  border-radius: var(--radius-sm);
+  background: var(--secondary);
+}
+
+.permit-assigned-heading h2 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.375rem;
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.permit-assigned-heading h2 span {
+  border-radius: 1rem;
+  padding-inline: 0.375rem;
+  background: var(--card);
+  color: var(--muted-foreground);
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+}
+
+details[open]
+  > summary.permit-inbox-band.permit-review-history-heading
+  .permit-review-history-chevron {
+  transform: rotate(180deg);
+}
+
+.permit-work-clear {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--muted-foreground);
+}
+
+.permit-work-clear svg {
+  flex: none;
+  color: var(--primary);
+}
+
+.permit-review-receipt strong {
+  color: var(--foreground);
+  font-weight: 650;
+}
+
+.permit-inbox-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.5rem;
+  inline-size: 100%;
+  min-block-size: var(--control-size);
+  padding: 0.5rem 0.75rem;
+  border-block-end: 1px solid var(--border);
+  background: var(--card);
+  text-align: start;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+
+.permit-inbox-row:focus-visible,
+.permit-inbox-band:focus-visible {
+  outline-offset: -3px;
+}
+
+[data-permit-tone] {
+  --permit-state-ink: var(--neutral);
+  --permit-state-surface: var(--neutral-surface);
+}
+
+[data-permit-tone="owner"] {
+  --permit-state-ink: #274c75;
+  --permit-state-surface: #e6f1ff;
+}
+
+[data-permit-tone="safety"] {
+  --permit-state-ink: var(--warning);
+  --permit-state-surface: var(--warning-surface);
+}
+
+[data-permit-tone="returned"] {
+  --permit-state-ink: #684181;
+  --permit-state-surface: #f3eaf9;
+}
+
+[data-permit-tone="issued"] {
+  --permit-state-ink: var(--success);
+  --permit-state-surface: var(--success-surface);
+}
+
+[data-permit-tone="closed"] {
+  --permit-state-ink: #41445f;
+  --permit-state-surface: #eceef7;
+}
+
+[data-permit-tone="alert"] {
+  --permit-state-ink: var(--destructive);
+  --permit-state-surface: var(--destructive-surface);
+}
+
+.permit-inbox-row[data-permit-tone] {
+  box-shadow: inset 3px 0 var(--permit-state-ink);
+}
+
+.permit-status-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.1875rem 0.5rem;
+  border-radius: var(--radius-sm);
+  background: var(--permit-state-surface);
+  color: var(--permit-state-ink);
+  font-size: 0.875rem;
+  font-weight: 700;
+  line-height: 1.125rem;
+}
+
+.permit-status-tag svg,
+.permit-approvals-receipt svg {
+  flex: none;
+}
+
+.permit-approvals-receipt {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  color: var(--success);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.permit-inbox-row[aria-current] {
+  background: var(--accent);
+  box-shadow: inset 3px 0 var(--primary);
+}
+
+.permit-inbox-row:active {
+  background: var(--accent);
+}
+
+@media (hover: hover) {
+  .permit-inbox-row:hover {
+    background: var(--muted);
+  }
+}
+
+.permit-inbox-row > svg {
+  inline-size: 0.875rem;
+  block-size: 0.875rem;
+  color: var(--muted-foreground);
+}
+
+.permit-inbox-copy {
+  display: grid;
+  gap: 0.125rem;
+  min-inline-size: 0;
+}
+
+.permit-inbox-title {
+  font-size: 1rem;
+  line-height: 1.25rem;
+  font-weight: 700;
+}
+
+.permit-inbox-place {
+  color: var(--muted-foreground);
+  font-size: 0.875rem;
+  line-height: 1.125rem;
+}
+
+.permit-inbox-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.125rem 0.5rem;
+}
+
+.permit-inbox-time,
+.permit-inbox-cue {
+  font-size: 0.8125rem;
+  line-height: 1.125rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.permit-inbox-time {
+  color: var(--muted-foreground);
+}
+
+.permit-inbox-cue {
+  color: var(--primary);
+  font-weight: 650;
+}
+
+.permit-inbox-pages {
+  padding: 0.25rem 0.75rem;
+}
+
+.permit-inbox-detail-heading {
+  overflow-wrap: anywhere;
+}
+
+.permit-inbox-detail-heading > button {
+  margin-inline-start: -0.5rem;
+}
+
+@media (width < 48rem) {
+  .permit-main .permit-inbox {
+    margin-inline: calc(-1 * var(--permit-content-start, 0.75rem))
+      calc(-1 * var(--permit-content-end, 0.75rem));
+  }
+
+  .permit-main
+    :is(.permit-inbox-band, .permit-inbox-row, .permit-inbox-pages, .permit-inbox-feedback) {
+    padding-inline: var(--permit-content-start, 0.75rem) var(--permit-content-end, 0.75rem);
+  }
+}

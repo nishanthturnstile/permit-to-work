@@ -10,13 +10,14 @@ export const permitPermissions = [
     ],
   },
   {
-    name: "Review and close permits",
+    name: "Review permits",
     permissions: [
       // Keep the stored ID so existing roles retain their ability to return a permit.
       { id: "permit.review", name: "Return for changes", description: "Send a submitted permit back for correction and resubmission." },
       { id: "permit.approve", name: "Approve permit", description: "Record approval at an assigned approval stage." },
+      { id: "permit.safety_approve", name: "Cover Safety approval", description: "Qualify for the Safety stage with an active Approve permit assignment in the same area." },
       { id: "permit.reject", name: "Reject permit", description: "End an unissued request at your assigned approval stage. A reason is required." },
-      { id: "permit.close", name: "Close permit", description: "Confirm closure after the required hand-back and checks." },
+      { id: "permit.vehicle_gate", name: "Verify and admit vehicles", description: "Verify assigned Vehicle Entry Permits and record admission within the plant's gate scope." },
     ],
   },
 ];

@@ -37,6 +37,14 @@ export function authConfig() {
   return { origin, authSecret };
 }
 
+export function mfaRequired() {
+  const value = process.env.PTW_MFA_REQUIRED ?? "false";
+  if (value !== "true" && value !== "false") {
+    throw new Error("PTW_MFA_REQUIRED must be true or false");
+  }
+  return value === "true";
+}
+
 export function serverConfig() {
   return {
     ...authConfig(),

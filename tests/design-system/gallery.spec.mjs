@@ -8,11 +8,11 @@ test("review settings stay local and apply across components", async ({ page }) 
   await page.goto("/design-system");
   const customize = page.getByRole("button", { name: "Customize" });
   const primary = page.getByRole("button", { name: "Primary", exact: true });
-  await expect(primary).toHaveCSS("background-color", "rgb(184, 56, 8)");
-  await expect(primary).toHaveCSS("border-radius", "2px");
+  await expect(primary).toHaveCSS("background-color", "rgb(0, 99, 91)");
+  await expect(primary).toHaveCSS("border-radius", "6px");
   await expect(page.getByRole("heading", { name: "Design system" })).toHaveCSS(
     "font-family",
-    /Barlow Condensed/,
+    /Source Sans 3/,
   );
   await customize.click();
   await page.getByLabel("Accent color").selectOption("Teal");
@@ -29,8 +29,8 @@ test("review settings stay local and apply across components", async ({ page }) 
   await page.getByLabel("State", { exact: true }).selectOption("Busy");
   await expect(page.locator("main pre")).toContainText(' pending busyLabel="Saving…"');
   await page.reload();
-  await expect(customize).toHaveCSS("border-radius", "2px");
-  await expect(primary).toHaveCSS("background-color", "rgb(184, 56, 8)");
+  await expect(customize).toHaveCSS("border-radius", "6px");
+  await expect(primary).toHaveCSS("background-color", "rgb(0, 99, 91)");
   expect(requests).toEqual([]);
 });
 
@@ -107,12 +107,27 @@ test("component index links to examples and register selection preserves status"
   await expect(page.getByRole("heading", { name: "Overlays" })).toBeVisible();
   await page.getByRole("link", { name: "Permit register" }).click();
   const selected = page.getByRole("button", { pressed: true });
-  await expect(selected).toContainText("Suspended");
+  await expect(selected).toContainText("Closed");
   await page.getByRole("button", { name: /DWP-024/ }).click();
   await expect(selected).toContainText("Draft");
   await expect(page.getByRole("heading", { name: "Replace intake filter" })).toBeVisible();
   await page.getByRole("button", { name: /DWP-023/ }).click();
-  await expect(page.getByRole("alert")).toContainText("Hand-back pending");
+  await expect(page.getByText("Vikram Das closed the permit at 15:30 IST.")).toBeVisible();
+});
+
+test("My Work reveals review history alongside assigned reviews on a phone", async ({ page }) => {
+  await page.setViewportSize({ width: 412, height: 915 });
+  await page.goto("/design-system#my-work-inbox");
+  const assigned = page.getByRole("region", { name: "Assigned reviews", exact: true });
+  const history = page.getByRole("region", { name: "Review history", exact: true });
+  await expect(assigned.getByRole("button", { name: /Your review is needed/ })).toBeVisible();
+  await expect(history.locator("details")).not.toHaveAttribute("open", "");
+  await history.locator("summary").focus();
+  await page.keyboard.press("Enter");
+  await history.getByRole("button", { name: /Awaiting Safety.*You approved/ }).click();
+  await expect(page.getByRole("region", { name: "Selected review" })).toContainText("Awaiting Safety");
+  await expect(assigned.getByRole("button", { name: /Your review is needed/ })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(412);
 });
 
 test("anchored overlays stay in view with enlarged text", async ({ page }) => {

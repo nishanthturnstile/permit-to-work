@@ -39,10 +39,10 @@ A site illustration gives the page a recognizable silhouette. The next task gets
 
 ## Review exercise
 
-Ask an issuer and a performing lead to try Foundry on their usual phone or workstation. Record first answers, hesitation, wrong taps and unnecessary scrolling.
+Ask an issuer and a requester to try Foundry on their usual phone or workstation. Record first answers, hesitation, wrong taps and unnecessary scrolling.
 
 1. Select **Training · Review**. Identify the revision, equipment, planned window and next reviewer. Open **Review permit**, enter a fictional note, check the revision and save. Verify the status remains awaiting review.
-2. Switch to **Training · Stop**. Ask who owns hand-back and when work stopped. Check that the record still reads suspended when opening history.
+2. Switch to **Training · Closure**. Ask who closed the permit and when. Check that the record still reads Closed when opening history.
 3. Choose **Training · Outage**. Identify the last check and which action is unavailable. Treat any assumption that the planned window grants permission as a reason to revise the design.
 4. Open **Component gallery**. Compare a validation error, a long worker name and keyboard focus. Try larger text and reduced motion. Change the corner radius and target height, then verify both the components and the training permit pick them up.
 

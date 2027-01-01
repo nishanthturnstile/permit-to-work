@@ -4,6 +4,7 @@ import { fromNodeHeaders } from "better-auth/node";
 import { twoFactor } from "better-auth/plugins";
 import { and, eq, exists, gt, isNotNull } from "drizzle-orm";
 import type { FastifyInstance } from "fastify";
+import { mfaRequired } from "./config.js";
 import type { Database, Reader, Transaction } from "./db/database.js";
 import { administrators, assurance, companyHandoffs, companyUsers, session, user } from "./db/schema.js";
 import * as schema from "./db/schema.js";
@@ -23,6 +24,7 @@ function shared(settings: AuthSettings) {
 const credentialOptions = { enabled: true, minPasswordLength: 15, maxPasswordLength: 128 };
 
 export function createAuth(db: Database, settings: AuthSettings) {
+  const requireMfa = mfaRequired();
   return betterAuth({
     ...shared(settings),
     database: drizzleAdapter(db, { provider: "pg", schema, transaction: true }),
@@ -51,7 +53,7 @@ export function createAuth(db: Database, settings: AuthSettings) {
         return !formerProvider;
       } } },
     },
-    plugins: [twoFactor({ issuer: "Permit to Work" })],
+    plugins: requireMfa ? [twoFactor({ issuer: "Permit to Work" })] : [],
   });
 }
 
@@ -66,32 +68,41 @@ export function createProvisioner(tx: Transaction, settings: AuthSettings) {
 export type Auth = ReturnType<typeof createAuth>;
 export type Actor = { id: string; sessionId: string };
 
+export function hasEnrolledAuthenticator(account: object) {
+  return "twoFactorEnabled" in account && account.twoFactorEnabled === true;
+}
+
 export async function hasAdminRole(db: Reader, userId: string, companyId: string) {
   const [role] = await db.select({ userId: administrators.userId }).from(administrators)
     .where(and(eq(administrators.userId, userId), eq(administrators.companyId, companyId)));
   return Boolean(role);
 }
 
-export async function verifyMfa(db: Reader, actor: Actor, adminCompanyId?: string) {
+export async function verifyAccessSession(db: Reader, actor: Actor, adminCompanyId?: string) {
   const adminRole = adminCompanyId ? exists(db.select({ userId: administrators.userId })
     .from(administrators).where(and(
       eq(administrators.companyId, adminCompanyId), eq(administrators.userId, actor.id),
     ))) : undefined;
-  const [verified] = await db.select({ id: user.id })
+  const mfaAssurance = mfaRequired() ? exists(db.select({ sessionId: assurance.sessionId })
+    .from(assurance).innerJoin(user, eq(user.id, session.userId))
+    .where(and(eq(assurance.sessionId, session.id), eq(user.twoFactorEnabled, true)))) : undefined;
+  const [verified] = await db.select({ id: session.id })
     .from(session)
-    .innerJoin(assurance, eq(assurance.sessionId, session.id))
-    .innerJoin(user, and(eq(user.id, session.userId), eq(user.twoFactorEnabled, true)))
-    .where(and(eq(session.id, actor.sessionId), eq(user.id, actor.id), gt(session.expiresAt, new Date()), adminRole));
+    .where(and(eq(session.id, actor.sessionId), eq(session.userId, actor.id),
+      gt(session.expiresAt, new Date()), adminRole, mfaAssurance));
   return Boolean(verified);
 }
 
 export function verifyAdmin(db: Reader, actor: Actor, companyId: string) {
-  return verifyMfa(db, actor, companyId);
+  return verifyAccessSession(db, actor, companyId);
 }
 
-const authPosts = new Set(["/sign-in/email", "/sign-out", "/two-factor/enable", "/two-factor/verify-totp"]);
-
 export function registerAuth(app: FastifyInstance, db: Database, auth: Auth, origin: string) {
+  const authPosts = new Set(["/sign-in/email", "/sign-out"]);
+  if (mfaRequired()) {
+    authPosts.add("/two-factor/enable");
+    authPosts.add("/two-factor/verify-totp");
+  }
   app.route({
     url: "/api/auth/*",
     method: ["GET", "POST"],
@@ -111,7 +122,7 @@ export function registerAuth(app: FastifyInstance, db: Database, auth: Auth, ori
           body = { email: input.email, password: input.password, rememberMe: false };
         } else if (path === "/two-factor/enable") {
           const current = await auth.api.getSession({ headers });
-          if (!current || current.user.twoFactorEnabled) {
+          if (!current || hasEnrolledAuthenticator(current.user)) {
             throw new Problem(403, "ENROLLMENT_UNAVAILABLE", "Use your enrolled authenticator or contact plant IT");
           }
           body = { password: input.password };
@@ -138,7 +149,7 @@ export function registerAuth(app: FastifyInstance, db: Database, auth: Auth, ori
         const verifiedHeaders = new Headers(headers);
         if (rotated) verifiedHeaders.set("cookie", rotated.split(";", 1)[0]!);
         const verified = await auth.api.getSession({ headers: verifiedHeaders });
-        if (!verified?.user.twoFactorEnabled) {
+        if (!verified || !hasEnrolledAuthenticator(verified.user)) {
           throw new Problem(403, "MFA_REQUIRED", "Verify your authenticator again");
         }
         await db.insert(assurance).values({ sessionId: verified.session.id }).onConflictDoNothing();

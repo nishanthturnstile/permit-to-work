@@ -142,7 +142,7 @@ async function main() {
     });
     console.log({
       bootstrap: "Administrator provisioned",
-      "recover-admin": "Administrator recovered; enroll MFA again",
+      "recover-admin": "Administrator recovered",
       "assign-provider-setup": "Provider setup administrator assigned",
     }[command]);
   } finally {

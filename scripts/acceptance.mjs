@@ -54,11 +54,13 @@ const env = {
   PTW_ORIGIN: `https://localhost:${bound.port}`,
   PTW_BIND: "127.0.0.1",
   PTW_HOST: "localhost",
+  PTW_DAILY_APPROVALS_ENABLED: "true",
   PTW_APP_IMAGE: "permit-to-work:t001-acceptance",
   COMPOSE_FILE: `deploy/compose/compose.yaml${process.platform === "win32" ? ";" : ":"}${networkOverride}`,
   COMPOSE_PROJECT_NAME: `ptw-ac001-${bound.port}`,
   NODE_EXTRA_CA_CERTS: join(directory, "tls/ca.crt"),
 };
+delete env.PTW_MFA_REQUIRED;
 
 function run(command, args, customEnv = env) {
   return new Promise((resolve, reject) => {

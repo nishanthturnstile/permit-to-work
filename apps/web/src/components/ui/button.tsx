@@ -8,7 +8,7 @@ const buttonVariants = cva(
   {
     variants: {
       size: {
-        default: "min-h-(--control-size) min-w-(--control-size) px-4 py-2",
+        default: "min-h-(--control-size) min-w-(--control-size) px-3 py-2",
         sm: "min-h-(--control-compact) px-3 py-1.5 text-sm",
         lg: "min-h-(--control-large) px-6 py-3",
         icon: "size-(--control-size) p-0",

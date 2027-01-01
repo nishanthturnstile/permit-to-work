@@ -54,7 +54,7 @@ export function UserActivation() {
             <h1>Set up your account</h1>
             {done ? (
               <Message kind="success">
-                Your password is set. Sign in with your company email and set up your authenticator.
+                Your password is set. Sign in with your company email to continue.
               </Message>
             ) : validLink ? (
               <form

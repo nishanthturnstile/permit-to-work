@@ -6,7 +6,7 @@ Use this dataset in a local development or training installation. The company, p
 
 1. Bootstrap and activate the local installation using the [operator runbook](../../README.md#start-the-built-stack). Sign in as the authorized setup administrator. Use the Company setup steps below in order.
 2. Match existing plants and units by their full path, roles by name, users by email, areas by plant and name, and vendors by code. Compare matching records and keep their existing identities. Resolve conflicting records before continuing. A clean setup will have 13 sample users. The original preview also has one older user, the Department 1 placeholder and its sample area.
-3. Review the saved records in **Review and handoff**. Use the local one-time setup link and authenticator to activate the fictional accounts needed for a coverage scenario. Keep passwords, setup links, authenticator secrets and license files outside this document. Preparing or accepting a company handoff requires the intended named administrator to participate.
+3. Review the saved records in **Review and handoff**. Use the local one-time setup link to activate the fictional accounts needed for a coverage scenario. Enroll an authenticator if this installation requires MFA. Keep passwords, setup links, authenticator secrets and license files outside this document. Preparing or accepting a company handoff requires the intended named administrator to participate.
 
 ## Company and hierarchy
 
@@ -87,7 +87,7 @@ Choose the plant first. Move only the listed units from that plant's Default Are
 
 ## Employee area assignments
 
-Use the date shown in the plant's roster. **Current** starts today with No expiry. **Expired** starts 30 days ago and ends yesterday. **Scheduled** starts in seven days with No expiry. For a partially populated installation, match the employee, area, role and date window. Preserve historical assignments and check for overlaps. To reproduce the covered preview, activate the six named area owners and Karthik, the second approver in Finishing and Fabrication, through the standard setup and MFA flow. Arun is an optional requester account for permit testing. Confirm each named area has a covered owner and Finishing and Fabrication has two distinct covered approvers. Maintenance and Utilities retains one expired assignment in its history alongside the current one. Other users can start awaiting activation.
+Use the date shown in the plant's roster. **Current** starts today with No expiry. **Expired** starts 30 days ago and ends yesterday. **Scheduled** starts in seven days with No expiry. For a partially populated installation, match the employee, area, role and date window. Preserve historical assignments and check for overlaps. To reproduce the covered preview, activate the six named area owners and Karthik, the second approver in Finishing and Fabrication, through the standard account setup flow. Arun is an optional requester account for permit testing. Confirm each named area has a covered owner and Finishing and Fabrication has two distinct covered approvers. Maintenance and Utilities retains one expired assignment in its history alongside the current one. Other users can start awaiting activation.
 
 | Plant | Area | Login | Assignment role | Dates |
 | --- | --- | --- | --- | --- |

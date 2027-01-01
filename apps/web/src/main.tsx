@@ -10,7 +10,6 @@ import { createRoot } from "react-dom/client";
 import { useRegisterSW } from "virtual:pwa-register/react";
 import { Button } from "@/components/ui/button";
 import "@fontsource-variable/source-sans-3";
-import "@fontsource/barlow-condensed/latin-700.css";
 import "@fontsource/ibm-plex-mono/latin-500.css";
 import { UserActivation } from "./user-activation";
 import { Setup } from "./setup";
@@ -45,7 +44,32 @@ function App() {
 
 const rootRoute = createRootRoute({ component: App });
 const onboardingRoute = createRoute({ getParentRoute: () => rootRoute, path: "/onboarding" });
-const workspaceRoute = createRoute({ getParentRoute: () => rootRoute, path: "/workspace" });
+const workspaceRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/workspace",
+  validateSearch: (search: Record<string, unknown>) => {
+    const permit = search.permit;
+    const revision = Number(search.revision);
+    const id = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/;
+    const work =
+      typeof permit === "string" &&
+      id.test(permit) &&
+      Number.isInteger(revision) &&
+      revision > 0 &&
+      revision <= 999999999
+        ? { permit, revision }
+        : {};
+    const vehicle =
+      typeof search.vehicle === "string" && (id.test(search.vehicle) || search.vehicle === "new")
+        ? search.vehicle
+        : undefined;
+    const fromVehicle =
+      typeof search.fromVehicle === "string" && id.test(search.fromVehicle)
+        ? search.fromVehicle
+        : undefined;
+    return { ...work, vehicle, fromVehicle };
+  },
+});
 const activationRoute = createRoute({ getParentRoute: () => rootRoute, path: "/user-activation" });
 const router = createRouter({
   routeTree: rootRoute.addChildren([onboardingRoute, workspaceRoute, activationRoute]),

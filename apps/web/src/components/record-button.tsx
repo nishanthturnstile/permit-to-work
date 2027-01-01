@@ -13,14 +13,14 @@ export function RecordButton({
       {...props}
       aria-pressed={selected}
       className={cn(
-        "relative flex w-full cursor-pointer flex-col items-start gap-2 p-5 text-left hover:bg-muted focus-visible:-outline-offset-4 aria-pressed:bg-secondary",
+        "relative flex min-h-(--control-size) w-full cursor-pointer flex-col items-start justify-center gap-1 px-3 py-2 text-left hover:bg-muted focus-visible:-outline-offset-4 aria-pressed:bg-secondary",
         className,
       )}
     >
       {selected && (
         <span
           aria-hidden
-          className="absolute top-5 left-0 h-6 w-[3px] bg-primary forced-colors:bg-[Highlight]"
+          className="absolute top-1/2 left-0 h-6 w-[3px] -translate-y-1/2 bg-primary forced-colors:bg-[Highlight]"
         />
       )}
       {children}

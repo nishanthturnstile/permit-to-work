@@ -32,7 +32,7 @@ Model company, plant, department, area, location, asset, person and account as s
 | Installation and identity | Create installation ID, company and named bootstrap administrator atomically through the local operator command. Store one bootstrap completion marker so concurrent or interrupted attempts cannot create another administrator. Manage sessions and derive actor identity and installation scope from trusted context. Give operational grants through Authority. |
 | Commissioning and policy | Publish an eligible plant configuration and an immutable profile version. Resolve work rules and stages for the submitted revision. |
 | Authority | Evaluate actor, action, scope and decision time. Resolve independence, qualifications, delegations and exceptions from current records. |
-| Permit | Apply a command with actor, expected revision and operation ID. Produce an authorized result and the durable event. Derive work authority separately from hand-back status. |
+| Permit | Apply a command with actor, expected revision and operation ID. Produce an authorized result and the durable event. Track the approved work window separately from the recorded requester closure. |
 | Entitlement | Evaluate a named capability against the signed term and trusted time. Apply the verdict to HTTP, files and background execution. |
 | Records | Create an authorized point-in-time export and protected download. Track archive access and lifecycle. |
 

@@ -99,6 +99,22 @@ async function signIn(page, secret = password, address = email) {
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
 }
 
+async function waitForAuthenticatorEnrollmentLimit(response) {
+  const retryAfter = Number(response.headers()["retry-after"]) || 60;
+  await waitWithTrustedFixtureClock(Math.min(retryAfter, 60) * 1000 + 1000);
+}
+
+async function waitWithTrustedFixtureClock(milliseconds) {
+  const status = join(local, "clock/status.json");
+  async function refresh() {
+    await writeFile(status + ".vehicle-fixture", JSON.stringify({ observedAt: new Date().toISOString(), trusted: true }));
+    await rename(status + ".vehicle-fixture", status);
+  }
+  await refresh();
+  await new Promise(resolve => setTimeout(resolve, milliseconds));
+  await refresh();
+}
+
 async function enroll(page, password, testRejection = false) {
   await expect(page.getByRole("heading", { name: "Set up an authenticator" })).toBeVisible();
   await page.getByLabel("Confirm password").fill(password);
@@ -137,9 +153,17 @@ const read = (page, path) => page.request.get(`${origin}${path}`);
 const post = (page, path, data, customHeaders = headers) =>
   page.request.post(`${origin}${path}`, { data, headers: customHeaders });
 
+async function configureMfa(page, required) {
+  process.env.PTW_MFA_REQUIRED = String(required);
+  compose("up", "-d", "--no-deps", "--force-recreate", "--wait", "--wait-timeout", "30", "api");
+  await expect.poll(async () => (await read(page, "/api/health/ready")).status()).toBe(200);
+}
+
 test("AC-001: first access, local activation, durable settings and recovery", async ({ page, browser }) => {
+  test.setTimeout(300000);
   let key;
   let binding;
+  let registerExample;
 
   await test.step("Fresh PostgreSQL, ready PWA, rollback and serialized bootstrap", async () => {
     expect((await read(page, "/api/health/ready")).status()).toBe(200);
@@ -147,8 +171,8 @@ test("AC-001: first access, local activation, durable settings and recovery", as
     await page.goto("/");
     const installationTitle = page.getByRole("heading", { name: "Provision the installation" });
     await expect(installationTitle).toBeVisible();
-    await expect(installationTitle).toHaveCSS("font-family", /Barlow Condensed/);
-    await expect(page.locator("body")).toHaveCSS("background-color", "rgb(239, 238, 233)");
+    await expect(installationTitle).toHaveCSS("font-family", /Source Sans 3/);
+    await expect(page.locator("body")).toHaveCSS("background-color", "rgb(239, 245, 244)");
     await expect(page.locator('meta[name="viewport"]')).toHaveAttribute("content", /viewport-fit=cover/);
     await expect(page.locator('link[rel="apple-touch-icon"]')).toHaveAttribute("href", "/icon-192.png");
     const manifest = await read(page, "/manifest.webmanifest");
@@ -185,11 +209,29 @@ test("AC-001: first access, local activation, durable settings and recovery", as
     await page.getByRole("button", { name: "Sign in", exact: true }).click();
     const errors = page.getByRole("group", { name: "Check your sign-in details" });
     await expect(errors).toBeFocused();
-    await expect(errors.getByRole("link", { name: "Enter your administrator email" })).toHaveAttribute("href", "#email");
+    await expect(errors.getByRole("link", { name: "Enter your company email" })).toHaveAttribute("href", "#email");
     await expect(errors.getByRole("link", { name: "Enter your password" })).toHaveAttribute("href", "#password");
   });
 
-  await test.step("Password-only requests denied; enroll MFA and export binding", async () => {
+  await test.step("Default deployment allows password-only first access", async () => {
+    const context = await browser.newContext({ baseURL: origin });
+    try {
+      const admin = await context.newPage();
+      await admin.goto("/");
+      await signIn(admin);
+      await expect(admin.getByRole("heading", { name: "Activate installation" })).toBeVisible();
+      expect((await read(admin, "/api/setup/activation-request")).status()).toBe(200);
+      expect((await read(admin, "/api/company-settings")).status()).toBe(403);
+      expect((await post(admin, "/api/auth/two-factor/enable", { password })).status()).toBe(404);
+
+      await configureMfa(admin, true);
+      expect((await read(admin, "/api/setup/activation-request")).status()).toBe(401);
+    } finally {
+      await context.close();
+    }
+  });
+
+  await test.step("Required MFA blocks password-only requests before enrollment", async () => {
     await page.setViewportSize({ width: 390, height: 820 });
     await signIn(page);
     await expect(page.getByRole("heading", { name: "Set up an authenticator" })).toBeVisible();
@@ -210,6 +252,39 @@ test("AC-001: first access, local activation, durable settings and recovery", as
     expect(Object.keys(binding).sort()).toEqual(["companyId", "installationId", "product", "version"]);
   });
 
+  await test.step("A policy round trip retires earlier sessions and pending challenges", async () => {
+    const pendingContext = await browser.newContext({ baseURL: origin });
+    const passwordContext = await browser.newContext({ baseURL: origin });
+    const activationPath = "/api/setup/activation-request";
+    try {
+      const pending = await pendingContext.newPage();
+      await pending.goto("/");
+      await signIn(pending);
+      await expect(pending.getByRole("heading", { name: "Verify your authenticator" })).toBeVisible();
+
+      await configureMfa(page, false);
+      expect((await read(page, activationPath)).status()).toBe(401);
+      const passwordAdmin = await passwordContext.newPage();
+      await passwordAdmin.goto("/");
+      await signIn(passwordAdmin);
+      await expect(passwordAdmin.getByRole("heading", { name: "Activate installation" })).toBeVisible();
+      expect((await read(passwordAdmin, activationPath)).status()).toBe(200);
+
+      await configureMfa(page, true);
+      expect((await read(page, activationPath)).status()).toBe(401);
+      expect((await read(passwordAdmin, activationPath)).status()).toBe(401);
+      expect((await post(pending, "/api/auth/two-factor/verify-totp", { code: totp(key) })).status()).toBe(401);
+      await page.goto("/");
+      await signIn(page);
+      await completeChallenge(page, key);
+      await expect(page.getByRole("heading", { name: "Activate installation" })).toBeVisible();
+      expect(await (await read(page, activationPath)).json()).toEqual(binding);
+    } finally {
+      await pendingContext.close();
+      await passwordContext.close();
+    }
+  });
+
   await test.step("Offline activation validates IDs, signature and term", async () => {
     compose("exec", "-T", "api", "node", "-e",
       "fetch('https://example.com',{method:'HEAD',signal:AbortSignal.timeout(2500)}).then(()=>process.exit(1)).catch(()=>{})");
@@ -220,7 +295,7 @@ test("AC-001: first access, local activation, durable settings and recovery", as
       const protectedHeader = Buffer.from(JSON.stringify({ alg: "ES256", kid: "synthetic-t001" })).toString("base64url");
       const payload = Buffer.from(JSON.stringify({
         ...binding, licenseId: randomUUID(), sequence: 1,
-        startsAt: new Date(current - 60000).toISOString(), endsAt: new Date(current + 86400000).toISOString(), ...override,
+        startsAt: new Date(current - 60000).toISOString(), endsAt: new Date(current + 3 * 86400000).toISOString(), ...override,
       })).toString("base64url");
       const input = `${protectedHeader}.${payload}`;
       const signature = sign("sha256", Buffer.from(input), { key: privateKey, dsaEncoding: "ieee-p1363" });
@@ -334,8 +409,11 @@ test("AC-001: first access, local activation, durable settings and recovery", as
   });
 
   await test.step("Return to saved onboarding after sign-out and MFA", async () => {
-    await page.getByRole("button", { name: "Sign out" }).click();
+    await page.getByRole("button", { name: /^Account menu/ }).click();
+    await expect(page.getByRole("menu", { name: "Account" }).getByText(email)).toBeVisible();
+    await page.getByRole("menuitem", { name: "Sign out" }).click();
     await expect(page.getByRole("button", { name: "Sign in", exact: true })).toBeVisible();
+    await expect(page.getByRole("button", { name: /^Account menu/ })).toHaveCount(0);
     expect((await read(page, "/api/company-settings")).status()).toBe(401);
     await signIn(page);
     await completeChallenge(page, key);
@@ -454,7 +532,6 @@ test("AC-001: first access, local activation, durable settings and recovery", as
     await expect(page.getByRole("checkbox", { name: "Reject permit" })).not.toBeChecked();
     await page.getByRole("checkbox", { name: "Reject permit" }).check();
     await expect(page.getByRole("checkbox", { name: "Return for changes" })).not.toBeChecked();
-    await page.getByRole("checkbox", { name: "Close permit" }).check();
     await button("Save role").click();
     await expect(page.getByText("Plant Approver saved.")).toBeVisible();
     await captureReview(page, "roles-and-permissions");
@@ -462,7 +539,7 @@ test("AC-001: first access, local activation, durable settings and recovery", as
     const path = "/api/company-settings/roles";
     const { roles } = await (await read(page, path)).json();
     const approver = roles.find(role => role.name === "Plant Approver");
-    expect(approver.permissions).toEqual(["permit.view", "permit.approve", "permit.reject", "permit.close"]);
+    expect(approver.permissions).toEqual(["permit.view", "permit.approve", "permit.reject"]);
     const put = role => page.request.put(origin + path, { data: role, headers });
     expect((await put({ ...approver, id: randomUUID(), revision: 0, name: " plant approver " })).status()).toBe(400);
     expect((await put({ ...approver, permissions: ["installation.admin"] })).status()).toBe(400);
@@ -540,7 +617,7 @@ test("AC-001: first access, local activation, durable settings and recovery", as
     expect((await put({ ...profile, unitId: randomUUID() })).status()).toBe(400);
     await page.reload();
     const directory = page.getByRole("list", { name: "Saved users" });
-    const selectEmployee = () => directory.getByRole("button", { name: /Alex Morgan/ }).click();
+    const selectEmployee = () => directory.getByRole("button", { name: new RegExp(employeeEmail) }).click();
     await selectEmployee();
     await expect(page.getByLabel(/Job title/)).toHaveValue("Maintenance Technician");
     await captureReview(page, "users");
@@ -570,9 +647,1296 @@ test("AC-001: first access, local activation, durable settings and recovery", as
       await member.getByRole("link", { name: "Go to sign in" }).click();
       await signIn(member, employeePassword, employeeEmail);
       await enroll(member, employeePassword);
-      await expect(member.getByRole("heading", { name: "Account ready" })).toBeVisible();
+      await expect(member.getByRole("heading", { name: "My Work", exact: true })).toBeVisible();
       expect((await read(member, path)).status()).toBe(403);
       expect((await put(profile, member)).status()).toBe(403);
+
+      await test.step("Open the mobile permit workspace using active area permissions", async () => {
+        const nav = member.getByRole("navigation", { name: "Permit workspace" });
+        await member.setViewportSize({ width: 390, height: 844 });
+        const profileTrigger = member.getByRole("button", { name: "Account menu for Alex Morgan" });
+        await expect(profileTrigger.getByText("AM", { exact: true })).toBeVisible();
+        await expect(profileTrigger.getByText("Alex Morgan", { exact: true })).toBeHidden();
+        await profileTrigger.click();
+        const account = member.getByRole("menu", { name: "Account" });
+        await expect(account).toBeInViewport({ ratio: 1 });
+        await expect(account.getByText(employeeEmail)).toBeVisible();
+        await expect(account.getByRole("menuitem", { name: "Company settings" })).toHaveCount(0);
+        await expect(account.getByRole("menuitem", { name: "Sign out" })).toBeVisible();
+        await member.keyboard.press("Escape");
+        await expect(account).toBeHidden();
+        await expect(profileTrigger).toBeFocused();
+        const names = ["My Work", "My Requests", "Register"];
+        await expect(nav.getByRole("link")).toHaveText(names);
+        await nav.getByRole("link", { name: "My Requests", exact: true }).click();
+        await expect(member.getByRole("button", { name: "New Permit", exact: true })).toHaveCount(0);
+
+        const { plants } = await (await read(page, "/api/company-settings/areas")).json();
+        const east = plants.find(plant => plant.name === "East Works");
+        const west = plants.find(plant => plant.name === "West Works");
+        const assignments = "/api/company-settings/assignments/" + east.id;
+        const { today } = await (await read(page, assignments)).json();
+        const requesterGrant = randomUUID();
+        const assign = (roleId, id = randomUUID(), employeeId = profile.id, plantId = east.id) =>
+          post(page, `/api/company-settings/assignments/${plantId}/${plantId}`, {
+            id, employeeId, roleId, validFrom: today, validTo: null,
+        });
+        const revoke = (id) => post(page, `${assignments}/${east.id}/${id}/revoke`, { reason: "Test rotation completed" });
+        expect((await assign(requesterRole.id, requesterGrant)).status()).toBe(200);
+        const secondary = { ...profile, id: randomUUID(), revision: 0, email: "alex.secondary@example.test" };
+        expect((await put(secondary)).status()).toBe(200);
+        await member.goto("/");
+        await expect(member).toHaveURL(/\/workspace#my-requests$/);
+        const create = member.getByRole("button", { name: "New Permit", exact: true });
+        async function startDailyWork() {
+          await create.click();
+          if (process.env.PTW_VEHICLE_ENTRIES_ENABLED === "true")
+            await member.getByRole("dialog", { name: "New Permit" })
+              .getByRole("button", { name: "Daily Work Permit" }).click();
+        }
+        await expect(create).toBeInViewport();
+        await expect(create).toBeEnabled();
+        await expect(nav).toBeInViewport();
+        await expect(nav.locator('[aria-current="page"]')).toHaveCount(1);
+        await expect(nav.getByRole("link", { name: "My Requests" })).toHaveAttribute("aria-current", "page");
+        await expect(member.getByRole("region", { name: "No requests yet" })).toBeVisible();
+        await expect(member.locator(".permit-brand-text")).toContainText("Permit to Work");
+        expect(await member.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+        await captureReview(member, "my-requests-mobile");
+        await startDailyWork();
+        const sections = member.getByRole("navigation", { name: "Draft sections" });
+        const employeeLookup = member.getByRole("combobox", { name: "Employee assigned to the work" });
+        await expect(employeeLookup).toHaveAttribute("aria-required", "true");
+        const employeeOptions = await member.locator(".dw-employee-lookup").first().getByRole("button", { name: "Show options", exact: true }).boundingBox();
+        expect(employeeOptions.width).toBeGreaterThanOrEqual(48);
+        expect(employeeOptions.height).toBeGreaterThanOrEqual(48);
+        await member.getByRole("button", { name: "Continue", exact: true }).click();
+        const locationWarning = member.locator(".dw footer").getByRole("alert");
+        await expect(locationWarning).toHaveText("Complete Assigned person, Work unit, Worksite photo before continuing.");
+        await expect(employeeLookup).toBeFocused();
+        await employeeLookup.fill("Alex Morgan");
+        await expect(member.getByRole("option", { name: /Alex Morgan/ })).toHaveCount(2);
+        await employeeLookup.fill(employeeEmail);
+        const employeeOption = member.getByRole("option", { name: new RegExp(employeeEmail) });
+        await expect(employeeOption.getByText("Utilities", { exact: true })).toBeVisible();
+        await expect(employeeOption.getByText(employeeEmail, { exact: true })).toBeVisible();
+        await employeeOption.click();
+        await expect(employeeLookup).toHaveValue("Alex Morgan");
+        await member.getByRole("button", { name: "Add a name for this permit" }).click();
+        await member.getByLabel("Assigned person’s name").fill("Jordan Temporary");
+        await expect(locationWarning).toHaveText("Complete Work unit, Worksite photo before continuing.");
+        await member.getByRole("button", { name: "Search employee directory" }).click();
+        await employeeLookup.fill(employeeEmail);
+        await employeeOption.click();
+        await member.getByRole("button", { name: "Add contractor", exact: true }).click();
+        await member.getByLabel("Contractor name", { exact: true }).fill("Register Fixture Services");
+        await member.getByLabel("Vendor code (optional)").fill("REG-FIXTURE");
+        await member.getByRole("button", { name: "Save contractor", exact: true }).click();
+        await expect(member.getByRole("combobox", { name: "Contractor (optional)" })).toHaveValue("Register Fixture Services – REG-FIXTURE");
+        const repeatContractor = await post(member, "/api/daily-drafts/contractors", {
+          areaId: east.id, name: "Register Fixture Services", vendorCode: "REG-FIXTURE",
+        });
+        expect(repeatContractor.status()).toBe(200);
+        expect(sql("select count(*) from contractors where reference_number = 'REG-FIXTURE'")).toBe("1");
+        await expect(locationWarning).toHaveText("Complete Work unit, Worksite photo before continuing.");
+        await captureReview(member, "daily-location");
+        const workUnit = member.getByLabel("Work unit");
+        await expect(workUnit).toHaveAttribute("required", "");
+        await workUnit.selectOption(profile.unitId);
+        await expect(locationWarning).toHaveText("Complete Worksite photo before continuing.");
+        const spot = member.getByLabel("Exact location");
+        await spot.fill("Pump bay");
+        await member.evaluate(() => {
+          Object.defineProperty(navigator.mediaDevices, "getUserMedia", {
+            configurable: true,
+            value: async () => {
+              const canvas = document.createElement("canvas");
+              canvas.width = 96;
+              canvas.height = 64;
+              const context = canvas.getContext("2d");
+              const stream = canvas.captureStream(10);
+              window.worksiteTestTrack = stream.getVideoTracks()[0];
+              requestAnimationFrame(() => {
+                context.fillStyle = "#13575e";
+                context.fillRect(0, 0, canvas.width, canvas.height);
+              });
+              return stream;
+            },
+          });
+        });
+        await member.getByRole("button", { name: "Take photo" }).click();
+        const capture = member.getByRole("button", { name: "Capture photo" });
+        await expect(capture).toBeEnabled();
+        await spot.fill("Pump bay west");
+        await expect(capture).toHaveCount(0);
+        await expect.poll(() => member.evaluate(() => window.worksiteTestTrack.readyState)).toBe("ended");
+        await member.getByRole("button", { name: "Take photo" }).click();
+        await capture.click();
+        await expect(member.getByRole("img", { name: "Worksite photo 1" })).toBeVisible();
+        await expect(locationWarning).toHaveCount(0);
+        const photoButtons = member.getByRole("button", { name: /View worksite photo/ });
+        const photoPositions = () => photoButtons.evaluateAll(elements => elements.map(element => {
+          const { x, y, width } = element.getBoundingClientRect();
+          return { x, y, width };
+        }));
+        const [singlePhoto] = await photoPositions();
+        await sections.getByRole("button", { name: "Safety", exact: true }).click();
+        await expect(member.getByText(/Complete Work description/)).toBeVisible();
+        await sections.getByRole("button", { name: "Location", exact: true }).click();
+        await member.getByRole("button", { name: "Take photo" }).click();
+        await capture.click();
+        const [leftPhoto, rightPhoto] = await photoPositions();
+        expect(leftPhoto.y).toBe(rightPhoto.y);
+        expect(rightPhoto.x).toBeGreaterThan(leftPhoto.x);
+        expect(leftPhoto.width).toBeLessThan(singlePhoto.width);
+        await member.getByRole("button", { name: "Take photo" }).click();
+        await capture.click();
+        await expect(member.getByText("Worksite photos · 3 of 3")).toBeVisible();
+        await expect(member.getByRole("button", { name: "Take photo" })).toHaveCount(0);
+        const threePhotos = await photoPositions();
+        expect(threePhotos).toHaveLength(3);
+        expect(new Set(threePhotos.map(photo => photo.y)).size).toBe(1);
+        expect(threePhotos[2].x).toBeGreaterThan(threePhotos[1].x);
+        const secondPhoto = member.getByRole("button", { name: "View worksite photo 2" });
+        await secondPhoto.click();
+        const photoViewer = member.getByRole("dialog", { name: "Worksite photo 2" });
+        await expect(photoViewer.getByRole("img")).toBeVisible();
+        expect((await photoViewer.boundingBox()).width).toBeGreaterThan(threePhotos[1].width);
+        await member.mouse.click(2, 2);
+        await expect(photoViewer).toBeHidden();
+        await expect(secondPhoto).toBeFocused();
+        await member.setViewportSize({ width: 412, height: 915 });
+        await sections.getByRole("button", { name: "Job & crew", exact: true }).click();
+        await expect(member.getByLabel("Work description")).toHaveAttribute("required", "");
+        await expect(member.getByLabel("Worker 1 name")).toHaveAttribute("required", "");
+        const tools = member.getByLabel("Tools and equipment (optional)");
+        await expect(tools).toBeVisible();
+        await expect(tools).not.toHaveAttribute("required");
+        const bounds = async (field) => (await member.getByLabel(field).boundingBox()).y;
+        expect(await bounds("Work description")).toBeLessThan(await bounds("Tools and equipment (optional)"));
+        expect(await bounds("Tools and equipment (optional)")).toBeLessThan(await bounds("Start date"));
+        await tools.fill("Spanner and work light");
+        await captureReview(member, "daily-job");
+        await member.getByLabel("Work description").fill("Check pump guard");
+        await member.getByLabel("Worker 1 name").fill("Alex Morgan");
+        await member.getByLabel("Start date").selectOption({ index: 2 });
+        await member.getByLabel("Start time").fill("05:00");
+        for (const width of [320, 360, 390, 412, 600, 834, 1024]) {
+          await member.setViewportSize({ width, height: 844 });
+          for (const name of ["Location", "Job & crew", "Safety", "Review"]) {
+            await sections.getByRole("button", { name, exact: true }).click();
+            expect(await member.getByRole("main").evaluate(main => {
+              const { left, right } = main.getBoundingClientRect();
+              return { left, right, scrollWidth: document.documentElement.scrollWidth };
+            })).toEqual({ left: 0, right: width, scrollWidth: width });
+          }
+        }
+        await member.setViewportSize({ width: 412, height: 915 });
+        await sections.getByRole("button", { name: "Safety", exact: true }).click();
+        const requiredPpe = member.getByRole("list", { name: "Required PPE" });
+        await expect(requiredPpe.getByRole("listitem")).toHaveCount(3);
+        await expect(member.locator(".dw-activity-checks [aria-live]").first()).toHaveText("0 of 9 complete");
+        const activity = name => member.getByRole("button", { name, exact: true });
+        const activityGrid = member.getByRole("group", { name: "Activities", exact: true });
+        await expect(activityGrid.locator("button > svg")).toHaveCount(6);
+        expect((await activityGrid.boundingBox()).height).toBeLessThanOrEqual(210);
+        await captureReview(member, "daily-activities");
+        await activity("Hot work").click();
+        await expect(member.getByText("0 of 16 complete", { exact: true })).toBeVisible();
+        await expect(activity("Hot work")).toHaveAttribute("aria-pressed", "true");
+        await captureReview(member, "daily-hot-work");
+        await activity("Work at height").click();
+        await expect(member.getByText("0 of 27 complete", { exact: true })).toBeVisible();
+        await activity("Work at height").click();
+        await expect(requiredPpe.getByText("Daily work · Hot work")).toBeVisible();
+        const dailyChecklist = member.getByRole("button", { name: /Daily Work Permit checklist/ });
+        const hotChecklist = member.getByRole("button", { name: /Hot work checklist/ });
+        await expect(dailyChecklist).toHaveAttribute("aria-expanded", "false");
+        await dailyChecklist.click();
+        await expect(dailyChecklist).toHaveAttribute("aria-expanded", "true");
+        const basicQuestion = member.getByRole("group", { name: /Surrounding area, equipment/ });
+        await expect(basicQuestion).toBeVisible();
+        await hotChecklist.click();
+        await expect(dailyChecklist).toHaveAttribute("aria-expanded", "false");
+        await expect(basicQuestion).toBeHidden();
+        const hotPanel = member.locator("#dw-checklist-hot_work");
+        await expect(hotPanel.getByRole("button", { name: "Yes", exact: true })).toHaveCount(7);
+        await hotChecklist.click();
+        await expect(hotPanel).toBeHidden();
+        await activity("Hot work").click();
+        const confirmsPpe = member.getByRole("group", { name: /Required PPE issued/ }).getByRole("button", { name: "Yes", exact: true });
+        await member.getByRole("button", { name: "Next unresolved" }).first().click();
+        await expect(member.getByRole("group", { name: /Surrounding area, equipment/ })).toBeFocused();
+        const firstCheck = member.getByRole("group", { name: /Surrounding area, equipment/ });
+        await firstCheck.getByRole("button", { name: "No", exact: true }).click();
+        await expect(firstCheck.getByText("Add a reason for No.")).toBeVisible();
+        await firstCheck.getByLabel("Reason for No").fill("Temporary barrier pending");
+        await expect(firstCheck.getByText("Add a reason for No.")).toHaveCount(0);
+        // A single outstanding response should be reachable directly from Review.
+        const dailyYes = member.getByRole("button", { name: "Yes", exact: true });
+        for (const button of await dailyYes.all()) await button.click();
+        await confirmsPpe.click();
+        await sections.getByRole("button", { name: "Review", exact: true }).click();
+        await expect(member.getByText("1 unanswered safety check")).toBeVisible();
+        await member.getByRole("button", { name: /Edit check: Required PPE issued/ }).click();
+        await expect(member.getByRole("group", { name: /Required PPE issued/ })).toBeFocused();
+        await confirmsPpe.click();
+        await member.getByRole("button", { name: "Review draft", exact: true }).click();
+        await expect(member.getByText("1 unanswered safety check")).toHaveCount(0);
+        await sections.getByRole("button", { name: "Safety", exact: true }).click();
+        await dailyChecklist.click();
+        for (const button of await dailyYes.all()) await button.click();
+        await confirmsPpe.click();
+        for (const name of ["Work at height", "Hot work", "Electrical work or isolation", "Excavation", "Confined space entry", "Lifting and rigging"]) {
+          await activity(name).click();
+        }
+        await expect(confirmsPpe).toHaveAttribute("aria-pressed", "false");
+        await expect(requiredPpe.getByRole("listitem")).toHaveCount(10);
+        await expect(member.getByRole("button", { name: /checklist/ })).toHaveCount(7);
+        await expect(member.getByText("0 of 51 complete", { exact: true })).toBeVisible();
+        await expect(member.getByText(/Crew or PPE changed/)).toBeVisible();
+        for (const [width, height] of [[320, 720], [844, 390], [1440, 900]]) {
+          await member.setViewportSize({ width, height });
+          expect(await member.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+          const targets = await activityGrid.getByRole("button").evaluateAll(buttons =>
+            buttons.map(button => button.getBoundingClientRect().height));
+          expect(Math.min(...targets)).toBeGreaterThanOrEqual(48);
+        }
+        await captureReview(member, "daily-safety-desktop");
+        await member.setViewportSize({ width: 390, height: 844 });
+        await member.evaluate(() => { document.documentElement.style.fontSize = "200%"; });
+        expect(await member.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+        await member.evaluate(() => { document.documentElement.style.removeProperty("font-size"); });
+        await member.setViewportSize({ width: 412, height: 915 });
+        for (const name of ["Electrical work or isolation", "Excavation", "Lifting and rigging"]) {
+          await activity(name).click();
+        }
+        await expect(requiredPpe.getByRole("listitem")).toHaveCount(8);
+        await member.getByLabel("Working height (metres)").fill("4.5");
+        member.once("dialog", dialog => dialog.dismiss());
+        await activity("Work at height").click();
+        await expect(member.getByLabel("Working height (metres)")).toHaveValue("4.5");
+        member.once("dialog", dialog => dialog.accept());
+        await activity("Work at height").click();
+        await expect(requiredPpe.getByText("Full body harness")).toBeVisible();
+        await expect(member.getByLabel("Working height (metres)")).toHaveCount(0);
+        await activity("Work at height").click();
+        await expect(member.getByLabel("Working height (metres)")).toHaveValue("");
+        await member.getByLabel("Working height (metres)").fill("4.5");
+        const additional = member.getByRole("button", { name: "Add additional PPE", exact: true });
+        await additional.click();
+        const sheet = member.getByRole("dialog", { name: "Additional PPE" });
+        await expect(sheet).toBeInViewport();
+        const ear = sheet.getByRole("checkbox", { name: "Ear protection" });
+        await ear.check();
+        await captureReview(member, "daily-ppe");
+        await sheet.getByRole("button", { name: "Cancel" }).click();
+        await additional.click();
+        await expect(ear).not.toBeChecked();
+        await ear.check();
+        await member.getByLabel("Other PPE (optional)").fill("Task-specific visor");
+        await sheet.getByRole("button", { name: "Done" }).click();
+        const extras = member.getByRole("list", { name: "Additional PPE", exact: true });
+        await expect(extras.getByRole("listitem")).toHaveCount(2);
+        await expect(extras.getByText("Ear protection", { exact: true })).toBeVisible();
+        await expect(extras.getByText("Task-specific visor", { exact: true })).toBeVisible();
+        await expect(member.getByRole("button", { name: "Edit additional PPE" })).toBeVisible();
+        await confirmsPpe.click();
+
+        const criticalCheck = member.getByRole("group", { name: /At least two persons present/ });
+        for (const answer of ["No", "N/A"]) {
+          await criticalCheck.getByRole("button", { name: answer, exact: true }).click();
+          await expect(criticalCheck.getByText("Blocked. This critical check requires Yes.")).toBeVisible();
+        }
+        await criticalCheck.locator("summary").click();
+        await criticalCheck.getByLabel("Remark (optional)").fill("Crew confirmation pending");
+        const remark = await criticalCheck.getByLabel("Remark (optional)").boundingBox();
+        expect(remark.y + remark.height).toBeLessThanOrEqual((await member.locator(".dw footer").boundingBox()).y);
+        await captureReview(member, "daily-checks");
+        await member.getByRole("button", { name: /Confined space entry checklist/ }).click();
+        await expect(member.getByRole("button",{ name: /Daily Work Permit checklist/ })).toContainText("1 blocked");
+        const gasCheck = member.getByRole("group", { name: /Gas test done/ });
+        await gasCheck.getByRole("button", { name: "Yes", exact: true }).click();
+        await gasCheck.getByLabel("Oxygen (%)").fill("19.5");
+        await gasCheck.getByLabel("LEL (%)").fill("10");
+        await gasCheck.getByLabel("Toxic gas reading with units").fill("H₂S 0 ppm");
+        await expect(gasCheck.getByText(/up to, but below, 10%/)).toBeVisible();
+        await gasCheck.getByLabel("LEL (%)").fill("0");
+        await expect(gasCheck.getByText(/up to, but below, 10%/)).toHaveCount(0);
+        expect(await member.evaluate(() => document.documentElement.scrollWidth)).toBe(412);
+
+        await sections.getByRole("button", { name: "Job & crew", exact: true }).click();
+        const description = member.getByLabel("Work description");
+        await description.fill("Check pump guard");
+        await member.getByLabel("Start date").selectOption({ index: 2 });
+        await member.getByLabel("Start time").fill("05:00");
+        await expect(member.getByLabel("Finish time")).toHaveValue("06:00");
+        await visitor.setOffline(true);
+        await expect(member.getByText("Plant server unreachable")).toBeVisible();
+        await visitor.setOffline(false);
+        await expect(description).toHaveValue("Check pump guard");
+        const draftsPath = "/api/daily-drafts";
+        const dropSaveResponse = async route => {
+          if (route.request().method() !== "PUT") return route.continue();
+          const response = await route.fetch();
+          expect(response.status()).toBe(200);
+          await route.abort();
+        };
+        await member.route(`**${draftsPath}`, dropSaveResponse);
+        await member.getByRole("button", { name: "Save draft" }).click();
+        await expect(member.getByRole("button", { name: "Retry save" })).toBeVisible({ timeout: 20000 });
+        await expect(description).toBeDisabled();
+        await member.unroute(`**${draftsPath}`, dropSaveResponse);
+        await member.getByRole("button", { name: "Retry save" }).click();
+        await expect(member.getByText("Draft saved")).toBeVisible();
+        const { drafts } = await (await read(member, draftsPath)).json();
+        const savedPath = `${draftsPath}/${drafts.find(draft => draft.description === "Check pump guard").id}`;
+        const { sampleChecksReplaced, unitNeedsSelection, ...saved } = await (await read(member, savedPath)).json();
+        expect(sampleChecksReplaced).toBe(false);
+        expect(unitNeedsSelection).toBe(false);
+        expect(saved.content.photos[0].length).toBeGreaterThan(0);
+        expect(saved.content.photos).toHaveLength(3);
+        expect(sql(`select count(*) from daily_drafts where id = '${saved.id}' and content->>'photo' = '' and jsonb_array_length(content->'photos') = 3 and content->'photos'->>0 like 'seaweed:%'`)).toBe("1");
+        expect(saved.content.evidenceSite).toEqual({ areaId: east.id, unitId: profile.unitId, spot: "Pump bay west" });
+        expect(saved.content).toMatchObject({ workingHeightM: 4.5, optionalPpe: ["ear_protection"], otherPpe: "Task-specific visor" });
+        expect(saved.content.answers).toEqual(expect.arrayContaining([
+          { id: "gen_two_persons", value: "N/A", remark: "Crew confirmation pending" },
+          { id: "cs_gas_test", value: "Yes", remark: "", gas: { oxygenPct: 19.5, lelPct: 0, toxicReading: "H₂S 0 ppm" } },
+        ]));
+        const putDraft = (content) => member.request.put(origin + draftsPath, { data: { ...saved, content }, headers });
+        const invalidPhoto = await member.evaluate(() => document.createElement("canvas").toDataURL("image/png").split(",")[1]);
+        expect((await putDraft({ ...saved.content, photos: [invalidPhoto] })).status()).toBe(400);
+        expect((await putDraft({ ...saved.content, spot: "Another bay" })).status()).toBe(400);
+        expect((await putDraft({ ...saved.content, optionalPpe: [] })).status()).toBe(400);
+        for (const invalid of [
+          { activities: ["unknown"] },
+          { optionalPpe: ["safety_shoes"] },
+          { answers: [...saved.content.answers, saved.content.answers[0]] },
+          { activities: ["work_at_height"] },
+          { answers: [{ id: "gen_ppe_issued", value: "Yes", remark: "", gas: { oxygenPct: 19.5 } }] },
+        ]) {
+          expect((await putDraft({ ...saved.content, ...invalid })).status()).toBe(400);
+        }
+        await member.setViewportSize({ width: 1440, height: 900 });
+        await member.reload();
+        await expect(member.getByText("Last saved · Plant time")).toBeVisible();
+        await captureReview(member, "my-requests-desktop");
+        await member.getByText("Check pump guard").click();
+        await expect(member.getByLabel("Work description")).toHaveValue("Check pump guard");
+        await expect(member.getByLabel("Start date")).toHaveAttribute("id", "dw-start-date");
+        await expect(member.getByLabel("Finish date")).toHaveAttribute("id", "dw-finish-date");
+        await member.getByLabel("Start time").fill("07:00");
+        await expect(member.getByLabel("Finish time")).toHaveValue("18:00");
+        await member.getByLabel("Finish time").fill("20:30");
+        await member.getByLabel("Start time").fill("06:30");
+        await expect(member.getByLabel("Finish time")).toHaveValue("20:30");
+        const desktopRail = await sections.boundingBox();
+        const desktopFields = await description.boundingBox();
+        expect(desktopRail.x + desktopRail.width).toBeLessThan(desktopFields.x);
+        await member.getByRole("button", { name: "Review", exact: true }).click();
+        await expect(member.getByRole("heading", { name: "Review draft" })).toBeVisible();
+        await expect(member.getByText("Working height · 4.5 m")).toBeVisible();
+        await expect(member.getByText("Additional PPE · Ear protection")).toBeVisible();
+        await expect(member.getByText("Spanner and work light")).toBeVisible();
+        await expect(member.getByText("Other PPE · Task-specific visor")).toBeVisible();
+        await expect(member.getByText("Blocked. This critical check requires Yes.").first()).toBeVisible();
+        await member.getByRole("button", { name: /Edit check: At least two persons present/ }).click();
+        await expect(criticalCheck).toBeFocused();
+        await expect(criticalCheck.getByRole("button", { name: "N/A", exact: true })).toHaveAttribute("aria-pressed", "true");
+        await member.getByRole("button", { name: "Review draft", exact: true }).click();
+        await expect(member.locator("#dw-review-2")).toBeFocused();
+        await member.evaluate(()=>window.scrollTo(0,0));
+        await captureReview(member, "daily-permit-review-desktop");
+        await member.setViewportSize({ width: 412, height: 915 });
+        await expect(member.getByRole("heading", { name: "Review draft" })).toBeVisible();
+        expect(await member.evaluate(() => document.documentElement.scrollWidth)).toBe(412);
+        await captureReview(member,"daily-review-mobile");
+        await member.reload();
+
+        const legacyId = randomUUID();
+        const legacy = JSON.stringify({
+          ...saved.content, catalog: 1, description: "Legacy sample permit", step: 2,
+          activities: ["height", "hot", "electrical", "ground", "space", "lifting"],
+          optionalPpe: undefined, otherPpe: undefined, workingHeightM: undefined, ppeConfirmation: undefined,
+          evidenceSite: undefined, finishOverridden: undefined, unitId: randomUUID(),
+          answers: [{ id: "height-plan", value: "Yes", remark: "" }],
+        }).replaceAll("'", "''");
+        sql(`insert into daily_drafts (id, requester_id, area_id, revision, updated_at, content)
+          select '${legacyId}', requester_id, area_id, 1, now(), '${legacy}'::jsonb from daily_drafts where id = '${saved.id}'`);
+        await member.setViewportSize({ width: 1440, height: 900 });
+        await member.reload();
+        await member.getByRole("button", { name: /Legacy sample permit/ }).click();
+        await expect(member.getByText(/This draft used sample checks/)).toBeVisible();
+        await expect(requiredPpe.getByRole("listitem")).toHaveCount(10);
+        await expect(member.getByRole("button", {name:/Work at height checklist/ })).toContainText("0 of 11 complete");
+        expect((await requiredPpe.boundingBox()).x).toBeGreaterThan((await sections.boundingBox()).x + (await sections.boundingBox()).width);
+        await expect(member.getByText(/The saved work unit moved/)).toBeVisible();
+        await sections.getByRole("button", { name: "Location", exact: true }).click();
+        await expect(member.getByRole("img", { name: /Worksite photo/ })).toHaveCount(0);
+        await workUnit.selectOption(profile.unitId);
+        await member.getByRole("button", { name: "Save draft" }).click();
+        await expect(member.getByText("Draft saved")).toBeVisible();
+        const upgraded = await (await read(member, `${draftsPath}/${legacyId}`)).json();
+        expect(upgraded).toMatchObject({ sampleChecksReplaced: false, content: { catalog: saved.content.catalog, answers: [], description: "Legacy sample permit" } });
+
+        await nav.getByRole("link", { name: "Register", exact: true }).click();
+        await expect(member.getByRole("heading", { name: "No permits to display" })).toBeVisible();
+        await startDailyWork();
+        await expect(member.getByRole("heading", { name: "Daily Work Permit", exact: true })).toBeVisible();
+        await member.getByRole("button", { name: "Register", exact: true }).click();
+        await expect(create).toBeFocused();
+        await member.reload();
+        await expect(member.getByRole("heading", { name: "Register", exact: true })).toBeVisible();
+        await captureReview(member, "register-mobile");
+
+        const approver = assignedRoles.find(role => role.name === "Plant Approver");
+        expect((await assign(approver.id)).status()).toBe(200);
+        await member.goto("/");
+        await expect(member).toHaveURL(/\/workspace#my-work$/);
+        await expect(member.getByRole("heading", { name: "My Work", exact: true })).toBeVisible();
+        await startDailyWork();
+        await expect(member.getByRole("heading", { name: "Daily Work Permit", exact: true })).toBeVisible();
+        await member.getByRole("button", { name: "My Work", exact: true }).click();
+        await expect(create).toBeFocused();
+        await captureReview(member, "my-work-mobile");
+        await member.setViewportSize({ width: 320, height: 720 });
+        await nav.getByRole("link", { name: "My Requests", exact: true }).click();
+        expect(await member.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+        await expect(create).toBeInViewport();
+        await expect(nav).toBeInViewport();
+
+        const onlyCreate = { id: randomUUID(), revision: 0, name: "Create-only requester", permissions: ["permit.create"] };
+        const safetyRole = { id: randomUUID(), revision: 0, name: "Field Safety Duty", permissions: ["permit.approve", "permit.safety_approve"] };
+        for (const role of [onlyCreate, safetyRole]) {
+          expect((await page.request.put(`${origin}/api/company-settings/roles`, { headers, data: role })).status()).toBe(200);
+        }
+        expect((await assign(onlyCreate.id, randomUUID(), secondary.id)).status()).toBe(200);
+        expect((await assign(approver.id, randomUUID(), secondary.id)).status()).toBe(200);
+        const inviteOther = await post(page, `/api/company-settings/users/${secondary.id}/invitation`, {});
+        expect(inviteOther.status()).toBe(200);
+        const secondaryContext = await browser.newContext({ ignoreHTTPSErrors: true });
+        try {
+          const other = await secondaryContext.newPage();
+          await other.goto((await inviteOther.json()).url);
+          await other.getByLabel("New password", { exact: true }).fill(employeePassword);
+          await other.getByLabel("Confirm password", { exact: true }).fill(employeePassword);
+          await other.getByRole("button", { name: "Activate account", exact: true }).click();
+          await other.getByRole("link", { name: "Go to sign in" }).click();
+          await signIn(other, employeePassword, secondary.email);
+          await enroll(other, employeePassword);
+          await expect(other.getByRole("heading", { name: "My Work", exact: true })).toBeVisible();
+
+          const approvalPreview = async () => (await (await read(member, draftsPath)).json()).areas.find(area => area.id === east.id);
+          expect((await approvalPreview()).safety).toBe("");
+          expect((await assign(safetyRole.id, randomUUID(), secondary.id)).status()).toBe(200);
+          expect((await approvalPreview()).safetyId).toBe(secondary.id);
+
+          const createOnly = {
+            id: randomUUID(), areaId: east.id, revision: 0, requesterId: secondary.id,
+            content: {
+              ...upgraded.content, employeeId: "", description: "Create-only draft", step: 3, activities: [],
+              unitId: saved.content.unitId, spot: saved.content.spot,
+              evidenceSite: saved.content.evidenceSite, photos: saved.content.photos.slice(0, 1),
+            },
+          };
+          const putOther = (data) => other.request.put(origin + draftsPath, { data, headers });
+          expect((await putOther({ ...createOnly, requesterId: profile.id })).status()).toBe(403);
+          for (let i = 0; i < 2; i++) {
+            const receipt = await putOther(createOnly);
+            expect(receipt.status(), await receipt.text()).toBe(200);
+            expect(await receipt.json()).toEqual({ revision: 1 });
+          }
+          await other.getByRole("link", { name: "My Requests", exact: true }).first().click();
+          await other.getByRole("button", { name: /Create-only draft/ }).click();
+          await expect(other.getByText(/Editing requires an Edit draft assignment/)).toBeVisible();
+          await expect(other.getByRole("button", { name: "Save draft" })).toHaveCount(0);
+          for (const section of ["Review", "Location"]) {
+            await other.getByRole("navigation", { name: "Draft sections" })
+              .getByRole("button", { name: section, exact: true }).click();
+            const preview = other.getByRole("button", { name: "View worksite photo 1", exact: true });
+            await preview.click();
+            await expect(other.getByRole("dialog", { name: "Worksite photo 1" })).toBeVisible();
+            await other.keyboard.press("Escape");
+            await expect(preview).toBeFocused();
+            await expect(other.getByRole("button", { name: "Take photo" })).toHaveCount(0);
+          }
+          await other.getByRole("button", { name: "My Requests", exact: true }).click();
+          await expect(other.getByRole("button", { name: /Create-only draft/ })).toBeFocused();
+
+          expect((await assign(requesterRole.id, randomUUID(), profile.id, west.id)).status()).toBe(200);
+          await member.getByRole("button", { name: /Check pump guard/ }).click();
+          await expect(description).toHaveValue("Check pump guard");
+          expect((await revoke(requesterGrant)).status()).toBe(200);
+          await expect(member.getByText(/drafts need an active assignment/)).toBeVisible({ timeout: 20000 });
+          await expect(member.getByText("Check pump guard")).toHaveCount(0);
+          expect((await read(member, savedPath)).status()).toBe(403);
+          expect((await assign(requesterRole.id)).status()).toBe(200);
+          await member.reload();
+          await member.getByRole("button", { name: /Check pump guard/ }).click();
+          await expect(description).toHaveValue("Check pump guard");
+
+          const originalSession = await visitor.cookies(origin);
+          await visitor.addCookies(await secondaryContext.cookies(origin));
+          await expect(member.getByRole("button", { name: /Create-only draft/ })).toBeVisible({ timeout: 20000 });
+          await expect(member.getByText("Check pump guard")).toHaveCount(0);
+          await visitor.addCookies(originalSession);
+          await member.reload();
+          await expect(member.getByRole("button", { name: /Check pump guard/ })).toBeVisible();
+
+          await test.step("Submit, return, resubmit, and approve through independent Area Owner and Safety sessions", async () => {
+            const directoryPath = "/api/company-settings";
+            const structure = await (await read(page, directoryPath + "/structure")).json();
+            const westPlant = structure.units.find(unit => unit.id === west.id);
+            const sibling = structure.units.find(unit => unit.parentId === west.id);
+            const unitId = randomUUID();
+            expect((await page.request.put(origin + directoryPath + "/structure", {
+              headers, data: {
+                hierarchyRevision: structure.hierarchy.revision,
+                unit: { id: unitId, name: "Approval Bay", levelId: sibling.levelId, parentId: west.id, timeZone: null, revision: 0 },
+              },
+            })).status()).toBe(200);
+            const ownerRole = {
+              id: randomUUID(), name: "Permit Area Owner", revision: 0,
+              permissions: ["permit.view", "permit.approve", "permit.review", "permit.reject"],
+            };
+            expect((await page.request.put(origin + directoryPath + "/roles", { headers, data: ownerRole })).status()).toBe(200);
+            const owner = { ...secondary, id: randomUUID(), name: "Area Owner Example", email: "approval-owner@example.test", revision: 0, unitId, roleId: ownerRole.id };
+            expect((await put(owner)).status()).toBe(200);
+            const invitation = await post(page, directoryPath + "/users/" + owner.id + "/invitation", {});
+            expect(invitation.status()).toBe(200);
+            const areaId = randomUUID();
+            expect((await post(page, directoryPath + "/areas/" + west.id, {
+              id: areaId, name: "Approval Test Area", unitIds: [unitId], ownerId: owner.id, secondApproverId: secondary.id,
+            })).status()).toBe(200);
+            const grantPath = directoryPath + "/assignments/" + west.id + "/" + areaId;
+            const plantTime = Temporal.Now.zonedDateTimeISO(westPlant.timeZone);
+            const grant = async (employeeId, roleId) => {
+              const id = randomUUID();
+              const response = await post(page, grantPath, { id, employeeId, roleId, validFrom: plantTime.toPlainDate().toString(), validTo: null });
+              expect(response.status()).toBe(200);
+              return id;
+            };
+            let approvalRequesterGrant = await grant(profile.id, requesterRole.id);
+            await grant(owner.id, ownerRole.id);
+            let safetyGrant = await grant(secondary.id, safetyRole.id);
+            const ownerContext = await browser.newContext({ ignoreHTTPSErrors: true, viewport: { width: 390, height: 844 } });
+            try {
+              const reviewer = await ownerContext.newPage();
+              const token = new URL((await invitation.json()).url).hash.slice(1);
+              expect((await post(reviewer, "/api/user-activation", { token, password: employeePassword })).status()).toBe(200);
+              await reviewer.goto(origin);
+              await signIn(reviewer, employeePassword, owner.email);
+              await enroll(reviewer, employeePassword);
+              const permitPath = "/api/daily-permits";
+              const submit = (draft, submissionId = randomUUID()) => post(member, permitPath, { draft, submissionId });
+              const decide = (reviewer, id, revision, body) => post(reviewer, `${permitPath}/${id}/${revision}/decision`, body);
+              const readPermit = (reviewer, id, revision) => read(reviewer, `${permitPath}/${id}/${revision}`);
+              const today = plantTime.toPlainDate();
+              let start = plantTime.add({ minutes: 5 });
+              let finish = start.add({ hours: 1 });
+              if (start.dayOfWeek === 7 || finish.dayOfWeek === 7) {
+                if (today.dayOfWeek === 6 && start.dayOfWeek !== 7) finish = plantTime.with({ hour: 23, minute: 59 });
+                else {
+                  start = today.add({ days: 1 }).toZonedDateTime({ timeZone: westPlant.timeZone, plainTime: "06:00" });
+                  finish = start.add({ hours: 1 });
+                }
+              }
+              const localTime = value => value.toPlainDateTime().toString({ smallestUnit: "minute" });
+              const catalog = (await (await read(member, draftsPath)).json()).safetyCatalog;
+              const contractorId = saved.content.contractorId;
+              const request = {
+                id: randomUUID(), areaId, requesterId: profile.id, revision: 0,
+                content: {
+                  ...saved.content, description: "Approve pump inspection", step: 3,
+                  unitId, contractorId, employeeId: "", adHocEmployeeName: "Jordan Temporary",
+                  evidenceSite: { areaId, unitId, spot: saved.content.spot }, photos: saved.content.photos.slice(0, 1),
+                  workers: saved.content.workers.map(worker => ({ ...worker, insurer: "Private fixture insurer", policy: "QA-POLICY-22" })),
+                  start: localTime(start), finish: localTime(finish), finishOverridden: true,
+                  activities: [], optionalPpe: [], otherPpe: "", workingHeightM: undefined,
+                  answers: catalog.base.checks.map(check => ({ id: check.id, value: "Yes", remark: "" })),
+                  ppeConfirmation: {
+                    ids: [...catalog.base.ppe].sort(), other: "",
+                    crew: saved.content.workers.map(worker => worker.name.trim()).filter(Boolean),
+                  },
+                },
+              };
+              for (const content of [
+                { ...request.content, description: " " },
+                { ...request.content, photos: [] },
+                { ...request.content, answers: request.content.answers.filter(answer => answer.id !== "gen_two_persons") },
+                ...["No", "N/A"].map(value => ({
+                  ...request.content, answers: request.content.answers.map(answer => answer.id === "gen_two_persons" ? { ...answer, value } : answer),
+                })),
+              ]) {
+                expect((await submit({ ...request, content })).status()).toBe(400);
+              }
+              const originalLicenseEnd = sql("select ends_at from licenses order by sequence desc limit 1");
+              sql("update licenses set ends_at = now() + interval '1 minute'");
+              try {
+                const outsideLicense = await submit(request);
+                expect(outsideLicense.status()).toBe(409);
+                expect((await outsideLicense.json()).code).toBe("WINDOW_LICENSE");
+              } finally {
+                sql(`update licenses set ends_at = '${originalLicenseEnd}'`);
+              }
+              expect((await submit({ ...request, content: { ...request.content, employeeId: owner.id, adHocEmployeeName: undefined } })).status()).toBe(409);
+              expect((await submit({ ...request, content: { ...request.content, adHocEmployeeName: owner.name } })).status()).toBe(400);
+              expect(sql(`select count(*) from daily_drafts where id = '${request.id}'`)).toBe("0");
+
+              expect((await member.request.put(origin + draftsPath, { headers, data: request })).status()).toBe(200);
+              await member.goto("/workspace#my-requests");
+              await member.getByRole("button", { name: /Approve pump inspection/ }).click();
+              await expect(member.getByRole("heading", { name: "Review draft" })).toBeVisible();
+              await expect(member.getByText("Jordan Temporary · Permit-only name", { exact: true })).toBeVisible();
+              expect(sql("select count(*) from company_users where name = 'Jordan Temporary'")).toBe("0");
+              const submitButton = member.getByRole("button", { name: "Submit permit", exact: true });
+              await expect(submitButton).toBeEnabled();
+              const dropSubmission = async route => {
+                const response = await route.fetch();
+                expect(response.status()).toBe(200);
+                await route.abort();
+              };
+              await member.route(`**${permitPath}`, dropSubmission);
+              await submitButton.click();
+              await expect(member.getByRole("button", { name: "Retry submission" })).toBeVisible();
+              await member.unroute(`**${permitPath}`, dropSubmission);
+              await member.getByRole("button", { name: "Retry submission" }).click();
+              await expect(member.getByText("Permit submitted to the Area Owner.")).toBeVisible();
+              await expect(member.getByRole("button", { name: /Approve pump inspection.*Awaiting Area Owner/ })).toBeVisible();
+              await expect(member.getByRole("region", { name: "In progress", exact: true })).toContainText("Approve pump inspection");
+              expect((await read(member, `${draftsPath}/${request.id}`)).status()).toBe(409);
+
+              const initial = await (await readPermit(member, request.id, 2)).json();
+              expect(initial.number).toMatch(/^DWP-\d{6,}$/);
+              expect((await read(page, permitPath + "?queue=company-register")).status()).toBe(403);
+              expect((await read(member, permitPath + "?queue=company-register")).status()).toBe(403);
+              expect((await read(member, `${permitPath}/${request.id}/2?scope=company-register`)).status()).toBe(403);
+
+              const approve = { operationId: randomUUID(), stage: "area_owner", action: "approve", reason: "", photos: [] };
+              expect((await decide(member, request.id, 2, approve)).status()).toBe(403);
+              expect((await decide(other, request.id, 2, approve)).status()).toBe(403);
+              expect((await decide(other, request.id, 2, { ...approve, stage: "safety" })).status()).toBe(409);
+              expect((await readPermit(other, request.id, 2)).status()).toBe(404);
+              expect((await read(page, permitPath + "?queue=my-work")).status()).toBe(403);
+              const returnDecision = { ...approve, operationId: randomUUID(), action: "return", reason: "   " };
+              expect((await decide(reviewer, request.id, 2, returnDecision)).status()).toBe(400);
+              await reviewer.goto("/workspace#my-work");
+              const myWorkSearch = reviewer.getByRole("searchbox", { name: "Search permits" });
+              await myWorkSearch.fill("no matching work");
+              await expect(reviewer.getByText("No assigned reviews match these filters.")).toBeVisible();
+              await myWorkSearch.fill(initial.number);
+              const myWorkRow = reviewer.getByRole("button", { name: /Approve pump inspection.*Awaiting Area Owner.*Review by/ });
+              await expect(myWorkRow).toContainText("Your review is needed");
+              await myWorkRow.click();
+              await expect(reviewer).toHaveURL(/permit=.*revision=2#my-work$/);
+              await reviewer.getByRole("button", { name: "My Work", exact: true }).click();
+              await expect(myWorkSearch).toHaveValue(initial.number);
+              await myWorkRow.click();
+              await expect(reviewer.getByRole("img", { name: "Worksite photo 1", exact: true })).toBeVisible();
+              const jumpToDecision = reviewer.getByRole("button", { name: "Go to decision" });
+              await expect(jumpToDecision).toBeInViewport();
+              await jumpToDecision.click();
+              await expect(reviewer.getByRole("region", { name: "Permit decision" })).toBeFocused();
+              const choiceBounds = await Promise.all(["Approve permit", "Return for changes", "Reject permit"].map(name =>
+                reviewer.getByRole("button", { name, exact: true }).boundingBox()));
+              expect(choiceBounds.map(bounds => bounds.y)).toEqual(Array(3).fill(choiceBounds[0].y));
+              await expect(reviewer.getByRole("button", { name: "Return for changes" })).toBeInViewport();
+              await reviewer.getByRole("button", { name: "Return for changes" }).click();
+              await reviewer.getByLabel("Reason for returning the permit").fill("Confirm guard clearance.");
+              const pendingRow = member.getByRole("button", { name: /Approve pump inspection.*Awaiting Area Owner/ });
+              await pendingRow.focus();
+              await reviewer.getByRole("button", { name: "Return for changes" }).click();
+              await expect(reviewer.getByText("Returned to the requester for changes.")).toBeVisible();
+              const reviewHistory = reviewer.getByRole("region", { name: "Review history", exact: true });
+              const returnedReview = reviewHistory.getByRole("button", { name: /Approve pump inspection.*You returned/ });
+              await expect(returnedReview).toBeFocused();
+              expect((await decide(reviewer, request.id, 2, approve)).status()).toBe(409);
+
+              await member.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+              const needsAction = member.getByRole("region", { name: "Needs your action", exact: true });
+              await expect(needsAction).toContainText("Edit and resubmit");
+              await expect(needsAction.getByRole("button", { name: /Approve pump inspection.*Returned for changes/ })).toBeFocused();
+              await expect(member.getByRole("button", { name: /Approve pump inspection/ })).toHaveCount(1);
+              await captureReview(member, "action-inbox-requests-phone");
+              await needsAction.getByRole("button", { name: /Approve pump inspection.*Returned for changes/ }).click();
+              await expect(member.locator(".dw-permit-status").getByText("Confirm guard clearance.", { exact: true })).toBeInViewport();
+              await member.getByRole("button", { name: "Edit and resubmit" }).click();
+              await member.getByRole("button", { name: "Edit Job and crew" }).click();
+              await member.getByLabel("Work description").fill("Approve pump inspection and guard clearance");
+              await member.getByRole("button", { name: "Review draft", exact: true }).click();
+              await submitButton.click();
+              await expect(member.getByText("Permit submitted to the Area Owner.")).toBeVisible();
+
+              expect((await post(page, grantPath + "/" + safetyGrant + "/revoke", { reason: "Safety rotation before handoff" })).status()).toBe(200);
+              const coverageBlocked = await decide(reviewer, request.id, 3, approve);
+              expect(coverageBlocked.status()).toBe(409);
+              expect((await coverageBlocked.json()).code).toBe("APPROVAL_COVERAGE_CHANGED");
+              expect((await (await readPermit(member, request.id, 3)).json()).coverageNeeded).toBe("safety");
+              safetyGrant = await grant(secondary.id, safetyRole.id);
+              const revisionScope = `permit_id = '${request.id}' and revision = 3`;
+              const [originalStart, originalFinish] = sql(`select starts_at::text || '|' || finishes_at::text from daily_permit_revisions where ${revisionScope}`).split("|");
+              sql(`update daily_permit_revisions set starts_at = now() - interval '1 hour', finishes_at = now() where ${revisionScope}`);
+              try {
+                const elapsed = await decide(reviewer, request.id, 3, approve);
+                expect(elapsed.status()).toBe(409);
+                expect((await elapsed.json()).code).toBe("WINDOW_ELAPSED");
+              } finally {
+                sql(`update daily_permit_revisions set starts_at = '${originalStart}', finishes_at = '${originalFinish}' where ${revisionScope}`);
+              }
+              sql(`update daily_permit_revisions set snapshot = jsonb_set(snapshot, '{content,photos,0}', to_jsonb('seaweed:${"0".repeat(64)}'::text)) where ${revisionScope}`);
+              await reviewer.reload();
+              const assignedReviews = reviewer.getByRole("region", { name: "Assigned reviews", exact: true });
+              const assignedReview = assignedReviews.getByRole("button", { name: /Approve pump inspection.*Awaiting Area Owner/ });
+              await expect(assignedReview).toBeVisible();
+              await expect(reviewHistory.locator("details")).not.toHaveAttribute("open", "");
+              await reviewHistory.locator("summary").click();
+              await expect(returnedReview).toBeVisible();
+              await expect(assignedReview).toBeVisible();
+              await assignedReview.click();
+              await expect(reviewer.getByText("Some worksite photos could not be loaded.")).toBeVisible();
+              await expect(reviewer.getByRole("button", { name: "Return for changes" })).toBeEnabled();
+              await expect(reviewer.getByRole("button", { name: "Reject permit" })).toBeEnabled();
+              await expect(reviewer.getByRole("button", { name: "Approve permit", exact: true })).toHaveCount(0);
+              expect((await decide(reviewer, request.id, 3, approve)).status()).toBe(503);
+              sql(`update daily_permit_revisions set snapshot = jsonb_set(snapshot, '{content,photos}', (select content->'photos' from daily_drafts where id = '${request.id}')) where ${revisionScope}`);
+              await reviewer.getByRole("button", { name: "Retry photos" }).click();
+              await reviewer.getByRole("button", { name: "Approve permit", exact: true }).click();
+              await expect(reviewer.getByText("Approved and sent to Safety.")).toBeVisible();
+              const completedReview = reviewHistory.getByRole("button", { name: /Approve pump inspection.*Awaiting Safety.*You approved/ });
+              await expect(completedReview).toBeFocused();
+              await expect(assignedReview).toHaveCount(0);
+              await completedReview.click();
+              await expect(reviewer.getByRole("heading", { name: "Awaiting Safety", exact: true })).toBeVisible();
+              await expect(reviewer.getByRole("button", { name: "Approve permit", exact: true })).toHaveCount(0);
+              await reviewer.getByRole("button", { name: "My Work", exact: true }).click();
+              await expect(completedReview).toBeFocused();
+              await test.step("Filter and page both My Work queues with 30 records each on a phone", async () => {
+                sql(`with fixtures as materialized (
+                  select gen_random_uuid() as id, n from generate_series(1, 60) as n
+                ), copied as (
+                  insert into daily_drafts (id, requester_id, area_id, revision, updated_at, content)
+                  select f.id, d.requester_id, d.area_id, 1, d.updated_at, d.content
+                  from daily_drafts d cross join fixtures f where d.id = '${request.id}' returning id
+                ), numbered as (
+                  insert into daily_permit_numbers (permit_id) select id from copied returning permit_id
+                ), records as (
+                  insert into daily_permit_revisions
+                    (permit_id, revision, area_id, submission_id, submission_digest, status, owner_id, safety_id,
+                      submitted_at, updated_at, starts_at, finishes_at, snapshot)
+                  select f.id, 1, r.area_id, gen_random_uuid(), r.submission_digest,
+                    case when f.n <= 30 then 'area_owner' else 'safety' end, r.owner_id, r.safety_id,
+                    r.submitted_at, r.updated_at, r.starts_at, r.finishes_at,
+                    jsonb_set(r.snapshot, '{content,description}', to_jsonb('Queue load fixture ' || f.n))
+                  from fixtures f join numbered n on n.permit_id = f.id cross join daily_permit_revisions r
+                  where r.permit_id = '${request.id}' and r.revision = 3 returning permit_id, status
+                )
+                insert into daily_permit_decisions (operation_id, permit_id, revision, stage, action, actor_id, decided_at, detail)
+                select gen_random_uuid(), records.permit_id, 1, d.stage, d.action, d.actor_id, d.decided_at, d.detail
+                from records cross join daily_permit_decisions d
+                where records.status = 'safety' and d.permit_id = '${request.id}' and d.revision = 3 and d.stage = 'area_owner'`);
+                try {
+                  const response = await read(reviewer, `${permitPath}?queue=my-work&q=Queue+load+fixture&page=4&reviewPage=99`);
+                  const result = await response.json();
+                  expect(response.status()).toBe(200);
+                  expect(result).toMatchObject({ page: 4, total: 30, pageSize: 8, hasMore: false,
+                    reviewHistory: { page: 4, total: 30, hasMore: false } });
+                  expect(result.permits).toHaveLength(6);
+                  expect(result.reviewHistory.permits).toHaveLength(6);
+
+                  await reviewer.setViewportSize({ width: 412, height: 915 });
+                  await reviewer.reload();
+                  const assignedQueue = reviewer.getByRole("region", { name: "Assigned reviews", exact: true });
+                  await expect(assignedQueue.getByRole("button")).toHaveCount(8);
+                  const queueHeading = reviewer.locator(".permit-assigned-heading");
+                  const before = await queueHeading.boundingBox();
+                  await reviewer.getByRole("button", { name: "Filters", exact: true }).click();
+                  const filterSheet = reviewer.getByRole("dialog", { name: "Filter My Work" });
+                  await expect(filterSheet).toBeInViewport();
+                  expect((await queueHeading.boundingBox()).y).toBeCloseTo(before.y, 0);
+                  await filterSheet.getByRole("button", { name: "Cancel" }).click();
+                  await reviewer.getByRole("button", { name: "Review history", exact: true }).click();
+                  await expect(reviewHistory.locator("summary")).toBeFocused();
+                  const historyPages = reviewer.getByRole("navigation", { name: "Review history pages" });
+                  await expect(historyPages).toContainText("1–8 of 31");
+                  await historyPages.getByRole("button", { name: "Next" }).click();
+                  await expect(historyPages).toContainText("9–16 of 31");
+                  await expect(reviewer.getByRole("navigation", { name: "Assigned review pages" })).toContainText("1–8 of 30");
+                  expect(await reviewer.evaluate(() => document.documentElement.scrollWidth)).toBe(412);
+                } finally {
+                  sql(`create temp table queue_layout_fixture as select permit_id from daily_permit_revisions
+                    where snapshot->'content'->>'description' like 'Queue load fixture %';
+                    delete from daily_permit_decisions where permit_id in (select permit_id from queue_layout_fixture);
+                    delete from daily_permit_revisions where permit_id in (select permit_id from queue_layout_fixture);
+                    delete from daily_permit_numbers where permit_id in (select permit_id from queue_layout_fixture);
+                    delete from daily_drafts where id in (select permit_id from queue_layout_fixture)`);
+                }
+              });
+              expect((await decide(reviewer, request.id, 3, approve)).status()).toBe(409);
+              const safetyDecision = { ...approve, stage: "safety", operationId: randomUUID() };
+              expect((await decide(other, request.id, 3, safetyDecision)).status()).toBe(400);
+              const copiedPhoto = await decide(other, request.id, 3, { ...safetyDecision, photos: request.content.photos });
+              expect(copiedPhoto.status()).toBe(400);
+              expect((await copiedPhoto.json()).code).toBe("FRESH_SAFETY_PHOTO");
+              expect((await post(page, grantPath + "/" + safetyGrant + "/revoke", { reason: "Confirm current area authority" })).status()).toBe(200);
+              expect((await decide(other, request.id, 3, safetyDecision)).status()).toBe(403);
+              expect((await readPermit(other, request.id, 3)).status()).toBe(404);
+              await grant(secondary.id, safetyRole.id);
+
+              await other.goto("/workspace#my-work");
+              await other.setViewportSize({ width: 390, height: 844 });
+              await other.getByRole("button", { name: /Approve pump inspection.*Awaiting Safety/ }).click();
+              await expect(other.getByText("Area Owner · Approved", { exact: true })).toBeVisible();
+              const approveSafety = other.getByRole("button", { name: "Approve permit", exact: true });
+              await expect(approveSafety).toBeDisabled();
+              const wrongPhoto = await other.evaluate(() => document.createElement("canvas").toDataURL("image/png").split(",")[1]);
+              expect((await decide(other, request.id, 3, { ...safetyDecision, photos: [wrongPhoto] })).status()).toBe(400);
+              await other.evaluate(() => {
+                Object.defineProperty(navigator.mediaDevices, "getUserMedia", {
+                  value: async () => {
+                    const canvas = document.createElement("canvas");
+                    const draw = canvas.getContext("2d");
+                    const stream = canvas.captureStream(10);
+                    requestAnimationFrame(() => {
+                      draw.fillStyle = "#51350b";
+                      draw.fillRect(0, 0, canvas.width, canvas.height);
+                    });
+                    return stream;
+                  },
+                });
+              });
+              await other.getByRole("button", { name: "Take photo" }).click();
+              await other.getByRole("button", { name: "Capture photo" }).click();
+              const capturedPhoto = other.getByRole("group", { name: /Safety approval photos/ }).getByRole("img");
+              const photoSrc = await capturedPhoto.getAttribute("src");
+              const safetyPhoto = photoSrc.split(",")[1];
+              const decisionRoute = `**${permitPath}/*/*/decision`;
+              const showDuplicateRejection = (route) => route.fulfill({ response: copiedPhoto });
+              await other.route(decisionRoute, showDuplicateRejection);
+              const duplicateResponse = other.waitForResponse(response =>
+                response.request().method() === "POST" && response.url().endsWith("/3/decision")
+              );
+              await approveSafety.click();
+              expect((await duplicateResponse).status()).toBe(400);
+              const photoFailure = other.getByRole("alert").filter({ hasText: "Capture a new worksite photo for Safety approval" });
+              await expect(photoFailure).toBeInViewport();
+              await expect(photoFailure.locator("..")).toBeFocused();
+              await other.unroute(decisionRoute, showDuplicateRejection);
+              await secondaryContext.setOffline(true);
+              await expect(other.getByText("Plant server unreachable")).toBeVisible();
+              await secondaryContext.setOffline(false);
+              await expect(capturedPhoto).toHaveAttribute("src", photoSrc);
+              let signedBody;
+              await other.route(decisionRoute, async route => {
+                signedBody = route.request().postDataJSON();
+                await route.continue();
+              });
+              await approveSafety.click();
+              await expect(other.getByText(/Permit issued after Safety approval/)).toBeVisible();
+              expect(signedBody.photos).toEqual([safetyPhoto]);
+              const repeat = await decide(other, request.id, 3, signedBody);
+              expect(repeat.status()).toBe(200);
+              expect(await repeat.json()).toEqual({ status: "approved" });
+              expect(sql(`select count(*) from daily_permit_decisions where permit_id = '${request.id}'`)).toBe("3");
+              expect(sql(`select detail->'photos'->>0 from daily_permit_decisions where permit_id = '${request.id}' and stage = 'safety'`)).toMatch(/^seaweed:/);
+              const issued = await (await readPermit(member, request.id, 3)).json();
+              expect(issued).toMatchObject({ number: initial.number, status: "approved", history: [{ revision: 3 }, { revision: 2 }], decisions: [{ stage: "area_owner", photos: [] }, { stage: "safety", photos: [safetyPhoto] }] });
+              expect((await (await readPermit(member, request.id, 2)).json()).decisions).toMatchObject([{ action: "return", reason: "Confirm guard clearance." }]);
+
+              await member.goto("/workspace#register");
+              const searchBounds = await member.getByRole("searchbox", { name: "Search permits" }).boundingBox();
+              const filterBounds = await member.getByRole("button", { name: "Filters", exact: true }).boundingBox();
+              expect(filterBounds.x).toBeGreaterThan(searchBounds.x);
+              expect(Math.abs(filterBounds.y - searchBounds.y)).toBeLessThan(4);
+              await member.getByRole("button", { name: "Filters", exact: true }).click();
+              const contractorFilter = member.getByRole("searchbox", { name: "Contractor Name" });
+              await contractorFilter.fill("Unknown contractor");
+              await member.getByRole("button", { name: "Apply filters", exact: true }).click();
+              await expect(member.getByText(/No permits match this view/)).toBeVisible();
+              await member.getByRole("button", { name: /Filters.*active/ }).click();
+              await contractorFilter.fill("Register Fixture");
+              await member.getByLabel("Work dates from").fill(request.content.start.slice(0, 10));
+              await member.getByLabel("Work dates through").fill(request.content.finish.slice(0, 10));
+              await member.getByRole("button", { name: "Apply filters", exact: true }).click();
+              const issuedRow = member.getByRole("button", { name: /Approve pump inspection.*Issued/ });
+              await expect(issuedRow).toHaveAttribute("data-permit-tone", "issued");
+              await expect(issuedRow).toContainText("Area Owner and Safety approved");
+              await issuedRow.click();
+              await expect(member.getByRole("heading", { name: "Issued", exact: true })).toBeVisible();
+              const recordedApprovals = member.getByRole("region", { name: "Recorded approvals", exact: true });
+              await expect(recordedApprovals).toContainText("Area Owner approved");
+              await expect(recordedApprovals).toContainText("Safety approved");
+              await expect(recordedApprovals).toContainText(owner.name);
+              await expect(member.getByRole("navigation", { name: "Permit sections" })).toHaveCount(0);
+              const pendingPdf = member.waitForEvent("download");
+              const pdfButton = member.getByRole("button", { name: "Download PDF", exact: true });
+              await expect(pdfButton).toHaveText("PDF", { useInnerText: true });
+              await expect(pdfButton.locator("..").getByRole("heading", { level: 1 })).toBeVisible();
+              await pdfButton.click();
+              const pdf = await pendingPdf;
+              expect(pdf.suggestedFilename()).toBe(`${initial.number}.pdf`);
+              expect((await readFile(await pdf.path())).subarray(0, 5).toString()).toBe("%PDF-");
+              expect(sql(`select count(*) from audit_events where event = 'daily_permit.pdf_requested' and target = '${request.id}'`)).toBe("1");
+              if (process.env.PTW_REVIEW_DIR) await pdf.saveAs(join(process.env.PTW_REVIEW_DIR, "submitted-permit.pdf"));
+              await expect(member.getByRole("img", { name: "Safety approval photo 1" })).toBeVisible();
+              expect(await member.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+              await member.getByText("Other submissions", { exact: true }).click();
+              await member.getByRole("button", { name: /Returned for changes ·/ }).click();
+              await expect(member.getByRole("heading", { level: 1, name: /Approve pump inspection/ })).toBeFocused();
+              await expect(member.locator(".dw-permit-status").getByText("Confirm guard clearance.", { exact: true })).toBeInViewport();
+
+              let noPhotoId;
+              await test.step("Only the requester closes an issued permit with an optional completion photo", async () => {
+                const closePath = `${permitPath}/${request.id}/3/close`;
+                const command = () => ({ operationId: randomUUID() });
+                expect(issued.canClose).toBe(true);
+                expect(issued.work).toBeUndefined();
+                expect(issued.snapshot.catalog.base.checks.some(({ id }) => id === "gen_hazard_briefing")).toBe(false);
+                expect((await post(member, `${permitPath}/${request.id}/3/work`, { ...command(), action: "start" })).status()).toBe(404);
+                expect((await post(member, `${permitPath}/${request.id}/2/close`, command())).status()).toBe(409);
+                expect((await post(reviewer, closePath, command())).status()).toBe(403);
+                expect((await post(other, closePath, command())).status()).toBe(403);
+                expect((await post(page, closePath, command())).status()).toBe(403);
+                expect((await post(member, closePath, { ...command(), photo: wrongPhoto })).status()).toBe(400);
+                await member.goto(`/workspace?permit=${request.id}&revision=3#register`);
+                await member.getByRole("button", { name: "Close permit", exact: true }).click();
+                const attachment = member.getByLabel("Completion photo (optional)");
+                await attachment.setInputFiles({ name: "completed.jpg", mimeType: "image/jpeg", buffer: Buffer.from(safetyPhoto, "base64") });
+                await expect(member.getByRole("img", { name: "Selected completion photo" })).toBeVisible();
+                let closeBody;
+                await member.route("**" + closePath, async route => {
+                  closeBody = route.request().postDataJSON();
+                  const result = await route.fetch();
+                  expect(result.status()).toBe(200);
+                  await route.abort();
+                }, { times: 1 });
+                await member.getByRole("button", { name: "Confirm closure" }).click();
+                await member.getByRole("button", { name: "Retry closure" }).click();
+                await expect(member.getByRole("heading", { name: "Closed", exact: true })).toBeVisible();
+                await expect(member.locator(".permit-detail-state")).toHaveAttribute("data-permit-tone", "closed");
+                await expect(member.getByRole("region", { name: "Recorded approvals", exact: true })).toContainText("Safety approved");
+                await expect(member.getByRole("region", { name: "Closure details" })).toContainText("Closed by");
+                await expect(member.getByRole("img", { name: "Completion photo", exact: true })).toBeVisible();
+                expect(await member.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+                const closed = await (await readPermit(member, request.id, 3)).json();
+                expect(closed).toMatchObject({ status: "closed", canClose: false, closure: { photo: closeBody.photo } });
+                expect((await post(member, closePath, closeBody)).status()).toBe(200);
+                expect((await post(member, closePath, command())).status()).toBe(409);
+                expect(sql(`select count(*) from daily_permit_closures where permit_id = '${request.id}'`)).toBe("1");
+                expect(sql(`select photo from daily_permit_closures where permit_id = '${request.id}'`)).toMatch(/^seaweed:/);
+
+                noPhotoId = randomUUID();
+                const noPhoto = { ...request, id: noPhotoId, content: { ...request.content, description: "Close without completion photo" } };
+                expect((await submit(noPhoto)).status()).toBe(200);
+                const noPhotoPath = `${permitPath}/${noPhotoId}/1/close`;
+                expect((await post(member, noPhotoPath, command())).status()).toBe(409);
+                expect((await decide(reviewer, noPhotoId, 1, { ...approve, operationId: randomUUID() })).status()).toBe(200);
+                expect((await post(member, noPhotoPath, command())).status()).toBe(409);
+                expect((await decide(other, noPhotoId, 1, { ...safetyDecision, operationId: randomUUID(), photos: [safetyPhoto] })).status()).toBe(200);
+                expect((await post(page, grantPath + "/" + approvalRequesterGrant + "/revoke", { reason: "Verify closure requires current area access" })).status()).toBe(200);
+                expect((await post(member, noPhotoPath, command())).status()).toBe(403);
+                approvalRequesterGrant = await grant(profile.id, requesterRole.id);
+                sql(`update daily_permit_revisions set starts_at = now() - interval '2 minutes', finishes_at = now() - interval '1 minute' where permit_id = '${noPhotoId}'`);
+                const openWork = await (await read(member, permitPath + "?queue=register&status=open")).json();
+                expect(openWork.permits).toEqual([expect.objectContaining({ id: noPhotoId, windowElapsed: true })]);
+                await member.goto("/workspace#my-requests");
+                const elapsedGroup = member.getByRole("region", { name: "Needs your action", exact: true });
+                await elapsedGroup.getByRole("button", { name: /Close without completion photo.*Work window elapsed.*Close if work is complete/ }).click();
+                await expect(member.getByRole("heading", { name: "Issued · Work window elapsed" })).toBeVisible();
+                await member.getByRole("button", { name: "Close permit", exact: true }).click();
+                await member.getByRole("button", { name: "Confirm closure" }).click();
+                await expect(member.getByRole("heading", { name: "Closed", exact: true })).toBeVisible();
+                await expect(member.getByRole("img", { name: "Completion photo", exact: true })).toHaveCount(0);
+                await member.getByRole("button", { name: "My Requests", exact: true }).click();
+                await expect(member.getByRole("button", { name: /Close without completion photo.*Closed/ })).toBeFocused();
+              });
+
+              const rejected = { ...request, id: randomUUID(), content: { ...request.content, description: "Rejected test permit" } };
+              expect((await submit(rejected)).status()).toBe(200);
+              expect((await decide(reviewer, rejected.id, 1, { ...approve, action: "reject", reason: " " })).status()).toBe(400);
+              const reasons = ["Job scope withdrawn.", "Use a separate permit for this job."];
+              const conflicting = await Promise.all(reasons.map(reason =>
+                decide(reviewer, rejected.id, 1, { ...approve, operationId: randomUUID(), action: "reject", reason })
+              ));
+              expect(conflicting.map(response => response.status()).sort()).toEqual([200, 409]);
+              expect((await submit({ ...rejected, revision: 1 })).status()).toBe(409);
+              expect((await (await readPermit(member, rejected.id, 1)).json()).decisions).toMatchObject([{
+                action: "reject", reason: reasons[conflicting.findIndex(response => response.status() === 200)],
+              }]);
+
+              const pending = { ...request, id: randomUUID(), content: { ...request.content, description: "Pending company oversight" } };
+              expect((await submit(pending)).status()).toBe(200);
+              const employeeRegister = await (await read(member, permitPath + "?queue=register")).json();
+              expect(employeeRegister.permits.map(permit => permit.id).sort()).toEqual([request.id, noPhotoId].sort());
+              expect(employeeRegister.permits.every(permit => permit.status === "closed")).toBe(true);
+              registerExample = {
+                pending: pending.id, rejected: rejected.id, closed: request.id, number: initial.number,
+                ownerEmail: owner.email, ownerPassword: employeePassword,
+              };
+
+              if (process.env.PTW_VEHICLE_ENTRIES_ENABLED === "true") await test.step("Select two areas and six work permits before the gate handoff", async () => {
+                const vehicleApi = "/api/vehicle-permits";
+                const gateRole = { id: randomUUID(), name: "Gate Security", revision: 0, permissions: ["permit.view", "permit.vehicle_gate"] };
+                expect((await page.request.put(origin + directoryPath + "/roles", { headers, data: gateRole })).status()).toBe(200);
+                const relief = { ...owner, id: randomUUID(), name: "Relief Gate Officer", email: "relief-gate@example.test", roleId: gateRole.id };
+                expect((await put(relief)).status()).toBe(200);
+                const shift = (employeeId) => post(page, directoryPath + "/assignments/" + west.id + "/" + west.id, {
+                  id: randomUUID(), employeeId, roleId: gateRole.id, validFrom: today.toString(), validTo: null,
+                });
+                expect((await shift(owner.id)).status()).toBe(200);
+                const reliefInvite = await post(page, directoryPath + "/users/" + relief.id + "/invitation", {});
+                expect(reliefInvite.status()).toBe(200);
+                const reliefContext = await browser.newContext({ ignoreHTTPSErrors: true });
+                const workIds = Array.from({ length: 6 }, () => randomUUID());
+                let vehicleId;
+                let extraAreaGrant;
+                try {
+                  const gate = await reliefContext.newPage();
+                  const invitationToken = new URL((await reliefInvite.json()).url).hash.slice(1);
+                  expect((await post(gate, "/api/user-activation", { token: invitationToken, password: employeePassword })).status()).toBe(200);
+                  expect((await post(gate, "/api/auth/sign-in/email", { email: relief.email, password: employeePassword })).status()).toBe(200);
+                  let enrollment = await post(gate, "/api/auth/two-factor/enable", { password: employeePassword });
+                  const waitedForEnrollment = enrollment.status() === 429;
+                  if (enrollment.status() === 429) {
+                    await waitForAuthenticatorEnrollmentLimit(enrollment);
+                    enrollment = await post(gate, "/api/auth/two-factor/enable", { password: employeePassword });
+                  }
+                  expect(enrollment.status()).toBe(200);
+                  const enrolledAt = Date.now();
+                  const reliefKey = new URL((await enrollment.json()).totpURI).searchParams.get("secret");
+                  expect((await post(gate, "/api/auth/two-factor/verify-totp", { code: totp(reliefKey), trustDevice: false })).status()).toBe(200);
+                  expect((await shift(relief.id)).status()).toBe(200);
+                  for (let index = 0; index < workIds.length; index++) {
+                    const workId = workIds[index];
+                    const entry = { ...request, id: workId, content: {
+                      ...request.content, externalVehicleRequired: true, description: "Vehicle linked job " + (index + 1),
+                    } };
+                    expect((await submit(entry)).status()).toBe(200);
+                    expect((await decide(reviewer, workId, 1, { ...approve, operationId: randomUUID() })).status()).toBe(200);
+                    expect((await decide(other, workId, 1, { ...safetyDecision, operationId: randomUUID(), photos: [safetyPhoto] })).status()).toBe(200);
+                    sql(`update daily_permit_revisions set starts_at = now() - interval '${30 - index * 4} seconds',
+                      finishes_at = now() + interval '${[40, 70, 60, 55, 45, 50][index]} minutes' where permit_id = '${workId}'`);
+                  }
+                  const beforeAreaGrant = await (await read(member, vehicleApi + "/options")).json();
+                  if (!beforeAreaGrant.areas.some(area => area.id === west.id)) {
+                    extraAreaGrant = randomUUID();
+                    expect((await post(page, directoryPath + "/assignments/" + west.id + "/" + west.id, {
+                      id: extraAreaGrant, employeeId: profile.id, roleId: requesterRole.id,
+                      validFrom: today.toString(), validTo: null,
+                    })).status()).toBe(200);
+                  }
+                  const optionsResponse = await read(member, vehicleApi + "/options?plantId=" + west.id);
+                  expect(optionsResponse.status()).toBe(200);
+                  const options = await optionsResponse.json();
+                  expect(options.works.filter(work => workIds.includes(work.id))).toHaveLength(6);
+                  expect(options.security.map(person => person.id)).toEqual(expect.arrayContaining([owner.id, relief.id]));
+                  const expected = {
+                    start: options.works.find(work => work.id === workIds[0]).start,
+                    finish: options.works.find(work => work.id === workIds[1]).finish,
+                  };
+
+                  await member.goto("/workspace#my-requests");
+                  await member.getByRole("button", { name: "New Permit", exact: true }).click();
+                  await member.getByRole("dialog", { name: "New Permit" }).getByRole("button", { name: "Vehicle Entry Permit" }).click();
+                  await expect(member.getByRole("heading", { name: "Vehicle Entry Permit" })).toBeVisible();
+                  await expect(member.getByLabel("Plant", { exact: true })).toHaveCount(0);
+                  await member.getByRole("button", { name: "Select areas", exact: true }).click();
+                  const areas = member.getByRole("list", { name: "Available areas" });
+                  await member.getByRole("searchbox", { name: "Search areas" }).fill("Approximation");
+                  await expect(member.getByText("No matching areas.", { exact: true })).toBeVisible();
+                  await member.getByRole("searchbox", { name: "Search areas" }).fill("West Works");
+                  await areas.getByRole("checkbox", { name: /Approval Test Area/ }).check();
+                  await areas.getByRole("checkbox", { name: /Default Area/ }).check();
+                  await member.getByRole("button", { name: "Done", exact: true }).click();
+                  await expect(member.getByRole("button", { name: "Areas, 2 selected" })).toBeVisible();
+                  await member.getByRole("button", { name: "Select Daily Work Permits", exact: true }).click();
+                  const permitPicker = member.getByRole("dialog", { name: "Select Daily Work Permits" });
+                  for (let index = 0; index < 5; index++)
+                    await permitPicker.getByRole("checkbox", { name: new RegExp("Vehicle linked job " + (index + 1)) }).check();
+                  const permitSearch = permitPicker.getByRole("searchbox", { name: "Search Daily Work Permits" });
+                  await permitSearch.fill("Vehicle linked job 6");
+                  await expect(permitPicker.getByRole("checkbox")).toHaveCount(1);
+                  const sixth = permitPicker.getByRole("checkbox", { name: /Vehicle linked job 6/ });
+                  await sixth.check();
+                  const sixthLabel = permitPicker.locator("label").filter({ hasText: "Vehicle linked job 6" });
+                  const [checkboxBounds, labelBounds] = await Promise.all([sixth.boundingBox(), sixthLabel.boundingBox()]);
+                  expect(labelBounds.x).toBeGreaterThan(checkboxBounds.x);
+                  expect(checkboxBounds.y + checkboxBounds.height / 2).toBeGreaterThan(labelBounds.y);
+                  expect(checkboxBounds.y + checkboxBounds.height / 2).toBeLessThan(labelBounds.y + labelBounds.height);
+                  await permitSearch.clear();
+                  await permitPicker.getByRole("button", { name: "Selected (6)", exact: true }).click();
+                  await expect(permitPicker.getByRole("checkbox", { checked: true })).toHaveCount(6);
+                  await permitPicker.getByRole("button", { name: "Done", exact: true }).click();
+                  await expect(member.getByRole("button", { name: "6 permits selected", exact: true })).toBeVisible();
+                  await member.getByLabel("Purpose of entry").fill("Synthetic forklift visit");
+                  await member.getByLabel("Vehicle type or equipment").fill("Forklift");
+                  await member.getByLabel("Contractor or carrier").selectOption(contractorId);
+                  await member.getByLabel("Security officer").selectOption(owner.id);
+                  const waitForVehicle = () => member.waitForResponse(response =>
+                    response.request().method() === "POST" && response.url().includes(vehicleApi + "/"));
+                  const saving = waitForVehicle();
+                  await member.getByRole("button", { name: "Save draft", exact: true }).click();
+                  const savedVehicle = await saving;
+                  expect(savedVehicle.status()).toBe(200);
+                  vehicleId = (await savedVehicle.json()).id;
+                  await member.getByRole("button", { name: /Synthetic forklift visit.*Draft/ }).click();
+                  await expect(member.getByRole("button", { name: "Areas, 2 selected" })).toBeVisible();
+                  await expect(member.getByRole("button", { name: "6 permits selected", exact: true })).toBeVisible();
+                  const sending = waitForVehicle();
+                  await member.getByRole("button", { name: "Submit to Security" }).click();
+                  const submittedVehicle = await sending;
+                  expect(submittedVehicle.status(), await submittedVehicle.text()).toBe(200);
+
+                  const command = (user, version, action, fields = {}) =>
+                    post(user, vehicleApi + "/" + vehicleId + "/actions", { version, action, operationId: randomUUID(), ...fields });
+                  const vehicleDetail = async user => (await read(user, vehicleApi + "/" + vehicleId)).json();
+                  const inspection = {
+                    registration: "TEST 0001", driver: "Synthetic Driver", licence: "TEST-LIC",
+                    licenceUntil: today.add({ days: 2 }).toString(), registrationRecord: "TEST-REG",
+                    insurance: "TEST-INS", insuranceUntil: today.add({ days: 2 }).toString(),
+                    pollution: "", pollutionUntil: "", load: "", rating: "", notes: "",
+                    checks: { identity: true, documents: true, condition: true, lifting: false, capacity: false },
+                  };
+                  expect(await vehicleDetail(reviewer)).toMatchObject({ version: 2, status: "security", action: "verify", window: expected });
+                  expect((await command(gate, 2, "verify", { arrival: inspection })).status()).toBe(403);
+                  expect((await command(other, 2, "approve")).status()).toBe(404);
+                  expect((await command(reviewer, 2, "verify", { arrival: { ...inspection, checks: { ...inspection.checks, condition: false } } })).status()).toBe(409);
+                  const lifting = { ...inspection, load: "100", rating: "80",
+                    checks: { ...inspection.checks, lifting: true, capacity: true } };
+                  expect((await command(reviewer, 2, "verify", { arrival: lifting })).status()).toBe(409);
+                  expect((await command(reviewer, 2, "verify", { arrival: { ...lifting, rating: "150" } })).status()).toBe(200);
+                  await other.goto("/workspace#my-work");
+                  await other.reload();
+                  const safetyRow = other.getByRole("button", { name: /Synthetic forklift visit.*Awaiting Safety/ });
+                  await expect(safetyRow).toBeVisible();
+                  await safetyRow.click();
+                  await other.getByRole("button", { name: "Approve vehicle entry", exact: true }).click();
+                  await expect(other.getByText("Approved and sent to Security.", { exact: true })).toBeVisible();
+                  expect((await command(member, 4, "admit")).status()).toBe(403);
+                  await gate.goto("/workspace#my-work");
+                  await gate.reload();
+                  const gateRow = gate.getByRole("button", { name: /Synthetic forklift visit.*Ready for entry/ });
+                  await expect(gateRow).toBeVisible();
+                  await gateRow.click();
+                  await expect(gate.getByText("TEST 0001 · Synthetic Driver", { exact: true })).toBeVisible();
+                  await gate.getByRole("button", { name: "Record admission", exact: true }).click();
+                  await expect(gate.getByText("Vehicle admission recorded.", { exact: true })).toBeVisible();
+                  const admitted = await vehicleDetail(member);
+                  expect(admitted).toMatchObject({ status: "admitted", window: expected, workCount: 6,
+                    decisions: [{ action: "verify", actorName: owner.name }, { action: "approve" }, { action: "admit", actorName: relief.name }] });
+                  expect(admitted.content).toBeUndefined();
+                  for (const workId of workIds)
+                    expect(await (await readPermit(member, workId, 1)).json()).toMatchObject({
+                      status: "approved", vehicle: { id: vehicleId, status: "admitted" },
+                    });
+                  await member.goto("/workspace#register");
+                  await expect(member.getByLabel("Status", { exact: true })).toHaveCount(0);
+                  await expect(member.getByLabel("Permit type", { exact: true })).toHaveCount(0);
+                  const registerFilters = member.getByRole("button", { name: /^Filters/ });
+                  const filterSheet = member.getByRole("dialog", { name: "Filter Register" });
+                  await registerFilters.click();
+                  await expect(filterSheet.getByLabel("Status", { exact: true })).toHaveValue("open");
+                  await expect(filterSheet.getByLabel("Permit type", { exact: true })).toHaveValue("");
+                  await filterSheet.getByLabel("Permit type", { exact: true }).selectOption("vehicle");
+                  await filterSheet.getByLabel("Status", { exact: true }).selectOption("issued");
+                  await filterSheet.getByRole("button", { name: "Cancel", exact: true }).click();
+                  await registerFilters.click();
+                  await expect(filterSheet.getByLabel("Status", { exact: true })).toHaveValue("open");
+                  await expect(filterSheet.getByLabel("Permit type", { exact: true })).toHaveValue("");
+                  await filterSheet.getByLabel("Permit type", { exact: true }).selectOption("vehicle");
+                  await filterSheet.getByLabel("Status", { exact: true }).selectOption("issued");
+                  await filterSheet.getByRole("button", { name: "Apply filters", exact: true }).click();
+                  await expect(member.getByRole("button", { name: /Filters.*2 active/ })).toBeVisible();
+                  await member.getByRole("searchbox", { name: "Search permits" }).fill(inspection.registration);
+                  await member.getByRole("button", { name: /Synthetic forklift visit.*Admitted/ }).click();
+                  await member.getByRole("link", { name: /Vehicle linked job 1/ }).click();
+                  await expect(member.getByRole("region", { name: "Vehicle entry", exact: true })).toContainText("Admitted");
+                  await member.getByRole("link", { name: new RegExp("Open " + admitted.number) }).click();
+                  await expect(member.getByRole("heading", { name: "Vehicle Entry Permit" })).toBeVisible();
+                  // Let the extra fixture enrollment leave the shared rate-limit window.
+                  if (!waitedForEnrollment)
+                    await waitWithTrustedFixtureClock(Math.max(0, enrolledAt + 61_000 - Date.now()));
+                } finally {
+                  if (extraAreaGrant) sql(`delete from permit_area_assignments where id = '${extraAreaGrant}'`);
+                  if (vehicleId) sql(`delete from vehicle_events where vehicle_id = '${vehicleId}';
+                    delete from vehicle_work_links where vehicle_id = '${vehicleId}';
+                    delete from vehicle_permits where id = '${vehicleId}'`);
+                  const workSelection = workIds.map(id => "'"+id+"'").join(",");
+                  sql(`delete from daily_permit_decisions where permit_id in (${workSelection});
+                    delete from daily_permit_revisions where permit_id in (${workSelection});
+                    delete from daily_permit_numbers where permit_id in (${workSelection});
+                    delete from daily_drafts where id in (${workSelection})`);
+                  await reliefContext.close();
+                }
+              });
+
+              const moved = { ...request, id: randomUUID(), content: { ...request.content, description: "Return before changing the area" } };
+              expect((await submit(moved)).status()).toBe(200);
+              expect((await decide(reviewer, moved.id, 1, { ...returnDecision, reason: "Change the work area." })).status()).toBe(200);
+              expect((await member.request.put(origin + draftsPath, { headers, data: {
+                ...moved, areaId: west.id, revision: 1,
+                content: {
+                  ...moved.content, unitId: sibling.id, description: "Corrected draft in the new area",
+                  photos: [], answers: [], evidenceSite: undefined, ppeConfirmation: undefined, step: 0,
+                },
+              } })).status()).toBe(200);
+              expect((await post(page, grantPath + "/" + approvalRequesterGrant + "/revoke", { reason: "Requester moved to new area" })).status()).toBe(200);
+              expect((await readPermit(member, moved.id, 1)).status()).toBe(404);
+              const extraIds = sql(`with extras as materialized (
+                  select gen_random_uuid() as id, n from generate_series(1, 25) as n
+                ), copied as (
+                  insert into daily_drafts (id, requester_id, area_id, revision, updated_at, content)
+                  select e.id, d.requester_id, d.area_id, d.revision, d.updated_at + e.n * interval '1 second',
+                    jsonb_set(d.content, '{description}', to_jsonb('Action page fixture ' || e.n))
+                  from daily_drafts d cross join extras e where d.id = '${moved.id}'
+                  returning id, area_id, updated_at
+                ), numbered as (
+                  insert into daily_permit_numbers (permit_id) select id from copied returning permit_id
+                )
+                insert into daily_permit_revisions
+                  (permit_id, revision, area_id, submission_id, submission_digest, status,
+                    owner_id, safety_id, submitted_at, updated_at, starts_at, finishes_at, snapshot)
+                select c.id, 1, case when e.n = 25 then r.area_id else c.area_id end,
+                  gen_random_uuid(), r.submission_digest, 'returned', r.owner_id, r.safety_id,
+                  r.submitted_at, c.updated_at, r.starts_at, r.finishes_at, r.snapshot
+                from copied c join numbered n on c.id = n.permit_id join extras e on e.id = c.id
+                cross join daily_permit_revisions r where r.permit_id = '${moved.id}' returning permit_id`).split("\n");
+              const selection = extraIds.map((id) => `'${id}'`).join(",");
+              try {
+                const [firstPage, secondPage] = await Promise.all([1, 2].map(async (action) => {
+                  const response = await read(member, permitPath + "/my-requests?action=" + action);
+                  expect(response.status()).toBe(200);
+                  return (await response.json()).action;
+                }));
+                expect(firstPage).toMatchObject({ page: 1, total: 26, hasMore: true });
+                expect(firstPage.records).toHaveLength(25);
+                expect(firstPage.records[0]).toMatchObject({ kind: "draft", draft: { description: "Action page fixture 25" } });
+                expect(firstPage.records.slice(1).every(record => record.kind === "permit")).toBe(true);
+                expect(secondPage).toMatchObject({ page: 2, total: 26, hasMore: false,
+                  records: [{ kind: "draft", draft: { id: moved.id } }] });
+
+                await member.goto("/workspace#my-requests");
+                await member.reload();
+                const actionPages = member.getByRole("navigation", { name: "Needs your action result pages" });
+                await actionPages.getByRole("button", { name: "Next", exact: true }).click();
+                const movedDraft = member.getByRole("button", { name: /Corrected draft in the new area.*Returned draft/ });
+                await movedDraft.click();
+                await expect(member.getByLabel("Work unit")).toHaveValue(sibling.id);
+                await member.getByRole("button", { name: "My Requests", exact: true }).click();
+                await expect(actionPages.getByText("Page 2", { exact: true })).toBeVisible();
+                await expect(movedDraft).toBeFocused();
+              } finally {
+                sql(`delete from daily_permit_revisions where permit_id in (${selection});
+                  delete from daily_permit_numbers where permit_id in (${selection});
+                  delete from daily_drafts where id in (${selection})`);
+              }
+            } finally {
+              await ownerContext.close();
+            }
+          });
+        } finally {
+          await secondaryContext.close();
+        }
+      });
 
       await page.reload();
       await selectEmployee();
@@ -740,7 +2104,7 @@ test("AC-001: first access, local activation, durable settings and recovery", as
       await member.goto(origin);
       await signIn(member, employeePassword, mira.email);
       await enroll(member, employeePassword);
-      await expect(member.getByRole("heading", { name: "Account ready" })).toBeVisible();
+      await expect(member.getByRole("heading", { name: "My Work", exact: true })).toBeVisible();
       const url = "/api/company-settings/assignments/" + east.id;
       expect((await read(member, url)).status()).toBe(403);
     } finally {
@@ -1024,9 +2388,9 @@ test("AC-001: first access, local activation, durable settings and recovery", as
       await page.goto("/onboarding");
       const offlineTitle = page.getByRole("heading", { name: "Plant server unreachable" });
       await expect(offlineTitle).toBeVisible();
-      await expect(offlineTitle).toHaveCSS("font-family", /Barlow Condensed/);
-      await expect(page.locator("body")).toHaveCSS("background-color", "rgb(239, 238, 233)");
-      await expect(page.getByRole("link", { name: "Check connection" })).toHaveCSS("background-color", "rgb(184, 56, 8)");
+      await expect(offlineTitle).toHaveCSS("font-family", /Source Sans 3/);
+      await expect(page.locator("body")).toHaveCSS("background-color", "rgb(239, 245, 244)");
+      await expect(page.getByRole("link", { name: "Check connection" })).toHaveCSS("background-color", "rgb(0, 99, 91)");
       await expect(page.locator('meta[name="viewport"]')).toHaveAttribute("content", /viewport-fit=cover/);
       await expect(page.getByText("Utilities North Plant")).toHaveCount(0);
     } finally {
@@ -1081,12 +2445,22 @@ test("AC-001: first access, local activation, durable settings and recovery", as
   });
 
   await test.step("Incompatible schema and database loss cannot confirm saves", async () => {
+    const sessionCount = sql("select count(*) from session");
     sql("alter table companies alter column display_name type varchar(120)");
     try {
       expect((await read(page, "/api/health/ready")).status()).toBe(503);
+      process.env.PTW_MFA_REQUIRED = "false";
+      compose("up", "-d", "--no-deps", "--force-recreate", "api");
+      await expect.poll(async () => (await read(page, "/api/health/live")).status(), { timeout: 20000 }).toBe(200);
+      expect((await read(page, "/api/health/ready")).status()).toBe(503);
+      expect(sql("select mfa_required from authentication_policy")).toBe("t");
+      expect(sql("select count(*) from session")).toBe(sessionCount);
     } finally {
+      compose("stop", "api");
       sql("alter table companies alter column display_name type text");
+      await configureMfa(page, true);
     }
+    expect((await read(page, "/api/company-settings")).status()).toBe(200);
     sql("alter table operation_receipts rename column result to wrong_result");
     try {
       expect((await read(page, "/api/health/ready")).status()).toBe(503);
@@ -1163,7 +2537,7 @@ test("AC-001: first access, local activation, durable settings and recovery", as
     }
   });
 
-  await test.step("Transfer setup access only after the named client administrator accepts with MFA", async () => {
+  await test.step("Transfer setup access to the named client administrator under the installation policy", async () => {
     // Reset in-memory sign-in throttling exercised by the preceding step.
     compose("restart", "api");
     await expect.poll(async () => (await read(page, "/api/health/ready")).status(), { timeout: 20000 }).toBe(200);
@@ -1228,6 +2602,7 @@ test("AC-001: first access, local activation, durable settings and recovery", as
     const token = new URL(await link.inputValue()).hash.slice(1);
     const clientPassword = "Synthetic client admin passphrase 717";
     const clientContext = await browser.newContext({ baseURL: origin, ignoreHTTPSErrors: true });
+    clientContext.setDefaultTimeout(12000);
     try {
       const recipient = await clientContext.newPage();
       expect((await post(recipient, "/api/user-activation", { token: new URL(firstLink).hash.slice(1), password: clientPassword })).status()).toBe(404);
@@ -1236,9 +2611,22 @@ test("AC-001: first access, local activation, durable settings and recovery", as
       await signIn(recipient, clientPassword, client.email);
       await expect(recipient.getByRole("heading", { name: "Set up an authenticator" })).toBeVisible();
       expect((await post(recipient, acceptPath, { id: current.id })).status()).toBe(403);
-      await enroll(recipient, clientPassword);
+
+      await configureMfa(page, false);
+      await page.goto("/");
+      await signIn(page, replacement);
+      await expect(page.getByRole("heading", { name: "Review and handoff" })).toBeVisible();
+      await expect(page.getByText("Ask the client administrator to sign in and accept the handoff.")).toBeVisible();
+      const passwordOnlyReview = await (await read(page, reviewPath)).json();
+      expect(passwordOnlyReview.mfaRequired).toBe(false);
+      expect(passwordOnlyReview.areas.find(area => area.id === utilities.id).secondApprover.covered).toBe(true);
+
+      await recipient.goto("/");
+      await signIn(recipient, clientPassword, client.email);
       await expect(recipient.getByRole("heading", { name: "Accept company handoff" })).toBeVisible();
       expect((await read(recipient, "/api/company-settings/users")).status()).toBe(403);
+      expect((await read(recipient, "/api/daily-permits?queue=company-register")).status()).toBe(403);
+      expect((await read(recipient, "/api/daily-permits?queue=my-work")).status()).toBe(200);
       expect((await post(recipient, acceptPath, { id: original.id })).status()).toBe(409);
       await recipient.getByRole("button", { name: "Accept handoff", exact: true }).click({ timeout: 8000 });
       await expect(recipient).toHaveURL(/\/workspace$/);
@@ -1246,6 +2634,19 @@ test("AC-001: first access, local activation, durable settings and recovery", as
       await expect(recipient.getByText("Thaarei Ventures · Super Admin", { exact: true })).toHaveCount(0);
       await expect(recipient.getByText("Commissioning pending", { exact: true })).toBeVisible();
       await expect(recipient.getByRole("heading", { name: "Approval coverage", exact: true })).toBeVisible();
+      const adminProfile = recipient.getByRole("button", { name: `Account menu for ${client.name}` });
+      await expect(adminProfile.getByText(client.name, { exact: true })).toBeVisible();
+      await adminProfile.focus();
+      await recipient.keyboard.press("Enter");
+      const adminMenu = recipient.getByRole("menu", { name: "Account" });
+      await expect(adminMenu.getByText(client.email, { exact: true })).toBeVisible();
+      const companySettings = adminMenu.getByRole("menuitem", { name: "Company settings" });
+      await expect(companySettings).toBeFocused();
+      await recipient.keyboard.press("Enter");
+      await expect(recipient).toHaveURL(/\/onboarding$/);
+      await expect(recipient.getByRole("heading", { name: "Company details", exact: true })).toBeVisible();
+      await recipient.getByRole("link", { name: "Back to dashboard" }).click();
+      await expect(recipient).toHaveURL(/\/workspace$/);
 
       const workspaceNav = recipient.getByRole("navigation", { name: "Permit workspace" });
       await recipient.setViewportSize({ width: 390, height: 820 });
@@ -1254,8 +2655,50 @@ test("AC-001: first access, local activation, durable settings and recovery", as
       await captureReview(recipient, "client-dashboard-phone");
       await expect(workspaceNav.getByRole("link", { name: "My Work", exact: true })).toHaveCount(0);
       await workspaceNav.getByRole("link", { name: "Register", exact: true }).click();
-      await expect(recipient.getByRole("heading", { name: "Permit register", exact: true })).toBeVisible();
-      await expect(recipient.getByText(/read-only register/)).toBeVisible();
+      const companyRegister = await (await read(recipient, "/api/daily-permits?queue=company-register")).json();
+      expect(companyRegister.permits).toEqual(expect.arrayContaining([
+        expect.objectContaining({ id: registerExample.pending, status: "area_owner" }),
+        expect.objectContaining({ id: registerExample.rejected, status: "rejected" }),
+        expect.objectContaining({ id: registerExample.closed, status: "closed", number: registerExample.number }),
+      ]));
+      expect(companyRegister.activity).toEqual({ pending: 1, issued: 0, closed: 2, rejected: 1 });
+      expect((await read(recipient, "/api/daily-permits?queue=my-work")).status()).toBe(403);
+      await expect(recipient.getByRole("button", { name: /Pending company oversight.*Awaiting Area Owner/ })).toBeVisible();
+      const registerFilters = recipient.getByRole("button", { name: /^Filters/ });
+      const filterSheet = recipient.getByRole("dialog", { name: "Filter Register" });
+      await registerFilters.click();
+      await filterSheet.getByLabel("Status", { exact: true }).selectOption("rejected");
+      await filterSheet.getByRole("button", { name: "Apply filters", exact: true }).click();
+      await expect(recipient.getByRole("button", { name: /Pending company oversight/ })).toHaveCount(0);
+      await recipient.getByRole("button", { name: /Rejected test permit.*Rejected/ }).click();
+      await expect(recipient.getByRole("heading", { name: "Reason for rejection" })).toBeVisible();
+      await expect(recipient.getByRole("button", { name: "Go to decision" })).toHaveCount(0);
+      expect((await post(recipient, `/api/daily-permits/${registerExample.pending}/1/decision`, {
+        operationId: randomUUID(), stage: "area_owner", action: "approve", reason: "", photos: [],
+      })).status()).toBe(403);
+      const pendingRecord = await (await read(recipient, `/api/daily-permits/${registerExample.pending}/1?scope=company-register`)).json();
+      expect(pendingRecord.actions).toEqual([]);
+      expect((await post(recipient, `/api/daily-permits/${registerExample.closed}/3/close`, { operationId: randomUUID() })).status()).toBe(403);
+      expect(pendingRecord.snapshot.content.workers[0]).toMatchObject({ insurer: "", policy: "" });
+      await recipient.getByRole("button", { name: "Register", exact: true }).click();
+      await registerFilters.click();
+      await expect(filterSheet.getByLabel("Status", { exact: true })).toHaveValue("rejected");
+      await filterSheet.getByLabel("Status", { exact: true }).selectOption("pending");
+      await filterSheet.getByRole("button", { name: "Apply filters", exact: true }).click();
+      await recipient.setViewportSize({ width: 1440, height: 900 });
+      await recipient.getByRole("button", { name: /Pending company oversight.*Awaiting Area Owner/ }).click();
+      await expect(recipient.locator(".permit-browse-grid .dw")).toBeVisible();
+      const listBox = await recipient.locator(".permit-browse-grid .permit-browse-list").boundingBox();
+      const detailsBox = await recipient.locator(".permit-browse-grid .dw").boundingBox();
+      expect(detailsBox.x).toBeGreaterThanOrEqual(listBox.x + listBox.width);
+      await recipient.getByRole("button", { name: /Pending company oversight.*Awaiting Area Owner/ }).click();
+      await expect(recipient.locator(".permit-browse-grid .dw")).toContainText("Pending company oversight");
+      await captureReview(recipient, "action-inbox-register-desktop");
+      await recipient.reload();
+      await expect(recipient.locator(".permit-browse-grid .dw")).toContainText("Pending company oversight");
+      await expect(recipient.getByRole("button", { name: "Go to decision" })).toHaveCount(0);
+      await recipient.getByRole("button", { name: "Register", exact: true }).click();
+      await recipient.setViewportSize({ width: 390, height: 820 });
       await expect(workspaceNav.locator('[aria-current="page"]')).toHaveCount(1);
       await expect(workspaceNav.getByRole("link", { name: "Register", exact: true })).toHaveAttribute("aria-current", "page");
       await workspaceNav.getByRole("link", { name: "Company", exact: true }).click();
@@ -1291,7 +2734,12 @@ test("AC-001: first access, local activation, durable settings and recovery", as
       await page.goto("/workspace#register");
       await expect(page.getByRole("heading", { name: "Sign in", exact: true })).toBeVisible();
       await expect(page.getByRole("navigation", { name: "Permit workspace" })).toHaveCount(0);
-      await recipient.getByRole("button", { name: "Sign out", exact: true }).click();
+      await expect(page.getByText("Activation", { exact: true })).toHaveCount(0);
+      await expect(page.getByText("Company", { exact: true })).toHaveCount(0);
+      await page.getByRole("button", { name: "Can't sign in?" }).click();
+      await expect(page.getByRole("link", { name: client.email, exact: true })).toHaveAttribute("href", "mailto:" + client.email);
+      await adminProfile.click();
+      await recipient.getByRole("menuitem", { name: "Sign out", exact: true }).click();
       await expect(recipient.getByRole("heading", { name: "Sign in", exact: true })).toBeVisible();
       await expect(recipient.getByText("Utilities North Plant", { exact: true })).toHaveCount(0);
     } finally {
@@ -1299,4 +2747,25 @@ test("AC-001: first access, local activation, durable settings and recovery", as
     }
   });
 
+  await test.step("An assigned Area Owner can record a permit decision with MFA off", async () => {
+    const context = await browser.newContext({ baseURL: origin });
+    try {
+      const reviewer = await context.newPage();
+      await reviewer.goto("/");
+      await signIn(reviewer, registerExample.ownerPassword, registerExample.ownerEmail);
+      await expect(reviewer.getByRole("heading", { name: "My Work", exact: true })).toBeVisible();
+      const permit = `/api/daily-permits/${registerExample.pending}/1`;
+      const reason = "The work request was withdrawn.";
+      const response = await post(reviewer, `${permit}/decision`, {
+        operationId: randomUUID(), stage: "area_owner", action: "reject", reason, photos: [],
+      });
+      expect(response.status()).toBe(200);
+      expect(await response.json()).toEqual({ status: "rejected" });
+      expect((await (await read(reviewer, permit)).json()).decisions).toMatchObject([
+        { stage: "area_owner", action: "reject", reason },
+      ]);
+    } finally {
+      await context.close();
+    }
+  });
 });

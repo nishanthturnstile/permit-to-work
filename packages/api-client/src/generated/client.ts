@@ -81,6 +81,7 @@ export type ReadCompanyReview200 = {
   ready: boolean;
   offer: ReadCompanyReview200Offer;
   provider: boolean;
+  mfaRequired: boolean;
 };
 
 export type ReadCompanyReview400 = {
@@ -489,6 +490,2413 @@ export type AcceptCompanyHandoff500 = {
 };
 
 export type AcceptCompanyHandoff503 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ListDailyDrafts200EmployeesItem = {
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  id: string;
+  name: string;
+  email: string;
+  unit: string;
+};
+
+export type ListDailyDrafts200ContractorsItem = {
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  id: string;
+  name: string;
+};
+
+export type ListDailyDrafts200AreasItemUnitsItem = {
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  id: string;
+  name: string;
+};
+
+export type ListDailyDrafts200AreasItem = {
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  id: string;
+  name: string;
+  plant: string;
+  zone: string;
+  owner: string;
+  ownerId: string | null;
+  ownerCovered: boolean;
+  safety: string;
+  safetyId: string | null;
+  units: ListDailyDrafts200AreasItemUnitsItem[];
+  editable: boolean;
+  canSubmit: boolean;
+};
+
+export type ListDailyDrafts200SafetyCatalogPpeItem = {
+  /** @maxLength 200 */
+  id: string;
+  label: string;
+};
+
+export type ListDailyDrafts200SafetyCatalogBaseChecksItem = {
+  /** @maxLength 200 */
+  id: string;
+  text: string;
+  critical: boolean;
+};
+
+export type ListDailyDrafts200SafetyCatalogBase = {
+  /** @maxLength 200 */
+  id: string;
+  label: string;
+  /** @items.maxLength 200 */
+  ppe: string[];
+  checks: ListDailyDrafts200SafetyCatalogBaseChecksItem[];
+};
+
+export type ListDailyDrafts200SafetyCatalogActivitiesItemChecksItem = {
+  /** @maxLength 200 */
+  id: string;
+  text: string;
+  critical: boolean;
+};
+
+export type ListDailyDrafts200SafetyCatalogActivitiesItem = {
+  /** @maxLength 200 */
+  id: string;
+  label: string;
+  /** @items.maxLength 200 */
+  ppe: string[];
+  checks: ListDailyDrafts200SafetyCatalogActivitiesItemChecksItem[];
+};
+
+export type ListDailyDrafts200SafetyCatalogWorkingHeight = {
+  /** @maxLength 200 */
+  activityId: string;
+  minExclusive: number;
+  maxInclusive: number;
+};
+
+export type ListDailyDrafts200SafetyCatalogGasTest = {
+  /** @maxLength 200 */
+  checkId: string;
+  oxygenMin: number;
+  oxygenMax: number;
+  lelMin: number;
+  lelMaxExclusive: number;
+};
+
+export type ListDailyDrafts200SafetyCatalog = {
+  version: number;
+  ppe: ListDailyDrafts200SafetyCatalogPpeItem[];
+  base: ListDailyDrafts200SafetyCatalogBase;
+  activities: ListDailyDrafts200SafetyCatalogActivitiesItem[];
+  workingHeight: ListDailyDrafts200SafetyCatalogWorkingHeight;
+  gasTest: ListDailyDrafts200SafetyCatalogGasTest;
+};
+
+export type ListDailyDrafts200DraftsItem = {
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  id: string;
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  areaId: string;
+  description: string;
+  updated: string;
+  returned: boolean;
+};
+
+export type ListDailyDrafts200 = {
+  requester: string;
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  requesterId: string;
+  now: string;
+  employees: ListDailyDrafts200EmployeesItem[];
+  contractors: ListDailyDrafts200ContractorsItem[];
+  areas: ListDailyDrafts200AreasItem[];
+  safetyCatalog: ListDailyDrafts200SafetyCatalog;
+  submissionEnabled: boolean;
+  unavailableDrafts: number;
+  drafts: ListDailyDrafts200DraftsItem[];
+};
+
+export type ListDailyDrafts400 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ListDailyDrafts401 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ListDailyDrafts403 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ListDailyDrafts404 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ListDailyDrafts409 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ListDailyDrafts413 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ListDailyDrafts503 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type SaveDailyDraftBodyContentWorkersItem = {
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  id: string;
+  /** @maxLength 200 */
+  name: string;
+  /** @maxLength 200 */
+  insurer: string;
+  /** @maxLength 200 */
+  policy: string;
+  /** @maxLength 200 */
+  expiry: string;
+};
+
+export type SaveDailyDraftBodyContentEvidenceSite = {
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  areaId: string;
+  unitId: string | '';
+  /** @maxLength 3000 */
+  spot: string;
+};
+
+export type SaveDailyDraftBodyContentPpeConfirmation = {
+  /**
+     * @maxItems 11
+     * @items.maxLength 200
+     */
+  ids: string[];
+  /** @maxLength 300 */
+  other: string;
+  /**
+     * @maxItems 10
+     * @items.maxLength 200
+     */
+  crew: string[];
+};
+
+export const SaveDailyDraftBodyContentAnswersItemValue = {  Yes: 'Yes',
+  No: 'No',
+  'N/A': 'N/A',
+} as const
+export type SaveDailyDraftBodyContentAnswersItemGas = {
+  oxygenPct?: number;
+  lelPct?: number;
+  /** @maxLength 200 */
+  toxicReading?: string;
+};
+
+export type SaveDailyDraftBodyContentAnswersItem = {
+  /** @maxLength 200 */
+  id: string;
+  value: typeof SaveDailyDraftBodyContentAnswersItemValue[keyof typeof SaveDailyDraftBodyContentAnswersItemValue];
+  /** @maxLength 500 */
+  remark: string;
+  gas?: SaveDailyDraftBodyContentAnswersItemGas;
+};
+
+export type SaveDailyDraftBodyContent = {
+  employeeId: string | '';
+  /** @maxLength 200 */
+  adHocEmployeeName?: string;
+  contractorId: string | '';
+  unitId: string | '';
+  /** @maxLength 3000 */
+  spot: string;
+  /** @maxLength 1500000 */
+  photo: string;
+  /**
+     * @maxItems 3
+     * @items.maxLength 1500000
+     */
+  photos?: string[];
+  /** @maxLength 3000 */
+  description: string;
+  /** @maxLength 3000 */
+  tools: string;
+  externalVehicleRequired?: boolean;
+  /** @maxLength 200 */
+  asset: string;
+  /** @maxLength 200 */
+  risk: string;
+  /** @maxLength 200 */
+  start: string;
+  /** @maxLength 200 */
+  finish: string;
+  finishOverridden?: boolean;
+  /** @maxItems 10 */
+  workers: SaveDailyDraftBodyContentWorkersItem[];
+  evidenceSite?: SaveDailyDraftBodyContentEvidenceSite;
+  ppeConfirmation?: SaveDailyDraftBodyContentPpeConfirmation;
+  catalog: number;
+  /**
+     * @maxItems 6
+     * @items.maxLength 200
+     */
+  activities: string[];
+  /** @maxItems 51 */
+  answers: SaveDailyDraftBodyContentAnswersItem[];
+  /**
+     * @maxItems 11
+     * @items.maxLength 200
+     */
+  optionalPpe?: string[];
+  /** @maxLength 300 */
+  otherPpe?: string;
+  workingHeightM?: number;
+  /**
+     * @minimum 0
+     * @maximum 3
+     */
+  step: number;
+};
+
+export type SaveDailyDraftBody = {
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  id: string;
+  /** @minimum 0 */
+  revision: number;
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  areaId: string;
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  requesterId: string;
+  content: SaveDailyDraftBodyContent;
+};
+
+export type SaveDailyDraft200 = {
+  revision: number;
+};
+
+export type SaveDailyDraft400 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type SaveDailyDraft401 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type SaveDailyDraft403 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type SaveDailyDraft404 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type SaveDailyDraft409 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type SaveDailyDraft413 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type SaveDailyDraft503 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type CreateDraftContractorBody = {
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  areaId: string;
+  /**
+     * @minLength 1
+     * @maxLength 160
+     */
+  name: string;
+  /** @maxLength 100 */
+  vendorCode?: string;
+};
+
+export type CreateDraftContractor200 = {
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  id: string;
+  name: string;
+};
+
+export type CreateDraftContractor400 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type CreateDraftContractor401 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type CreateDraftContractor403 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type CreateDraftContractor404 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type CreateDraftContractor409 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type CreateDraftContractor413 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type CreateDraftContractor503 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ReadDailyDraft200ContentWorkersItem = {
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  id: string;
+  /** @maxLength 200 */
+  name: string;
+  /** @maxLength 200 */
+  insurer: string;
+  /** @maxLength 200 */
+  policy: string;
+  /** @maxLength 200 */
+  expiry: string;
+};
+
+export type ReadDailyDraft200ContentEvidenceSite = {
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  areaId: string;
+  unitId: string | '';
+  /** @maxLength 3000 */
+  spot: string;
+};
+
+export type ReadDailyDraft200ContentPpeConfirmation = {
+  /**
+     * @maxItems 11
+     * @items.maxLength 200
+     */
+  ids: string[];
+  /** @maxLength 300 */
+  other: string;
+  /**
+     * @maxItems 10
+     * @items.maxLength 200
+     */
+  crew: string[];
+};
+
+export const ReadDailyDraft200ContentAnswersItemValue = {  Yes: 'Yes',
+  No: 'No',
+  'N/A': 'N/A',
+} as const
+export type ReadDailyDraft200ContentAnswersItemGas = {
+  oxygenPct?: number;
+  lelPct?: number;
+  /** @maxLength 200 */
+  toxicReading?: string;
+};
+
+export type ReadDailyDraft200ContentAnswersItem = {
+  /** @maxLength 200 */
+  id: string;
+  value: typeof ReadDailyDraft200ContentAnswersItemValue[keyof typeof ReadDailyDraft200ContentAnswersItemValue];
+  /** @maxLength 500 */
+  remark: string;
+  gas?: ReadDailyDraft200ContentAnswersItemGas;
+};
+
+export type ReadDailyDraft200Content = {
+  employeeId: string | '';
+  /** @maxLength 200 */
+  adHocEmployeeName?: string;
+  contractorId: string | '';
+  unitId: string | '';
+  /** @maxLength 3000 */
+  spot: string;
+  /** @maxLength 1500000 */
+  photo: string;
+  /**
+     * @maxItems 3
+     * @items.maxLength 1500000
+     */
+  photos?: string[];
+  /** @maxLength 3000 */
+  description: string;
+  /** @maxLength 3000 */
+  tools: string;
+  externalVehicleRequired?: boolean;
+  /** @maxLength 200 */
+  asset: string;
+  /** @maxLength 200 */
+  risk: string;
+  /** @maxLength 200 */
+  start: string;
+  /** @maxLength 200 */
+  finish: string;
+  finishOverridden?: boolean;
+  /** @maxItems 10 */
+  workers: ReadDailyDraft200ContentWorkersItem[];
+  evidenceSite?: ReadDailyDraft200ContentEvidenceSite;
+  ppeConfirmation?: ReadDailyDraft200ContentPpeConfirmation;
+  catalog: number;
+  /**
+     * @maxItems 6
+     * @items.maxLength 200
+     */
+  activities: string[];
+  /** @maxItems 51 */
+  answers: ReadDailyDraft200ContentAnswersItem[];
+  /**
+     * @maxItems 11
+     * @items.maxLength 200
+     */
+  optionalPpe?: string[];
+  /** @maxLength 300 */
+  otherPpe?: string;
+  workingHeightM?: number;
+  /**
+     * @minimum 0
+     * @maximum 3
+     */
+  step: number;
+};
+
+export type ReadDailyDraft200 = {
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  id: string;
+  /** @minimum 0 */
+  revision: number;
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  areaId: string;
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  requesterId: string;
+  content: ReadDailyDraft200Content;
+  sampleChecksReplaced: boolean;
+  unitNeedsSelection: boolean;
+};
+
+export type ReadDailyDraft400 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ReadDailyDraft401 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ReadDailyDraft403 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ReadDailyDraft404 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ReadDailyDraft409 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ReadDailyDraft413 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ReadDailyDraft503 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type SubmitDailyPermitBodyDraftContentWorkersItem = {
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  id: string;
+  /** @maxLength 200 */
+  name: string;
+  /** @maxLength 200 */
+  insurer: string;
+  /** @maxLength 200 */
+  policy: string;
+  /** @maxLength 200 */
+  expiry: string;
+};
+
+export type SubmitDailyPermitBodyDraftContentEvidenceSite = {
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  areaId: string;
+  unitId: string | '';
+  /** @maxLength 3000 */
+  spot: string;
+};
+
+export type SubmitDailyPermitBodyDraftContentPpeConfirmation = {
+  /**
+     * @maxItems 11
+     * @items.maxLength 200
+     */
+  ids: string[];
+  /** @maxLength 300 */
+  other: string;
+  /**
+     * @maxItems 10
+     * @items.maxLength 200
+     */
+  crew: string[];
+};
+
+export const SubmitDailyPermitBodyDraftContentAnswersItemValue = {  Yes: 'Yes',
+  No: 'No',
+  'N/A': 'N/A',
+} as const
+export type SubmitDailyPermitBodyDraftContentAnswersItemGas = {
+  oxygenPct?: number;
+  lelPct?: number;
+  /** @maxLength 200 */
+  toxicReading?: string;
+};
+
+export type SubmitDailyPermitBodyDraftContentAnswersItem = {
+  /** @maxLength 200 */
+  id: string;
+  value: typeof SubmitDailyPermitBodyDraftContentAnswersItemValue[keyof typeof SubmitDailyPermitBodyDraftContentAnswersItemValue];
+  /** @maxLength 500 */
+  remark: string;
+  gas?: SubmitDailyPermitBodyDraftContentAnswersItemGas;
+};
+
+export type SubmitDailyPermitBodyDraftContent = {
+  employeeId: string | '';
+  /** @maxLength 200 */
+  adHocEmployeeName?: string;
+  contractorId: string | '';
+  unitId: string | '';
+  /** @maxLength 3000 */
+  spot: string;
+  /** @maxLength 1500000 */
+  photo: string;
+  /**
+     * @maxItems 3
+     * @items.maxLength 1500000
+     */
+  photos?: string[];
+  /** @maxLength 3000 */
+  description: string;
+  /** @maxLength 3000 */
+  tools: string;
+  externalVehicleRequired?: boolean;
+  /** @maxLength 200 */
+  asset: string;
+  /** @maxLength 200 */
+  risk: string;
+  /** @maxLength 200 */
+  start: string;
+  /** @maxLength 200 */
+  finish: string;
+  finishOverridden?: boolean;
+  /** @maxItems 10 */
+  workers: SubmitDailyPermitBodyDraftContentWorkersItem[];
+  evidenceSite?: SubmitDailyPermitBodyDraftContentEvidenceSite;
+  ppeConfirmation?: SubmitDailyPermitBodyDraftContentPpeConfirmation;
+  catalog: number;
+  /**
+     * @maxItems 6
+     * @items.maxLength 200
+     */
+  activities: string[];
+  /** @maxItems 51 */
+  answers: SubmitDailyPermitBodyDraftContentAnswersItem[];
+  /**
+     * @maxItems 11
+     * @items.maxLength 200
+     */
+  optionalPpe?: string[];
+  /** @maxLength 300 */
+  otherPpe?: string;
+  workingHeightM?: number;
+  /**
+     * @minimum 0
+     * @maximum 3
+     */
+  step: number;
+};
+
+export type SubmitDailyPermitBodyDraft = {
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  id: string;
+  /** @minimum 0 */
+  revision: number;
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  areaId: string;
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  requesterId: string;
+  content: SubmitDailyPermitBodyDraftContent;
+};
+
+export type SubmitDailyPermitBody = {
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  submissionId: string;
+  draft: SubmitDailyPermitBodyDraft;
+};
+
+export type SubmitDailyPermit200 = {
+  revision: number;
+};
+
+export type SubmitDailyPermit400 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type SubmitDailyPermit401 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type SubmitDailyPermit403 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type SubmitDailyPermit404 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type SubmitDailyPermit409 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type SubmitDailyPermit413 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type SubmitDailyPermit503 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ListDailyPermitsParams = {
+  queue: typeof ListDailyPermitsQueue[keyof typeof ListDailyPermitsQueue];
+  /** @maxLength 160 */
+  q?: string;
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  plantId?: string;
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  areaId?: string;
+  status?: typeof ListDailyPermitsStatus[keyof typeof ListDailyPermitsStatus];
+  /** @maxLength 160 */
+  contractor?: string;
+  from?: string;
+  through?: string;
+  /** @pattern ^[1-9][0-9]{0,5}$ */
+  page?: string;
+  reviewView?: ListDailyPermitsReviewView;
+  /** @pattern ^[1-9][0-9]{0,5}$ */
+  reviewPage?: string;
+  requestGroup?: typeof ListDailyPermitsRequestGroup[keyof typeof ListDailyPermitsRequestGroup];
+};
+
+export const ListDailyPermitsQueue = {  'my-requests': 'my-requests',
+  'my-work': 'my-work',
+  register: 'register',
+  'company-register': 'company-register',
+} as const
+export const ListDailyPermitsStatus = {  area_owner: 'area_owner',
+  safety: 'safety',
+  returned: 'returned',
+  rejected: 'rejected',
+  approved: 'approved',
+  legacy_hold: 'legacy_hold',
+  closed: 'closed',
+  open: 'open',
+  issued: 'issued',
+  elapsed: 'elapsed',
+  pending: 'pending',
+} as const
+export type ListDailyPermitsReviewView = typeof ListDailyPermitsReviewView[keyof typeof ListDailyPermitsReviewView];
+
+
+export const ListDailyPermitsReviewView = {
+  reviewed: 'reviewed',
+} as const;
+
+export const ListDailyPermitsRequestGroup = {  action: 'action',
+  progress: 'progress',
+  history: 'history',
+} as const
+export const ListDailyPermits200PermitsItemStatus = {  area_owner: 'area_owner',
+  safety: 'safety',
+  returned: 'returned',
+  rejected: 'rejected',
+  approved: 'approved',
+  legacy_hold: 'legacy_hold',
+  closed: 'closed',
+} as const
+export const ListDailyPermits200PermitsItemCoverageNeeded = {  area_owner: 'area_owner',
+  safety: 'safety',
+} as const
+export const ListDailyPermits200PermitsItemReviewDecisionAction = {  approve: 'approve',
+  return: 'return',
+  reject: 'reject',
+} as const
+export type ListDailyPermits200PermitsItemReviewDecision = {
+  action: typeof ListDailyPermits200PermitsItemReviewDecisionAction[keyof typeof ListDailyPermits200PermitsItemReviewDecisionAction];
+  at: string;
+};
+
+export type ListDailyPermits200PermitsItem = {
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  id: string;
+  /** @minimum 1 */
+  revision: number;
+  number: string;
+  status: typeof ListDailyPermits200PermitsItemStatus[keyof typeof ListDailyPermits200PermitsItemStatus];
+  description: string;
+  area: string;
+  plant: string;
+  unit: string;
+  spot: string;
+  contractor: string;
+  start: string;
+  finish: string;
+  zone: string;
+  updatedAt: string;
+  serverTime: string;
+  finishesAt: string;
+  windowElapsed: boolean;
+  coverageNeeded?: typeof ListDailyPermits200PermitsItemCoverageNeeded[keyof typeof ListDailyPermits200PermitsItemCoverageNeeded];
+  canEditReturned?: boolean;
+  canClose?: boolean;
+  approvalsComplete?: boolean;
+  reviewDecision?: ListDailyPermits200PermitsItemReviewDecision;
+};
+
+export type ListDailyPermits200PlantsItem = {
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  id: string;
+  name: string;
+};
+
+export type ListDailyPermits200AreasItem = {
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  id: string;
+  name: string;
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  plantId: string;
+};
+
+export const ListDailyPermits200ReviewHistoryPermitsItemStatus = {  area_owner: 'area_owner',
+  safety: 'safety',
+  returned: 'returned',
+  rejected: 'rejected',
+  approved: 'approved',
+  legacy_hold: 'legacy_hold',
+  closed: 'closed',
+} as const
+export const ListDailyPermits200ReviewHistoryPermitsItemCoverageNeeded = {  area_owner: 'area_owner',
+  safety: 'safety',
+} as const
+export const ListDailyPermits200ReviewHistoryPermitsItemReviewDecisionAction = {  approve: 'approve',
+  return: 'return',
+  reject: 'reject',
+} as const
+export type ListDailyPermits200ReviewHistoryPermitsItemReviewDecision = {
+  action: typeof ListDailyPermits200ReviewHistoryPermitsItemReviewDecisionAction[keyof typeof ListDailyPermits200ReviewHistoryPermitsItemReviewDecisionAction];
+  at: string;
+};
+
+export type ListDailyPermits200ReviewHistoryPermitsItem = {
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  id: string;
+  /** @minimum 1 */
+  revision: number;
+  number: string;
+  status: typeof ListDailyPermits200ReviewHistoryPermitsItemStatus[keyof typeof ListDailyPermits200ReviewHistoryPermitsItemStatus];
+  description: string;
+  area: string;
+  plant: string;
+  unit: string;
+  spot: string;
+  contractor: string;
+  start: string;
+  finish: string;
+  zone: string;
+  updatedAt: string;
+  serverTime: string;
+  finishesAt: string;
+  windowElapsed: boolean;
+  coverageNeeded?: typeof ListDailyPermits200ReviewHistoryPermitsItemCoverageNeeded[keyof typeof ListDailyPermits200ReviewHistoryPermitsItemCoverageNeeded];
+  canEditReturned?: boolean;
+  canClose?: boolean;
+  approvalsComplete?: boolean;
+  reviewDecision?: ListDailyPermits200ReviewHistoryPermitsItemReviewDecision;
+};
+
+export type ListDailyPermits200ReviewHistory = {
+  /** @minimum 1 */
+  page: number;
+  /** @minimum 0 */
+  total: number;
+  permits: ListDailyPermits200ReviewHistoryPermitsItem[];
+  hasMore: boolean;
+};
+
+export type ListDailyPermits200Activity = {
+  pending: number;
+  issued: number;
+  closed: number;
+  rejected: number;
+};
+
+export type ListDailyPermits200 = {
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  employeeId: string;
+  permits: ListDailyPermits200PermitsItem[];
+  hasMore: boolean;
+  /** @minimum 0 */
+  total?: number;
+  /** @minimum 1 */
+  page?: number;
+  /** @minimum 1 */
+  pageSize?: number;
+  plants: ListDailyPermits200PlantsItem[];
+  areas: ListDailyPermits200AreasItem[];
+  reviewHistory?: ListDailyPermits200ReviewHistory;
+  activity?: ListDailyPermits200Activity;
+};
+
+export type ListDailyPermits400 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ListDailyPermits401 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ListDailyPermits403 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ListDailyPermits404 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ListDailyPermits409 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ListDailyPermits413 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ListDailyPermits503 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ReadRequestInboxParams = {
+  /** @pattern ^[1-9][0-9]{0,5}$ */
+  action?: string;
+  /** @pattern ^[1-9][0-9]{0,5}$ */
+  progress?: string;
+  /** @pattern ^[1-9][0-9]{0,5}$ */
+  history?: string;
+};
+
+export type ReadRequestInbox200ActionRecordsItem = {
+  kind: 'permit';
+  permit: {
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  id: string;
+  /** @minimum 1 */
+  revision: number;
+  number: string;
+  status: 'area_owner' | 'safety' | 'returned' | 'rejected' | 'approved' | 'legacy_hold' | 'closed';
+  description: string;
+  area: string;
+  plant: string;
+  unit: string;
+  spot: string;
+  contractor: string;
+  start: string;
+  finish: string;
+  zone: string;
+  updatedAt: string;
+  serverTime: string;
+  finishesAt: string;
+  windowElapsed: boolean;
+  coverageNeeded?: 'area_owner' | 'safety';
+  canEditReturned?: boolean;
+  canClose?: boolean;
+  approvalsComplete?: boolean;
+  reviewDecision?: {
+  action: 'approve' | 'return' | 'reject';
+  at: string;
+};
+};
+} | {
+  kind: 'draft';
+  draft: {
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  id: string;
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  areaId: string;
+  description: string;
+  plant: string;
+  area: string;
+  zone: string;
+  updated: string;
+  returned: boolean;
+};
+};
+
+export type ReadRequestInbox200Action = {
+  /** @minimum 1 */
+  page: number;
+  /** @minimum 0 */
+  total: number;
+  hasMore: boolean;
+  records: ReadRequestInbox200ActionRecordsItem[];
+};
+
+export const ReadRequestInbox200ProgressPermitsItemStatus = {  area_owner: 'area_owner',
+  safety: 'safety',
+  returned: 'returned',
+  rejected: 'rejected',
+  approved: 'approved',
+  legacy_hold: 'legacy_hold',
+  closed: 'closed',
+} as const
+export const ReadRequestInbox200ProgressPermitsItemCoverageNeeded = {  area_owner: 'area_owner',
+  safety: 'safety',
+} as const
+export const ReadRequestInbox200ProgressPermitsItemReviewDecisionAction = {  approve: 'approve',
+  return: 'return',
+  reject: 'reject',
+} as const
+export type ReadRequestInbox200ProgressPermitsItemReviewDecision = {
+  action: typeof ReadRequestInbox200ProgressPermitsItemReviewDecisionAction[keyof typeof ReadRequestInbox200ProgressPermitsItemReviewDecisionAction];
+  at: string;
+};
+
+export type ReadRequestInbox200ProgressPermitsItem = {
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  id: string;
+  /** @minimum 1 */
+  revision: number;
+  number: string;
+  status: typeof ReadRequestInbox200ProgressPermitsItemStatus[keyof typeof ReadRequestInbox200ProgressPermitsItemStatus];
+  description: string;
+  area: string;
+  plant: string;
+  unit: string;
+  spot: string;
+  contractor: string;
+  start: string;
+  finish: string;
+  zone: string;
+  updatedAt: string;
+  serverTime: string;
+  finishesAt: string;
+  windowElapsed: boolean;
+  coverageNeeded?: typeof ReadRequestInbox200ProgressPermitsItemCoverageNeeded[keyof typeof ReadRequestInbox200ProgressPermitsItemCoverageNeeded];
+  canEditReturned?: boolean;
+  canClose?: boolean;
+  approvalsComplete?: boolean;
+  reviewDecision?: ReadRequestInbox200ProgressPermitsItemReviewDecision;
+};
+
+export type ReadRequestInbox200Progress = {
+  /** @minimum 1 */
+  page: number;
+  /** @minimum 0 */
+  total: number;
+  hasMore: boolean;
+  permits: ReadRequestInbox200ProgressPermitsItem[];
+};
+
+export const ReadRequestInbox200HistoryPermitsItemStatus = {  area_owner: 'area_owner',
+  safety: 'safety',
+  returned: 'returned',
+  rejected: 'rejected',
+  approved: 'approved',
+  legacy_hold: 'legacy_hold',
+  closed: 'closed',
+} as const
+export const ReadRequestInbox200HistoryPermitsItemCoverageNeeded = {  area_owner: 'area_owner',
+  safety: 'safety',
+} as const
+export const ReadRequestInbox200HistoryPermitsItemReviewDecisionAction = {  approve: 'approve',
+  return: 'return',
+  reject: 'reject',
+} as const
+export type ReadRequestInbox200HistoryPermitsItemReviewDecision = {
+  action: typeof ReadRequestInbox200HistoryPermitsItemReviewDecisionAction[keyof typeof ReadRequestInbox200HistoryPermitsItemReviewDecisionAction];
+  at: string;
+};
+
+export type ReadRequestInbox200HistoryPermitsItem = {
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  id: string;
+  /** @minimum 1 */
+  revision: number;
+  number: string;
+  status: typeof ReadRequestInbox200HistoryPermitsItemStatus[keyof typeof ReadRequestInbox200HistoryPermitsItemStatus];
+  description: string;
+  area: string;
+  plant: string;
+  unit: string;
+  spot: string;
+  contractor: string;
+  start: string;
+  finish: string;
+  zone: string;
+  updatedAt: string;
+  serverTime: string;
+  finishesAt: string;
+  windowElapsed: boolean;
+  coverageNeeded?: typeof ReadRequestInbox200HistoryPermitsItemCoverageNeeded[keyof typeof ReadRequestInbox200HistoryPermitsItemCoverageNeeded];
+  canEditReturned?: boolean;
+  canClose?: boolean;
+  approvalsComplete?: boolean;
+  reviewDecision?: ReadRequestInbox200HistoryPermitsItemReviewDecision;
+};
+
+export type ReadRequestInbox200History = {
+  /** @minimum 1 */
+  page: number;
+  /** @minimum 0 */
+  total: number;
+  hasMore: boolean;
+  permits: ReadRequestInbox200HistoryPermitsItem[];
+};
+
+export type ReadRequestInbox200DraftsItem = {
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  id: string;
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  areaId: string;
+  description: string;
+  plant: string;
+  area: string;
+  zone: string;
+  updated: string;
+  returned: boolean;
+};
+
+export type ReadRequestInbox200 = {
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  employeeId: string;
+  serverTime: string;
+  action: ReadRequestInbox200Action;
+  progress: ReadRequestInbox200Progress;
+  history: ReadRequestInbox200History;
+  drafts: ReadRequestInbox200DraftsItem[];
+};
+
+export type ReadRequestInbox400 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ReadRequestInbox401 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ReadRequestInbox403 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ReadRequestInbox404 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ReadRequestInbox409 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ReadRequestInbox413 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ReadRequestInbox503 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ReadDailyPermitParams = {
+  scope?: ReadDailyPermitScope;
+  purpose?: ReadDailyPermitPurpose;
+};
+
+export type ReadDailyPermitScope = typeof ReadDailyPermitScope[keyof typeof ReadDailyPermitScope];
+
+
+export const ReadDailyPermitScope = {
+  'company-register': 'company-register',
+} as const;
+
+export type ReadDailyPermitPurpose = typeof ReadDailyPermitPurpose[keyof typeof ReadDailyPermitPurpose];
+
+
+export const ReadDailyPermitPurpose = {
+  pdf: 'pdf',
+} as const;
+
+export const ReadDailyPermit200VehicleStatus = {  draft: 'draft',
+  security: 'security',
+  safety: 'safety',
+  ready: 'ready',
+  admitted: 'admitted',
+  rejected: 'rejected',
+} as const
+export type ReadDailyPermit200Vehicle = {
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  id: string;
+  /** @maxLength 200 */
+  number: string;
+  status: typeof ReadDailyPermit200VehicleStatus[keyof typeof ReadDailyPermit200VehicleStatus];
+};
+
+export const ReadDailyPermit200Status = {  area_owner: 'area_owner',
+  safety: 'safety',
+  returned: 'returned',
+  rejected: 'rejected',
+  approved: 'approved',
+  legacy_hold: 'legacy_hold',
+  closed: 'closed',
+} as const
+export const ReadDailyPermit200CoverageNeeded = {  area_owner: 'area_owner',
+  safety: 'safety',
+} as const
+export const ReadDailyPermit200ReviewDecisionAction = {  approve: 'approve',
+  return: 'return',
+  reject: 'reject',
+} as const
+export type ReadDailyPermit200ReviewDecision = {
+  action: typeof ReadDailyPermit200ReviewDecisionAction[keyof typeof ReadDailyPermit200ReviewDecisionAction];
+  at: string;
+};
+
+export type ReadDailyPermit200SnapshotContentWorkersItem = {
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  id: string;
+  /** @maxLength 200 */
+  name: string;
+  /** @maxLength 200 */
+  insurer: string;
+  /** @maxLength 200 */
+  policy: string;
+  /** @maxLength 200 */
+  expiry: string;
+};
+
+export type ReadDailyPermit200SnapshotContentEvidenceSite = {
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  areaId: string;
+  unitId: string | '';
+  /** @maxLength 3000 */
+  spot: string;
+};
+
+export type ReadDailyPermit200SnapshotContentPpeConfirmation = {
+  /**
+     * @maxItems 11
+     * @items.maxLength 200
+     */
+  ids: string[];
+  /** @maxLength 300 */
+  other: string;
+  /**
+     * @maxItems 10
+     * @items.maxLength 200
+     */
+  crew: string[];
+};
+
+export const ReadDailyPermit200SnapshotContentAnswersItemValue = {  Yes: 'Yes',
+  No: 'No',
+  'N/A': 'N/A',
+} as const
+export type ReadDailyPermit200SnapshotContentAnswersItemGas = {
+  oxygenPct?: number;
+  lelPct?: number;
+  /** @maxLength 200 */
+  toxicReading?: string;
+};
+
+export type ReadDailyPermit200SnapshotContentAnswersItem = {
+  /** @maxLength 200 */
+  id: string;
+  value: typeof ReadDailyPermit200SnapshotContentAnswersItemValue[keyof typeof ReadDailyPermit200SnapshotContentAnswersItemValue];
+  /** @maxLength 500 */
+  remark: string;
+  gas?: ReadDailyPermit200SnapshotContentAnswersItemGas;
+};
+
+export type ReadDailyPermit200SnapshotContent = {
+  employeeId: string | '';
+  /** @maxLength 200 */
+  adHocEmployeeName?: string;
+  contractorId: string | '';
+  unitId: string | '';
+  /** @maxLength 3000 */
+  spot: string;
+  /** @maxLength 1500000 */
+  photo: string;
+  /**
+     * @maxItems 3
+     * @items.maxLength 1500000
+     */
+  photos?: string[];
+  /** @maxLength 3000 */
+  description: string;
+  /** @maxLength 3000 */
+  tools: string;
+  externalVehicleRequired?: boolean;
+  /** @maxLength 200 */
+  asset: string;
+  /** @maxLength 200 */
+  risk: string;
+  /** @maxLength 200 */
+  start: string;
+  /** @maxLength 200 */
+  finish: string;
+  finishOverridden?: boolean;
+  /** @maxItems 10 */
+  workers: ReadDailyPermit200SnapshotContentWorkersItem[];
+  evidenceSite?: ReadDailyPermit200SnapshotContentEvidenceSite;
+  ppeConfirmation?: ReadDailyPermit200SnapshotContentPpeConfirmation;
+  catalog: number;
+  /**
+     * @maxItems 6
+     * @items.maxLength 200
+     */
+  activities: string[];
+  /** @maxItems 51 */
+  answers: ReadDailyPermit200SnapshotContentAnswersItem[];
+  /**
+     * @maxItems 11
+     * @items.maxLength 200
+     */
+  optionalPpe?: string[];
+  /** @maxLength 300 */
+  otherPpe?: string;
+  workingHeightM?: number;
+  /**
+     * @minimum 0
+     * @maximum 3
+     */
+  step: number;
+};
+
+export type ReadDailyPermit200SnapshotCatalogPpeItem = {
+  /** @maxLength 200 */
+  id: string;
+  label: string;
+};
+
+export type ReadDailyPermit200SnapshotCatalogBaseChecksItem = {
+  /** @maxLength 200 */
+  id: string;
+  text: string;
+  critical: boolean;
+};
+
+export type ReadDailyPermit200SnapshotCatalogBase = {
+  /** @maxLength 200 */
+  id: string;
+  label: string;
+  /** @items.maxLength 200 */
+  ppe: string[];
+  checks: ReadDailyPermit200SnapshotCatalogBaseChecksItem[];
+};
+
+export type ReadDailyPermit200SnapshotCatalogActivitiesItemChecksItem = {
+  /** @maxLength 200 */
+  id: string;
+  text: string;
+  critical: boolean;
+};
+
+export type ReadDailyPermit200SnapshotCatalogActivitiesItem = {
+  /** @maxLength 200 */
+  id: string;
+  label: string;
+  /** @items.maxLength 200 */
+  ppe: string[];
+  checks: ReadDailyPermit200SnapshotCatalogActivitiesItemChecksItem[];
+};
+
+export type ReadDailyPermit200SnapshotCatalogWorkingHeight = {
+  /** @maxLength 200 */
+  activityId: string;
+  minExclusive: number;
+  maxInclusive: number;
+};
+
+export type ReadDailyPermit200SnapshotCatalogGasTest = {
+  /** @maxLength 200 */
+  checkId: string;
+  oxygenMin: number;
+  oxygenMax: number;
+  lelMin: number;
+  lelMaxExclusive: number;
+};
+
+export type ReadDailyPermit200SnapshotCatalog = {
+  version: number;
+  ppe: ReadDailyPermit200SnapshotCatalogPpeItem[];
+  base: ReadDailyPermit200SnapshotCatalogBase;
+  activities: ReadDailyPermit200SnapshotCatalogActivitiesItem[];
+  workingHeight: ReadDailyPermit200SnapshotCatalogWorkingHeight;
+  gasTest: ReadDailyPermit200SnapshotCatalogGasTest;
+};
+
+export type ReadDailyPermit200Snapshot = {
+  content: ReadDailyPermit200SnapshotContent;
+  catalog: ReadDailyPermit200SnapshotCatalog;
+  profileVersion: number;
+  requesterName: string;
+  employeeName: string;
+  contractorName: string;
+  unitName: string;
+  plantName: string;
+  areaName: string;
+  zone: string;
+  ownerName: string;
+  safetyName: string;
+};
+
+export const ReadDailyPermit200ActionsItem = {  approve: 'approve',
+  return: 'return',
+  reject: 'reject',
+} as const
+export type ReadDailyPermit200Closure = {
+  actorName: string;
+  closedAt: string;
+  /**
+     * @minLength 1
+     * @maxLength 1500000
+     */
+  photo?: string;
+  photoUnavailable: boolean;
+};
+
+export const ReadDailyPermit200HistoryItemStatus = {  area_owner: 'area_owner',
+  safety: 'safety',
+  returned: 'returned',
+  rejected: 'rejected',
+  approved: 'approved',
+  legacy_hold: 'legacy_hold',
+  closed: 'closed',
+} as const
+export type ReadDailyPermit200HistoryItem = {
+  revision: number;
+  status: typeof ReadDailyPermit200HistoryItemStatus[keyof typeof ReadDailyPermit200HistoryItemStatus];
+  submittedAt: string;
+};
+
+export const ReadDailyPermit200DecisionsItemStage = {  area_owner: 'area_owner',
+  safety: 'safety',
+} as const
+export const ReadDailyPermit200DecisionsItemAction = {  approve: 'approve',
+  return: 'return',
+  reject: 'reject',
+} as const
+export type ReadDailyPermit200DecisionsItem = {
+  stage: typeof ReadDailyPermit200DecisionsItemStage[keyof typeof ReadDailyPermit200DecisionsItemStage];
+  action: typeof ReadDailyPermit200DecisionsItemAction[keyof typeof ReadDailyPermit200DecisionsItemAction];
+  actorName: string;
+  roleName: string;
+  decidedAt: string;
+  reason: string;
+  statement: string;
+  /**
+     * @items.minLength 1
+     * @items.maxLength 1500000
+     */
+  photos: string[];
+};
+
+export type ReadDailyPermit200 = {
+  vehicle?: ReadDailyPermit200Vehicle;
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  id: string;
+  /** @minimum 1 */
+  revision: number;
+  number: string;
+  status: typeof ReadDailyPermit200Status[keyof typeof ReadDailyPermit200Status];
+  description: string;
+  area: string;
+  plant: string;
+  unit: string;
+  spot: string;
+  contractor: string;
+  start: string;
+  finish: string;
+  zone: string;
+  updatedAt: string;
+  serverTime: string;
+  finishesAt: string;
+  windowElapsed: boolean;
+  coverageNeeded?: typeof ReadDailyPermit200CoverageNeeded[keyof typeof ReadDailyPermit200CoverageNeeded];
+  canEditReturned: boolean;
+  canClose: boolean;
+  approvalsComplete?: boolean;
+  reviewDecision?: ReadDailyPermit200ReviewDecision;
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  employeeId: string;
+  isCurrentRevision: boolean;
+  submittedAt: string;
+  snapshot: ReadDailyPermit200Snapshot;
+  evidenceUnavailable: boolean;
+  actions: typeof ReadDailyPermit200ActionsItem[keyof typeof ReadDailyPermit200ActionsItem][];
+  closure?: ReadDailyPermit200Closure;
+  history: ReadDailyPermit200HistoryItem[];
+  decisions: ReadDailyPermit200DecisionsItem[];
+};
+
+export type ReadDailyPermit400 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ReadDailyPermit401 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ReadDailyPermit403 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ReadDailyPermit404 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ReadDailyPermit409 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ReadDailyPermit413 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ReadDailyPermit503 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export const DecideDailyPermitBodyStage = {  area_owner: 'area_owner',
+  safety: 'safety',
+} as const
+export const DecideDailyPermitBodyAction = {  approve: 'approve',
+  return: 'return',
+  reject: 'reject',
+} as const
+export type DecideDailyPermitBody = {
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  operationId: string;
+  stage: typeof DecideDailyPermitBodyStage[keyof typeof DecideDailyPermitBodyStage];
+  action: typeof DecideDailyPermitBodyAction[keyof typeof DecideDailyPermitBodyAction];
+  /** @maxLength 3000 */
+  reason: string;
+  /**
+     * @maxItems 3
+     * @items.minLength 1
+     * @items.maxLength 1500000
+     */
+  photos: string[];
+};
+
+export const DecideDailyPermit200Status = {  area_owner: 'area_owner',
+  safety: 'safety',
+  returned: 'returned',
+  rejected: 'rejected',
+  approved: 'approved',
+  legacy_hold: 'legacy_hold',
+  closed: 'closed',
+} as const
+export type DecideDailyPermit200 = {
+  status: typeof DecideDailyPermit200Status[keyof typeof DecideDailyPermit200Status];
+};
+
+export type DecideDailyPermit400 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type DecideDailyPermit401 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type DecideDailyPermit403 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type DecideDailyPermit404 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type DecideDailyPermit409 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type DecideDailyPermit413 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type DecideDailyPermit503 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type CloseDailyPermitBody = {
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  operationId: string;
+  /**
+     * @minLength 1
+     * @maxLength 1500000
+     */
+  photo?: string;
+};
+
+export type CloseDailyPermit200 = {
+  closedAt: string;
+  actorName: string;
+};
+
+export type CloseDailyPermit400 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type CloseDailyPermit401 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type CloseDailyPermit403 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type CloseDailyPermit404 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type CloseDailyPermit409 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type CloseDailyPermit413 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type CloseDailyPermit503 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type VehicleEntryOptionsParams = {
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  plantId?: string;
+};
+
+export type VehicleEntryOptions200PlantsItem = {
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  id: string;
+  name: string;
+  zone: string | null;
+};
+
+export type VehicleEntryOptions200AreasItem = {
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  id: string;
+  name: string;
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  plantId: string;
+};
+
+export type VehicleEntryOptions200SecurityItem = {
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  id: string;
+  name: string;
+};
+
+export type VehicleEntryOptions200ContractorsItem = {
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  id: string;
+  name: string;
+};
+
+export const VehicleEntryOptions200WorksItemStatus = {  area_owner: 'area_owner',
+  safety: 'safety',
+  returned: 'returned',
+  rejected: 'rejected',
+  approved: 'approved',
+  legacy_hold: 'legacy_hold',
+  closed: 'closed',
+} as const
+export type VehicleEntryOptions200WorksItem = {
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  id: string;
+  revision: number;
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  areaId: string;
+  /** @maxLength 200 */
+  number: string;
+  /** @maxLength 1500 */
+  description: string;
+  /** @maxLength 200 */
+  area: string;
+  status: typeof VehicleEntryOptions200WorksItemStatus[keyof typeof VehicleEntryOptions200WorksItemStatus];
+  start: string;
+  finish: string;
+};
+
+export type VehicleEntryOptions200 = {
+  plants: VehicleEntryOptions200PlantsItem[];
+  areas: VehicleEntryOptions200AreasItem[];
+  security: VehicleEntryOptions200SecurityItem[];
+  contractors: VehicleEntryOptions200ContractorsItem[];
+  works: VehicleEntryOptions200WorksItem[];
+};
+
+export type VehicleEntryOptions400 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type VehicleEntryOptions401 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type VehicleEntryOptions403 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type VehicleEntryOptions404 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type VehicleEntryOptions409 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type VehicleEntryOptions503 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ListVehicleEntriesParams = {
+  queue: typeof ListVehicleEntriesQueue[keyof typeof ListVehicleEntriesQueue];
+  /** @maxLength 160 */
+  q?: string;
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  plantId?: string;
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  areaId?: string;
+  /** @maxLength 30 */
+  status?: string;
+  /** @maxLength 160 */
+  contractor?: string;
+  from?: string;
+  through?: string;
+  /** @pattern ^[1-9][0-9]{0,5}$ */
+  page?: string;
+};
+
+export const ListVehicleEntriesQueue = {  'my-requests': 'my-requests',
+  'my-work': 'my-work',
+  register: 'register',
+  'company-register': 'company-register',
+} as const
+export const ListVehicleEntries200RowsItemStatus = {  draft: 'draft',
+  security: 'security',
+  safety: 'safety',
+  ready: 'ready',
+  admitted: 'admitted',
+  rejected: 'rejected',
+} as const
+export type ListVehicleEntries200RowsItemWindow = {
+  start: string;
+  finish: string;
+};
+
+export const ListVehicleEntries200RowsItemAction = {  verify: 'verify',
+  approve: 'approve',
+  admit: 'admit',
+} as const
+export type ListVehicleEntries200RowsItem = {
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  id: string;
+  /** @maxLength 200 */
+  number: string;
+  status: typeof ListVehicleEntries200RowsItemStatus[keyof typeof ListVehicleEntries200RowsItemStatus];
+  /** @maxLength 1500 */
+  title: string;
+  /** @maxLength 200 */
+  plant: string;
+  /** @maxLength 200 */
+  zone: string;
+  /** @maxLength 200 */
+  registration: string;
+  workCount: number;
+  window?: ListVehicleEntries200RowsItemWindow;
+  action?: typeof ListVehicleEntries200RowsItemAction[keyof typeof ListVehicleEntries200RowsItemAction];
+};
+
+export const ListVehicleEntries200HistoryItemStatus = {  draft: 'draft',
+  security: 'security',
+  safety: 'safety',
+  ready: 'ready',
+  admitted: 'admitted',
+  rejected: 'rejected',
+} as const
+export type ListVehicleEntries200HistoryItemWindow = {
+  start: string;
+  finish: string;
+};
+
+export const ListVehicleEntries200HistoryItemAction = {  verify: 'verify',
+  approve: 'approve',
+  admit: 'admit',
+} as const
+export type ListVehicleEntries200HistoryItem = {
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  id: string;
+  /** @maxLength 200 */
+  number: string;
+  status: typeof ListVehicleEntries200HistoryItemStatus[keyof typeof ListVehicleEntries200HistoryItemStatus];
+  /** @maxLength 1500 */
+  title: string;
+  /** @maxLength 200 */
+  plant: string;
+  /** @maxLength 200 */
+  zone: string;
+  /** @maxLength 200 */
+  registration: string;
+  workCount: number;
+  window?: ListVehicleEntries200HistoryItemWindow;
+  action?: typeof ListVehicleEntries200HistoryItemAction[keyof typeof ListVehicleEntries200HistoryItemAction];
+};
+
+export type ListVehicleEntries200 = {
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  employeeId: string;
+  rows: ListVehicleEntries200RowsItem[];
+  history: ListVehicleEntries200HistoryItem[];
+  hasMore: boolean;
+};
+
+export type ListVehicleEntries400 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ListVehicleEntries401 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ListVehicleEntries403 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ListVehicleEntries404 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ListVehicleEntries409 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ListVehicleEntries503 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ReadVehicleEntryParams = {
+  scope?: ReadVehicleEntryScope;
+};
+
+export type ReadVehicleEntryScope = typeof ReadVehicleEntryScope[keyof typeof ReadVehicleEntryScope];
+
+
+export const ReadVehicleEntryScope = {
+  'company-register': 'company-register',
+} as const;
+
+export const ReadVehicleEntry200Status = {  draft: 'draft',
+  security: 'security',
+  safety: 'safety',
+  ready: 'ready',
+  admitted: 'admitted',
+  rejected: 'rejected',
+} as const
+export type ReadVehicleEntry200Window = {
+  start: string;
+  finish: string;
+};
+
+export const ReadVehicleEntry200Action = {  verify: 'verify',
+  approve: 'approve',
+  admit: 'admit',
+} as const
+export type ReadVehicleEntry200ContentArrivalChecks = {
+  identity: boolean;
+  documents: boolean;
+  condition: boolean;
+  lifting: boolean;
+  capacity: boolean;
+};
+
+export type ReadVehicleEntry200ContentArrival = {
+  /** @maxLength 200 */
+  registration: string;
+  /** @maxLength 200 */
+  driver: string;
+  /** @maxLength 200 */
+  licence: string;
+  /** @maxLength 200 */
+  licenceUntil: string;
+  /** @maxLength 200 */
+  registrationRecord: string;
+  /** @maxLength 200 */
+  insurance: string;
+  /** @maxLength 200 */
+  insuranceUntil: string;
+  /** @maxLength 200 */
+  pollution: string;
+  /** @maxLength 200 */
+  pollutionUntil: string;
+  /** @maxLength 200 */
+  load: string;
+  /** @maxLength 200 */
+  rating: string;
+  /** @maxLength 1500 */
+  notes: string;
+  checks: ReadVehicleEntry200ContentArrivalChecks;
+};
+
+export type ReadVehicleEntry200Content = {
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  plantId: string;
+  /**
+     * @maxItems 30
+     * @items.pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$
+     */
+  workIds: string[];
+  /** @items.pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  areaIds?: string[];
+  /** @maxLength 1500 */
+  purpose: string;
+  /** @maxLength 200 */
+  vehicleType: string;
+  contractorId: string | '';
+  securityId: string | '';
+  arrival: ReadVehicleEntry200ContentArrival;
+};
+
+export const ReadVehicleEntry200WorksItemStatus = {  area_owner: 'area_owner',
+  safety: 'safety',
+  returned: 'returned',
+  rejected: 'rejected',
+  approved: 'approved',
+  legacy_hold: 'legacy_hold',
+  closed: 'closed',
+} as const
+export type ReadVehicleEntry200WorksItem = {
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  id: string;
+  revision: number;
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  areaId: string;
+  /** @maxLength 200 */
+  number: string;
+  /** @maxLength 1500 */
+  description: string;
+  /** @maxLength 200 */
+  area: string;
+  status: typeof ReadVehicleEntry200WorksItemStatus[keyof typeof ReadVehicleEntry200WorksItemStatus];
+  start: string;
+  finish: string;
+  canOpen: boolean;
+};
+
+export const ReadVehicleEntry200DecisionsItemAction = {  save: 'save',
+  submit: 'submit',
+  verify: 'verify',
+  approve: 'approve',
+  admit: 'admit',
+  reject: 'reject',
+} as const
+export type ReadVehicleEntry200DecisionsItem = {
+  action: typeof ReadVehicleEntry200DecisionsItemAction[keyof typeof ReadVehicleEntry200DecisionsItemAction];
+  /** @maxLength 200 */
+  actorName: string;
+  at: string;
+  /** @maxLength 1500 */
+  reason: string;
+};
+
+export type ReadVehicleEntry200 = {
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  id: string;
+  /** @maxLength 200 */
+  number: string;
+  status: typeof ReadVehicleEntry200Status[keyof typeof ReadVehicleEntry200Status];
+  /** @maxLength 1500 */
+  title: string;
+  /** @maxLength 200 */
+  plant: string;
+  /** @maxLength 200 */
+  zone: string;
+  /** @maxLength 200 */
+  registration: string;
+  workCount: number;
+  window?: ReadVehicleEntry200Window;
+  action?: typeof ReadVehicleEntry200Action[keyof typeof ReadVehicleEntry200Action];
+  version: number;
+  requester: boolean;
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  employeeId: string;
+  content?: ReadVehicleEntry200Content;
+  works: ReadVehicleEntry200WorksItem[];
+  /** @maxLength 200 */
+  contractor: string;
+  /** @maxLength 200 */
+  security: string;
+  /** @maxLength 200 */
+  safety: string;
+  decisions: ReadVehicleEntry200DecisionsItem[];
+  elapsed: boolean;
+  liftingRequired: boolean;
+};
+
+export type ReadVehicleEntry400 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ReadVehicleEntry401 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ReadVehicleEntry403 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ReadVehicleEntry404 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ReadVehicleEntry409 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ReadVehicleEntry503 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export const ActOnVehicleEntryBodyAction = {  save: 'save',
+  submit: 'submit',
+  verify: 'verify',
+  approve: 'approve',
+  admit: 'admit',
+  reject: 'reject',
+} as const
+export type ActOnVehicleEntryBodyDraftArrivalChecks = {
+  identity: boolean;
+  documents: boolean;
+  condition: boolean;
+  lifting: boolean;
+  capacity: boolean;
+};
+
+export type ActOnVehicleEntryBodyDraftArrival = {
+  /** @maxLength 200 */
+  registration: string;
+  /** @maxLength 200 */
+  driver: string;
+  /** @maxLength 200 */
+  licence: string;
+  /** @maxLength 200 */
+  licenceUntil: string;
+  /** @maxLength 200 */
+  registrationRecord: string;
+  /** @maxLength 200 */
+  insurance: string;
+  /** @maxLength 200 */
+  insuranceUntil: string;
+  /** @maxLength 200 */
+  pollution: string;
+  /** @maxLength 200 */
+  pollutionUntil: string;
+  /** @maxLength 200 */
+  load: string;
+  /** @maxLength 200 */
+  rating: string;
+  /** @maxLength 1500 */
+  notes: string;
+  checks: ActOnVehicleEntryBodyDraftArrivalChecks;
+};
+
+export type ActOnVehicleEntryBodyDraft = {
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  plantId: string;
+  /**
+     * @maxItems 30
+     * @items.pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$
+     */
+  workIds: string[];
+  /** @items.pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  areaIds?: string[];
+  /** @maxLength 1500 */
+  purpose: string;
+  /** @maxLength 200 */
+  vehicleType: string;
+  contractorId: string | '';
+  securityId: string | '';
+  arrival: ActOnVehicleEntryBodyDraftArrival;
+};
+
+export type ActOnVehicleEntryBodyArrivalChecks = {
+  identity: boolean;
+  documents: boolean;
+  condition: boolean;
+  lifting: boolean;
+  capacity: boolean;
+};
+
+export type ActOnVehicleEntryBodyArrival = {
+  /** @maxLength 200 */
+  registration: string;
+  /** @maxLength 200 */
+  driver: string;
+  /** @maxLength 200 */
+  licence: string;
+  /** @maxLength 200 */
+  licenceUntil: string;
+  /** @maxLength 200 */
+  registrationRecord: string;
+  /** @maxLength 200 */
+  insurance: string;
+  /** @maxLength 200 */
+  insuranceUntil: string;
+  /** @maxLength 200 */
+  pollution: string;
+  /** @maxLength 200 */
+  pollutionUntil: string;
+  /** @maxLength 200 */
+  load: string;
+  /** @maxLength 200 */
+  rating: string;
+  /** @maxLength 1500 */
+  notes: string;
+  checks: ActOnVehicleEntryBodyArrivalChecks;
+};
+
+export type ActOnVehicleEntryBody = {
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  operationId: string;
+  /** @minimum 0 */
+  version: number;
+  action: typeof ActOnVehicleEntryBodyAction[keyof typeof ActOnVehicleEntryBodyAction];
+  draft?: ActOnVehicleEntryBodyDraft;
+  arrival?: ActOnVehicleEntryBodyArrival;
+  /** @maxLength 1500 */
+  reason?: string;
+};
+
+export const ActOnVehicleEntry200Status = {  draft: 'draft',
+  security: 'security',
+  safety: 'safety',
+  ready: 'ready',
+  admitted: 'admitted',
+  rejected: 'rejected',
+} as const
+export type ActOnVehicleEntry200 = {
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  id: string;
+  version: number;
+  status: typeof ActOnVehicleEntry200Status[keyof typeof ActOnVehicleEntry200Status];
+};
+
+export type ActOnVehicleEntry400 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ActOnVehicleEntry401 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ActOnVehicleEntry403 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ActOnVehicleEntry404 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ActOnVehicleEntry409 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ActOnVehicleEntry503 = {
   type: string;
   title: string;
   status: number;
@@ -2220,6 +4628,27 @@ export const ReadSetup200Stage = {  bootstrap: 'bootstrap',
   'member-restricted': 'member-restricted',
   handoff: 'handoff',
 } as const
+export type ReadSetup200Account = {
+  name: string;
+  email: string;
+};
+
+export type ReadSetup200SupportContact = {
+  name: string;
+  email: string;
+};
+
+export type ReadSetup200EmployeeWorkspace = {
+  companyName: string;
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  employeeId: string;
+  /** @items.pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  draftAreaIds: string[];
+  canCreate: boolean;
+  canReview: boolean;
+  vehicleEntry?: boolean;
+};
+
 export type ReadSetup200ProviderSetup = {
   administratorName: string;
   clientName: string;
@@ -2240,7 +4669,13 @@ export type ReadSetup200License = {
 
 export type ReadSetup200 = {
   stage: typeof ReadSetup200Stage[keyof typeof ReadSetup200Stage];
+  account?: ReadSetup200Account;
+  supportContact?: ReadSetup200SupportContact;
+  employeeWorkspace?: ReadSetup200EmployeeWorkspace;
   onboardingComplete?: true;
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  companyAdminId?: string;
+  vehicleEntry?: boolean;
   providerSetup?: ReadSetup200ProviderSetup;
   license?: ReadSetup200License;
 };
@@ -2525,8 +4960,7 @@ export type ReadPermitRoles200RolesItem = {
   /** @minimum 0 */
   revision: number;
   /**
-     * @minItems 1
-     * @maxItems 9
+     * @maxItems 10
      * @items.maxLength 64
      */
   permissions: string[];
@@ -2547,7 +4981,7 @@ export type ReadPermitRoles200ExamplesItem = {
   name: string;
   /**
      * @minItems 1
-     * @maxItems 9
+     * @maxItems 10
      * @items.maxLength 64
      */
   permissions: string[];
@@ -2648,7 +5082,7 @@ export type SavePermitRoleBody = {
   revision: number;
   /**
      * @minItems 1
-     * @maxItems 9
+     * @maxItems 10
      * @items.maxLength 64
      */
   permissions: string[];
@@ -2666,7 +5100,7 @@ export type SavePermitRole200 = {
   revision: number;
   /**
      * @minItems 1
-     * @maxItems 9
+     * @maxItems 10
      * @items.maxLength 64
      */
   permissions: string[];
@@ -4185,6 +6619,1107 @@ export const acceptCompanyHandoff = async (acceptCompanyHandoffBody: AcceptCompa
 
   const data: acceptCompanyHandoffResponse['data'] = body ? JSON.parse(body) : {}
   return { data, status: res.status, headers: res.headers } as acceptCompanyHandoffResponse
+}
+
+
+
+export type listDailyDraftsResponse200 = {
+  data: ListDailyDrafts200
+  status: 200
+}
+
+export type listDailyDraftsResponse400 = {
+  data: ListDailyDrafts400
+  status: 400
+}
+
+export type listDailyDraftsResponse401 = {
+  data: ListDailyDrafts401
+  status: 401
+}
+
+export type listDailyDraftsResponse403 = {
+  data: ListDailyDrafts403
+  status: 403
+}
+
+export type listDailyDraftsResponse404 = {
+  data: ListDailyDrafts404
+  status: 404
+}
+
+export type listDailyDraftsResponse409 = {
+  data: ListDailyDrafts409
+  status: 409
+}
+
+export type listDailyDraftsResponse413 = {
+  data: ListDailyDrafts413
+  status: 413
+}
+
+export type listDailyDraftsResponse503 = {
+  data: ListDailyDrafts503
+  status: 503
+}
+
+export type listDailyDraftsResponseSuccess = (listDailyDraftsResponse200) & {
+  headers: Headers;
+};
+export type listDailyDraftsResponseError = (listDailyDraftsResponse400 | listDailyDraftsResponse401 | listDailyDraftsResponse403 | listDailyDraftsResponse404 | listDailyDraftsResponse409 | listDailyDraftsResponse413 | listDailyDraftsResponse503) & {
+  headers: Headers;
+};
+
+export type listDailyDraftsResponse = (listDailyDraftsResponseSuccess | listDailyDraftsResponseError)
+
+export const getListDailyDraftsUrl = () => {
+
+
+
+
+  return `/api/daily-drafts`
+}
+
+export const listDailyDrafts = async ( options?: RequestInit): Promise<listDailyDraftsResponse> => {
+
+  const res = await fetch(getListDailyDraftsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: listDailyDraftsResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as listDailyDraftsResponse
+}
+
+
+
+export type saveDailyDraftResponse200 = {
+  data: SaveDailyDraft200
+  status: 200
+}
+
+export type saveDailyDraftResponse400 = {
+  data: SaveDailyDraft400
+  status: 400
+}
+
+export type saveDailyDraftResponse401 = {
+  data: SaveDailyDraft401
+  status: 401
+}
+
+export type saveDailyDraftResponse403 = {
+  data: SaveDailyDraft403
+  status: 403
+}
+
+export type saveDailyDraftResponse404 = {
+  data: SaveDailyDraft404
+  status: 404
+}
+
+export type saveDailyDraftResponse409 = {
+  data: SaveDailyDraft409
+  status: 409
+}
+
+export type saveDailyDraftResponse413 = {
+  data: SaveDailyDraft413
+  status: 413
+}
+
+export type saveDailyDraftResponse503 = {
+  data: SaveDailyDraft503
+  status: 503
+}
+
+export type saveDailyDraftResponseSuccess = (saveDailyDraftResponse200) & {
+  headers: Headers;
+};
+export type saveDailyDraftResponseError = (saveDailyDraftResponse400 | saveDailyDraftResponse401 | saveDailyDraftResponse403 | saveDailyDraftResponse404 | saveDailyDraftResponse409 | saveDailyDraftResponse413 | saveDailyDraftResponse503) & {
+  headers: Headers;
+};
+
+export type saveDailyDraftResponse = (saveDailyDraftResponseSuccess | saveDailyDraftResponseError)
+
+export const getSaveDailyDraftUrl = () => {
+
+
+
+
+  return `/api/daily-drafts`
+}
+
+export const saveDailyDraft = async (saveDailyDraftBody: SaveDailyDraftBody, options?: RequestInit): Promise<saveDailyDraftResponse> => {
+
+  const res = await fetch(getSaveDailyDraftUrl(),
+  {
+    ...options,
+    ...jsonRequestOptions('PUT', saveDailyDraftBody, options?.headers)
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: saveDailyDraftResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as saveDailyDraftResponse
+}
+
+
+
+export type createDraftContractorResponse200 = {
+  data: CreateDraftContractor200
+  status: 200
+}
+
+export type createDraftContractorResponse400 = {
+  data: CreateDraftContractor400
+  status: 400
+}
+
+export type createDraftContractorResponse401 = {
+  data: CreateDraftContractor401
+  status: 401
+}
+
+export type createDraftContractorResponse403 = {
+  data: CreateDraftContractor403
+  status: 403
+}
+
+export type createDraftContractorResponse404 = {
+  data: CreateDraftContractor404
+  status: 404
+}
+
+export type createDraftContractorResponse409 = {
+  data: CreateDraftContractor409
+  status: 409
+}
+
+export type createDraftContractorResponse413 = {
+  data: CreateDraftContractor413
+  status: 413
+}
+
+export type createDraftContractorResponse503 = {
+  data: CreateDraftContractor503
+  status: 503
+}
+
+export type createDraftContractorResponseSuccess = (createDraftContractorResponse200) & {
+  headers: Headers;
+};
+export type createDraftContractorResponseError = (createDraftContractorResponse400 | createDraftContractorResponse401 | createDraftContractorResponse403 | createDraftContractorResponse404 | createDraftContractorResponse409 | createDraftContractorResponse413 | createDraftContractorResponse503) & {
+  headers: Headers;
+};
+
+export type createDraftContractorResponse = (createDraftContractorResponseSuccess | createDraftContractorResponseError)
+
+export const getCreateDraftContractorUrl = () => {
+
+
+
+
+  return `/api/daily-drafts/contractors`
+}
+
+export const createDraftContractor = async (createDraftContractorBody: CreateDraftContractorBody, options?: RequestInit): Promise<createDraftContractorResponse> => {
+
+  const res = await fetch(getCreateDraftContractorUrl(),
+  {
+    ...options,
+    ...jsonRequestOptions('POST', createDraftContractorBody, options?.headers)
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: createDraftContractorResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as createDraftContractorResponse
+}
+
+
+
+export type readDailyDraftResponse200 = {
+  data: ReadDailyDraft200
+  status: 200
+}
+
+export type readDailyDraftResponse400 = {
+  data: ReadDailyDraft400
+  status: 400
+}
+
+export type readDailyDraftResponse401 = {
+  data: ReadDailyDraft401
+  status: 401
+}
+
+export type readDailyDraftResponse403 = {
+  data: ReadDailyDraft403
+  status: 403
+}
+
+export type readDailyDraftResponse404 = {
+  data: ReadDailyDraft404
+  status: 404
+}
+
+export type readDailyDraftResponse409 = {
+  data: ReadDailyDraft409
+  status: 409
+}
+
+export type readDailyDraftResponse413 = {
+  data: ReadDailyDraft413
+  status: 413
+}
+
+export type readDailyDraftResponse503 = {
+  data: ReadDailyDraft503
+  status: 503
+}
+
+export type readDailyDraftResponseSuccess = (readDailyDraftResponse200) & {
+  headers: Headers;
+};
+export type readDailyDraftResponseError = (readDailyDraftResponse400 | readDailyDraftResponse401 | readDailyDraftResponse403 | readDailyDraftResponse404 | readDailyDraftResponse409 | readDailyDraftResponse413 | readDailyDraftResponse503) & {
+  headers: Headers;
+};
+
+export type readDailyDraftResponse = (readDailyDraftResponseSuccess | readDailyDraftResponseError)
+
+export const getReadDailyDraftUrl = (id: string,) => {
+
+
+
+
+  return `/api/daily-drafts/${id}`
+}
+
+export const readDailyDraft = async (id: string, options?: RequestInit): Promise<readDailyDraftResponse> => {
+
+  const res = await fetch(getReadDailyDraftUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: readDailyDraftResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as readDailyDraftResponse
+}
+
+
+
+export type submitDailyPermitResponse200 = {
+  data: SubmitDailyPermit200
+  status: 200
+}
+
+export type submitDailyPermitResponse400 = {
+  data: SubmitDailyPermit400
+  status: 400
+}
+
+export type submitDailyPermitResponse401 = {
+  data: SubmitDailyPermit401
+  status: 401
+}
+
+export type submitDailyPermitResponse403 = {
+  data: SubmitDailyPermit403
+  status: 403
+}
+
+export type submitDailyPermitResponse404 = {
+  data: SubmitDailyPermit404
+  status: 404
+}
+
+export type submitDailyPermitResponse409 = {
+  data: SubmitDailyPermit409
+  status: 409
+}
+
+export type submitDailyPermitResponse413 = {
+  data: SubmitDailyPermit413
+  status: 413
+}
+
+export type submitDailyPermitResponse503 = {
+  data: SubmitDailyPermit503
+  status: 503
+}
+
+export type submitDailyPermitResponseSuccess = (submitDailyPermitResponse200) & {
+  headers: Headers;
+};
+export type submitDailyPermitResponseError = (submitDailyPermitResponse400 | submitDailyPermitResponse401 | submitDailyPermitResponse403 | submitDailyPermitResponse404 | submitDailyPermitResponse409 | submitDailyPermitResponse413 | submitDailyPermitResponse503) & {
+  headers: Headers;
+};
+
+export type submitDailyPermitResponse = (submitDailyPermitResponseSuccess | submitDailyPermitResponseError)
+
+export const getSubmitDailyPermitUrl = () => {
+
+
+
+
+  return `/api/daily-permits`
+}
+
+export const submitDailyPermit = async (submitDailyPermitBody: SubmitDailyPermitBody, options?: RequestInit): Promise<submitDailyPermitResponse> => {
+
+  const res = await fetch(getSubmitDailyPermitUrl(),
+  {
+    ...options,
+    ...jsonRequestOptions('POST', submitDailyPermitBody, options?.headers)
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: submitDailyPermitResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as submitDailyPermitResponse
+}
+
+
+
+export type listDailyPermitsResponse200 = {
+  data: ListDailyPermits200
+  status: 200
+}
+
+export type listDailyPermitsResponse400 = {
+  data: ListDailyPermits400
+  status: 400
+}
+
+export type listDailyPermitsResponse401 = {
+  data: ListDailyPermits401
+  status: 401
+}
+
+export type listDailyPermitsResponse403 = {
+  data: ListDailyPermits403
+  status: 403
+}
+
+export type listDailyPermitsResponse404 = {
+  data: ListDailyPermits404
+  status: 404
+}
+
+export type listDailyPermitsResponse409 = {
+  data: ListDailyPermits409
+  status: 409
+}
+
+export type listDailyPermitsResponse413 = {
+  data: ListDailyPermits413
+  status: 413
+}
+
+export type listDailyPermitsResponse503 = {
+  data: ListDailyPermits503
+  status: 503
+}
+
+export type listDailyPermitsResponseSuccess = (listDailyPermitsResponse200) & {
+  headers: Headers;
+};
+export type listDailyPermitsResponseError = (listDailyPermitsResponse400 | listDailyPermitsResponse401 | listDailyPermitsResponse403 | listDailyPermitsResponse404 | listDailyPermitsResponse409 | listDailyPermitsResponse413 | listDailyPermitsResponse503) & {
+  headers: Headers;
+};
+
+export type listDailyPermitsResponse = (listDailyPermitsResponseSuccess | listDailyPermitsResponseError)
+
+export const getListDailyPermitsUrl = (params: ListDailyPermitsParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/daily-permits?${stringifiedParams}` : `/api/daily-permits`
+}
+
+export const listDailyPermits = async (params: ListDailyPermitsParams, options?: RequestInit): Promise<listDailyPermitsResponse> => {
+
+  const res = await fetch(getListDailyPermitsUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: listDailyPermitsResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as listDailyPermitsResponse
+}
+
+
+
+export type readRequestInboxResponse200 = {
+  data: ReadRequestInbox200
+  status: 200
+}
+
+export type readRequestInboxResponse400 = {
+  data: ReadRequestInbox400
+  status: 400
+}
+
+export type readRequestInboxResponse401 = {
+  data: ReadRequestInbox401
+  status: 401
+}
+
+export type readRequestInboxResponse403 = {
+  data: ReadRequestInbox403
+  status: 403
+}
+
+export type readRequestInboxResponse404 = {
+  data: ReadRequestInbox404
+  status: 404
+}
+
+export type readRequestInboxResponse409 = {
+  data: ReadRequestInbox409
+  status: 409
+}
+
+export type readRequestInboxResponse413 = {
+  data: ReadRequestInbox413
+  status: 413
+}
+
+export type readRequestInboxResponse503 = {
+  data: ReadRequestInbox503
+  status: 503
+}
+
+export type readRequestInboxResponseSuccess = (readRequestInboxResponse200) & {
+  headers: Headers;
+};
+export type readRequestInboxResponseError = (readRequestInboxResponse400 | readRequestInboxResponse401 | readRequestInboxResponse403 | readRequestInboxResponse404 | readRequestInboxResponse409 | readRequestInboxResponse413 | readRequestInboxResponse503) & {
+  headers: Headers;
+};
+
+export type readRequestInboxResponse = (readRequestInboxResponseSuccess | readRequestInboxResponseError)
+
+export const getReadRequestInboxUrl = (params?: ReadRequestInboxParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/daily-permits/my-requests?${stringifiedParams}` : `/api/daily-permits/my-requests`
+}
+
+export const readRequestInbox = async (params?: ReadRequestInboxParams, options?: RequestInit): Promise<readRequestInboxResponse> => {
+
+  const res = await fetch(getReadRequestInboxUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: readRequestInboxResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as readRequestInboxResponse
+}
+
+
+
+export type readDailyPermitResponse200 = {
+  data: ReadDailyPermit200
+  status: 200
+}
+
+export type readDailyPermitResponse400 = {
+  data: ReadDailyPermit400
+  status: 400
+}
+
+export type readDailyPermitResponse401 = {
+  data: ReadDailyPermit401
+  status: 401
+}
+
+export type readDailyPermitResponse403 = {
+  data: ReadDailyPermit403
+  status: 403
+}
+
+export type readDailyPermitResponse404 = {
+  data: ReadDailyPermit404
+  status: 404
+}
+
+export type readDailyPermitResponse409 = {
+  data: ReadDailyPermit409
+  status: 409
+}
+
+export type readDailyPermitResponse413 = {
+  data: ReadDailyPermit413
+  status: 413
+}
+
+export type readDailyPermitResponse503 = {
+  data: ReadDailyPermit503
+  status: 503
+}
+
+export type readDailyPermitResponseSuccess = (readDailyPermitResponse200) & {
+  headers: Headers;
+};
+export type readDailyPermitResponseError = (readDailyPermitResponse400 | readDailyPermitResponse401 | readDailyPermitResponse403 | readDailyPermitResponse404 | readDailyPermitResponse409 | readDailyPermitResponse413 | readDailyPermitResponse503) & {
+  headers: Headers;
+};
+
+export type readDailyPermitResponse = (readDailyPermitResponseSuccess | readDailyPermitResponseError)
+
+export const getReadDailyPermitUrl = (id: string,
+    revision: string,
+    params?: ReadDailyPermitParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/daily-permits/${id}/${revision}?${stringifiedParams}` : `/api/daily-permits/${id}/${revision}`
+}
+
+export const readDailyPermit = async (id: string,
+    revision: string,
+    params?: ReadDailyPermitParams, options?: RequestInit): Promise<readDailyPermitResponse> => {
+
+  const res = await fetch(getReadDailyPermitUrl(id,revision,params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: readDailyPermitResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as readDailyPermitResponse
+}
+
+
+
+export type decideDailyPermitResponse200 = {
+  data: DecideDailyPermit200
+  status: 200
+}
+
+export type decideDailyPermitResponse400 = {
+  data: DecideDailyPermit400
+  status: 400
+}
+
+export type decideDailyPermitResponse401 = {
+  data: DecideDailyPermit401
+  status: 401
+}
+
+export type decideDailyPermitResponse403 = {
+  data: DecideDailyPermit403
+  status: 403
+}
+
+export type decideDailyPermitResponse404 = {
+  data: DecideDailyPermit404
+  status: 404
+}
+
+export type decideDailyPermitResponse409 = {
+  data: DecideDailyPermit409
+  status: 409
+}
+
+export type decideDailyPermitResponse413 = {
+  data: DecideDailyPermit413
+  status: 413
+}
+
+export type decideDailyPermitResponse503 = {
+  data: DecideDailyPermit503
+  status: 503
+}
+
+export type decideDailyPermitResponseSuccess = (decideDailyPermitResponse200) & {
+  headers: Headers;
+};
+export type decideDailyPermitResponseError = (decideDailyPermitResponse400 | decideDailyPermitResponse401 | decideDailyPermitResponse403 | decideDailyPermitResponse404 | decideDailyPermitResponse409 | decideDailyPermitResponse413 | decideDailyPermitResponse503) & {
+  headers: Headers;
+};
+
+export type decideDailyPermitResponse = (decideDailyPermitResponseSuccess | decideDailyPermitResponseError)
+
+export const getDecideDailyPermitUrl = (id: string,
+    revision: string,) => {
+
+
+
+
+  return `/api/daily-permits/${id}/${revision}/decision`
+}
+
+export const decideDailyPermit = async (id: string,
+    revision: string,
+    decideDailyPermitBody: DecideDailyPermitBody, options?: RequestInit): Promise<decideDailyPermitResponse> => {
+
+  const res = await fetch(getDecideDailyPermitUrl(id,revision),
+  {
+    ...options,
+    ...jsonRequestOptions('POST', decideDailyPermitBody, options?.headers)
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: decideDailyPermitResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as decideDailyPermitResponse
+}
+
+
+
+export type closeDailyPermitResponse200 = {
+  data: CloseDailyPermit200
+  status: 200
+}
+
+export type closeDailyPermitResponse400 = {
+  data: CloseDailyPermit400
+  status: 400
+}
+
+export type closeDailyPermitResponse401 = {
+  data: CloseDailyPermit401
+  status: 401
+}
+
+export type closeDailyPermitResponse403 = {
+  data: CloseDailyPermit403
+  status: 403
+}
+
+export type closeDailyPermitResponse404 = {
+  data: CloseDailyPermit404
+  status: 404
+}
+
+export type closeDailyPermitResponse409 = {
+  data: CloseDailyPermit409
+  status: 409
+}
+
+export type closeDailyPermitResponse413 = {
+  data: CloseDailyPermit413
+  status: 413
+}
+
+export type closeDailyPermitResponse503 = {
+  data: CloseDailyPermit503
+  status: 503
+}
+
+export type closeDailyPermitResponseSuccess = (closeDailyPermitResponse200) & {
+  headers: Headers;
+};
+export type closeDailyPermitResponseError = (closeDailyPermitResponse400 | closeDailyPermitResponse401 | closeDailyPermitResponse403 | closeDailyPermitResponse404 | closeDailyPermitResponse409 | closeDailyPermitResponse413 | closeDailyPermitResponse503) & {
+  headers: Headers;
+};
+
+export type closeDailyPermitResponse = (closeDailyPermitResponseSuccess | closeDailyPermitResponseError)
+
+export const getCloseDailyPermitUrl = (id: string,
+    revision: string,) => {
+
+
+
+
+  return `/api/daily-permits/${id}/${revision}/close`
+}
+
+export const closeDailyPermit = async (id: string,
+    revision: string,
+    closeDailyPermitBody: CloseDailyPermitBody, options?: RequestInit): Promise<closeDailyPermitResponse> => {
+
+  const res = await fetch(getCloseDailyPermitUrl(id,revision),
+  {
+    ...options,
+    ...jsonRequestOptions('POST', closeDailyPermitBody, options?.headers)
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: closeDailyPermitResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as closeDailyPermitResponse
+}
+
+
+
+export type vehicleEntryOptionsResponse200 = {
+  data: VehicleEntryOptions200
+  status: 200
+}
+
+export type vehicleEntryOptionsResponse400 = {
+  data: VehicleEntryOptions400
+  status: 400
+}
+
+export type vehicleEntryOptionsResponse401 = {
+  data: VehicleEntryOptions401
+  status: 401
+}
+
+export type vehicleEntryOptionsResponse403 = {
+  data: VehicleEntryOptions403
+  status: 403
+}
+
+export type vehicleEntryOptionsResponse404 = {
+  data: VehicleEntryOptions404
+  status: 404
+}
+
+export type vehicleEntryOptionsResponse409 = {
+  data: VehicleEntryOptions409
+  status: 409
+}
+
+export type vehicleEntryOptionsResponse503 = {
+  data: VehicleEntryOptions503
+  status: 503
+}
+
+export type vehicleEntryOptionsResponseSuccess = (vehicleEntryOptionsResponse200) & {
+  headers: Headers;
+};
+export type vehicleEntryOptionsResponseError = (vehicleEntryOptionsResponse400 | vehicleEntryOptionsResponse401 | vehicleEntryOptionsResponse403 | vehicleEntryOptionsResponse404 | vehicleEntryOptionsResponse409 | vehicleEntryOptionsResponse503) & {
+  headers: Headers;
+};
+
+export type vehicleEntryOptionsResponse = (vehicleEntryOptionsResponseSuccess | vehicleEntryOptionsResponseError)
+
+export const getVehicleEntryOptionsUrl = (params?: VehicleEntryOptionsParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/vehicle-permits/options?${stringifiedParams}` : `/api/vehicle-permits/options`
+}
+
+export const vehicleEntryOptions = async (params?: VehicleEntryOptionsParams, options?: RequestInit): Promise<vehicleEntryOptionsResponse> => {
+
+  const res = await fetch(getVehicleEntryOptionsUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: vehicleEntryOptionsResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as vehicleEntryOptionsResponse
+}
+
+
+
+export type listVehicleEntriesResponse200 = {
+  data: ListVehicleEntries200
+  status: 200
+}
+
+export type listVehicleEntriesResponse400 = {
+  data: ListVehicleEntries400
+  status: 400
+}
+
+export type listVehicleEntriesResponse401 = {
+  data: ListVehicleEntries401
+  status: 401
+}
+
+export type listVehicleEntriesResponse403 = {
+  data: ListVehicleEntries403
+  status: 403
+}
+
+export type listVehicleEntriesResponse404 = {
+  data: ListVehicleEntries404
+  status: 404
+}
+
+export type listVehicleEntriesResponse409 = {
+  data: ListVehicleEntries409
+  status: 409
+}
+
+export type listVehicleEntriesResponse503 = {
+  data: ListVehicleEntries503
+  status: 503
+}
+
+export type listVehicleEntriesResponseSuccess = (listVehicleEntriesResponse200) & {
+  headers: Headers;
+};
+export type listVehicleEntriesResponseError = (listVehicleEntriesResponse400 | listVehicleEntriesResponse401 | listVehicleEntriesResponse403 | listVehicleEntriesResponse404 | listVehicleEntriesResponse409 | listVehicleEntriesResponse503) & {
+  headers: Headers;
+};
+
+export type listVehicleEntriesResponse = (listVehicleEntriesResponseSuccess | listVehicleEntriesResponseError)
+
+export const getListVehicleEntriesUrl = (params: ListVehicleEntriesParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/vehicle-permits?${stringifiedParams}` : `/api/vehicle-permits`
+}
+
+export const listVehicleEntries = async (params: ListVehicleEntriesParams, options?: RequestInit): Promise<listVehicleEntriesResponse> => {
+
+  const res = await fetch(getListVehicleEntriesUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: listVehicleEntriesResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as listVehicleEntriesResponse
+}
+
+
+
+export type readVehicleEntryResponse200 = {
+  data: ReadVehicleEntry200
+  status: 200
+}
+
+export type readVehicleEntryResponse400 = {
+  data: ReadVehicleEntry400
+  status: 400
+}
+
+export type readVehicleEntryResponse401 = {
+  data: ReadVehicleEntry401
+  status: 401
+}
+
+export type readVehicleEntryResponse403 = {
+  data: ReadVehicleEntry403
+  status: 403
+}
+
+export type readVehicleEntryResponse404 = {
+  data: ReadVehicleEntry404
+  status: 404
+}
+
+export type readVehicleEntryResponse409 = {
+  data: ReadVehicleEntry409
+  status: 409
+}
+
+export type readVehicleEntryResponse503 = {
+  data: ReadVehicleEntry503
+  status: 503
+}
+
+export type readVehicleEntryResponseSuccess = (readVehicleEntryResponse200) & {
+  headers: Headers;
+};
+export type readVehicleEntryResponseError = (readVehicleEntryResponse400 | readVehicleEntryResponse401 | readVehicleEntryResponse403 | readVehicleEntryResponse404 | readVehicleEntryResponse409 | readVehicleEntryResponse503) & {
+  headers: Headers;
+};
+
+export type readVehicleEntryResponse = (readVehicleEntryResponseSuccess | readVehicleEntryResponseError)
+
+export const getReadVehicleEntryUrl = (id: string,
+    params?: ReadVehicleEntryParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/vehicle-permits/${id}?${stringifiedParams}` : `/api/vehicle-permits/${id}`
+}
+
+export const readVehicleEntry = async (id: string,
+    params?: ReadVehicleEntryParams, options?: RequestInit): Promise<readVehicleEntryResponse> => {
+
+  const res = await fetch(getReadVehicleEntryUrl(id,params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: readVehicleEntryResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as readVehicleEntryResponse
+}
+
+
+
+export type actOnVehicleEntryResponse200 = {
+  data: ActOnVehicleEntry200
+  status: 200
+}
+
+export type actOnVehicleEntryResponse400 = {
+  data: ActOnVehicleEntry400
+  status: 400
+}
+
+export type actOnVehicleEntryResponse401 = {
+  data: ActOnVehicleEntry401
+  status: 401
+}
+
+export type actOnVehicleEntryResponse403 = {
+  data: ActOnVehicleEntry403
+  status: 403
+}
+
+export type actOnVehicleEntryResponse404 = {
+  data: ActOnVehicleEntry404
+  status: 404
+}
+
+export type actOnVehicleEntryResponse409 = {
+  data: ActOnVehicleEntry409
+  status: 409
+}
+
+export type actOnVehicleEntryResponse503 = {
+  data: ActOnVehicleEntry503
+  status: 503
+}
+
+export type actOnVehicleEntryResponseSuccess = (actOnVehicleEntryResponse200) & {
+  headers: Headers;
+};
+export type actOnVehicleEntryResponseError = (actOnVehicleEntryResponse400 | actOnVehicleEntryResponse401 | actOnVehicleEntryResponse403 | actOnVehicleEntryResponse404 | actOnVehicleEntryResponse409 | actOnVehicleEntryResponse503) & {
+  headers: Headers;
+};
+
+export type actOnVehicleEntryResponse = (actOnVehicleEntryResponseSuccess | actOnVehicleEntryResponseError)
+
+export const getActOnVehicleEntryUrl = (id: string,) => {
+
+
+
+
+  return `/api/vehicle-permits/${id}/actions`
+}
+
+export const actOnVehicleEntry = async (id: string,
+    actOnVehicleEntryBody: ActOnVehicleEntryBody, options?: RequestInit): Promise<actOnVehicleEntryResponse> => {
+
+  const res = await fetch(getActOnVehicleEntryUrl(id),
+  {
+    ...options,
+    ...jsonRequestOptions('POST', actOnVehicleEntryBody, options?.headers)
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: actOnVehicleEntryResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as actOnVehicleEntryResponse
 }
 
 

@@ -1,6 +1,6 @@
 # Permit to Work
 
-T001 is the local installation and first administrator journey: provision a named account, enroll an authenticator, import an offline activation response, and save company settings. It does not authorize live plant work.
+T001 covers local installation and first administrator access, including a named account, offline license activation, and company settings. It does not authorize live plant work.
 
 See the [core implementation plan](docs/core/implementation-plan.md) and [T001 implementation plan](docs/implementation-plans/t001-implementation-plan.md).
 
@@ -12,6 +12,7 @@ Use the [Flowlink Systems sample data](docs/test-data/flowlink-setup.md) to recr
 
 Run `pnpm --filter @ptw/web dev --host 127.0.0.1` and open [the design system](http://127.0.0.1:5173/design-system). If Vite chooses another port, use its origin with the same path. The gallery runs only in development, uses synthetic data and needs no API, database or sign-in.
 
+- **Action Inbox** opens the [production queue components with fictional records](http://127.0.0.1:5173/design-system#action-inbox). See the [Action Inbox design specification](docs/core/action-inbox.md).
 - **Training permit** opens the [Foundry permit example](http://127.0.0.1:5173/design-system#studio) with review, stop and outage scenarios. See the [design system](docs/core/design-system.md) and [Foundry design decision](docs/core/design-directions.md).
 - Press `/` on desktop to search, or open the navigation panel on mobile. The [component index](http://127.0.0.1:5173/design-system#components) lists local exports and copyable imports.
 - Use **Customize** to compare accent colors, corner radii and target sizes. Copy the CSS to keep a proposal. Reset or reload to restore Foundry defaults.
@@ -55,7 +56,7 @@ After changing an API route schema, run `pnpm run api:generate` and review the O
    docker compose --profile ops run --rm operator bootstrap
    ```
 
-4. Open the configured HTTPS origin. Sign in as the named administrator and enroll a TOTP authenticator. Download the activation request, transfer it to the license provider through the agreed offline process, and import the returned signed file. The active license opens Company onboarding. Save company details there and sign back in to resume setup.
+4. Open the configured HTTPS origin. Sign in as the named administrator and enroll a TOTP authenticator if MFA is required. Download the activation request, transfer it to the license provider through the agreed offline process, and import the returned signed file. The active license opens Company onboarding. Save company details there and sign back in to resume setup.
 
 The bootstrap command prompts for secrets without echoing them. For local automation, use the equivalent JSON fields on protected standard input (`company`, `name`, `email`, `password`, `operator`), not command arguments. Restart with `docker compose down` followed by `docker compose up -d --wait`; do not use `down --volumes` for an installation you intend to keep.
 
@@ -69,6 +70,12 @@ For local automation, supply `email`, `operator`, and `reason` on protected stan
 
 For a disposable local demo only, `node scripts/synthetic-installation.mjs "$PWD/.local/demo"` will prepare local certificates, secrets, a temporary clock signal and an isolated fixture signing key. Create the parent `.local` directory first and use the matching `localhost` origin. Use the automated acceptance journey for a complete synthetic activation; synthetic material is not valid plant configuration.
 
+## Configure MFA for an installation
+
+Client deployments default to email and password for all accounts, including administrators. Set `PTW_MFA_REQUIRED=true` in the deployment environment to require MFA. Apply changes by recreating the API container with `docker compose up -d --no-deps --force-recreate --wait api`.
+
+The first startup after upgrading to this release and later policy changes sign everyone out and cancel pending authenticator challenges. When MFA is enabled, users who already enrolled use their existing authenticator. Other users enroll after signing in. Set `PTW_MFA_REQUIRED=false` to switch back to password-only sign-in.
+
 ## Recover the named administrator
 
 Stop the API and ingress before resetting the named administrator. Recovery clears enrollment, pending MFA challenges and old sessions; it does not replace the installation ID or the installed license.
@@ -79,4 +86,4 @@ docker compose --profile ops run --rm operator recover-admin
 docker compose up -d --wait
 ```
 
-Use the new password and enroll a fresh authenticator. Record the reason and a reference that can be correlated with the authorized operator's host access logs. Recovery automation uses protected standard input with `email`, `password`, `operator`, and `reason`.
+Use the new password and enroll a fresh authenticator if MFA is required. Record the reason and a reference that can be correlated with the authorized operator's host access logs. Recovery automation uses protected standard input with `email`, `password`, `operator`, and `reason`.

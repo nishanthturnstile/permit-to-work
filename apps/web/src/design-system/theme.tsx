@@ -27,19 +27,23 @@ function token(name: string) {
 }
 
 const accents = {
-  Oxide: [token("primary"), token("primary-pressed"), token("secondary")],
+  "Action Inbox": [token("primary"), token("primary-pressed"), token("secondary")],
   Indigo: ["#4b42ba", "#383195", "#eeedff"],
   Teal: ["#006977", "#005460", "#def4f7"],
   Plum: ["#803b83", "#672f69", "#f7eafa"],
 } as const;
 type Settings = { accent: keyof typeof accents; radius: string; height: string };
-const base: Settings = { accent: "Oxide", radius: token("radius"), height: token("control-size") };
+const base: Settings = {
+  accent: "Action Inbox",
+  radius: token("radius"),
+  height: token("control-size"),
+};
 const radii = new Map([
-  [base.radius, "Foundry default"],
+  [base.radius, "Action Inbox default"],
   ...[0, 2, 4, 8, 12, 16].map((px): [string, string] => [px / 16 + "rem", px + " px"]),
 ]);
 const heights = new Map([
-  [base.height, "Foundry default"],
+  [base.height, "Action Inbox default"],
   ...[48, 52, 56].map((px): [string, string] => [`max(${px}px, ${px / 16}rem)`, px + " px"]),
 ]);
 const Theme = createContext<{

@@ -1,15 +1,20 @@
+import { registerDailyApprovals } from "./daily-approvals.js";
+import { registerVehicleEntries, vehiclePilotEnabled } from "./vehicle-entry.js";
+import type { AuthorizePermitAccess } from "./daily-permit-access.js";
+import { registerDailyDrafts } from "./daily-drafts.js";
 import { createHash } from "node:crypto";
-import { desc, eq, and } from "drizzle-orm";
+import { desc, eq, and, isNull } from "drizzle-orm";
 import type { FastifyInstance, FastifyRequest } from "fastify";
 import type { TypeBoxTypeProvider } from "@fastify/type-provider-typebox";
 import { fromNodeHeaders } from "better-auth/node";
 import { Type, type Static } from "typebox";
+import { mfaRequired } from "./config.js";
 import { lockInstallation, type Database, type Reader } from "./db/database.js";
 import { administrators, audit, companies, companyUsers, organizationUnits, installations, licenses, permitAreaAssignments, permitRoles, receipts } from "./db/schema.js";
-import { hasAdminRole, verifyAdmin, verifyMfa, type Actor, type Auth } from "./identity.js";
+import { hasAdminRole, hasEnrolledAuthenticator, verifyAccessSession, verifyAdmin, type Actor, type Auth } from "./identity.js";
 import { bindingSchema, product, uuidSchema, verifyLicense, type Binding, type Clock, type VerificationKeys } from "./license.js";
 import { permitPermissions, roleExamples } from "./permit-permissions.js";
-import { registerPermitAreaAssignments } from "./permit-area-assignments.js";
+import { employeeWorkspaceAccess, registerPermitAreaAssignments } from "./permit-area-assignments.js";
 import { insertPlantDefault, registerPermitAreas } from "./permit-areas.js";
 import { registerContractors } from "./contractors.js";
 import { companyHandoff, registerCompanyHandoff } from "./company-handoff.js";
@@ -36,7 +41,16 @@ const licenseStatus = Type.Union([
 ]);
 const stateSchema = Type.Object({
   stage,
+  account: Type.Optional(Type.Object({ name: Type.String(), email: Type.String() })),
+  supportContact: Type.Optional(Type.Object({ name: Type.String(), email: Type.String() })),
+  employeeWorkspace: Type.Optional(Type.Object({
+    companyName: Type.String(), employeeId: uuidSchema, draftAreaIds: Type.Array(uuidSchema),
+    canCreate: Type.Boolean(), canReview: Type.Boolean(),
+    vehicleEntry: Type.Optional(Type.Boolean()),
+  })),
   onboardingComplete: Type.Optional(Type.Literal(true)),
+  companyAdminId: Type.Optional(uuidSchema),
+  vehicleEntry: Type.Optional(Type.Boolean()),
   providerSetup: Type.Optional(Type.Object({
     administratorName: Type.String(),
     clientName: Type.String(),
@@ -94,7 +108,10 @@ const permitRoleSchema = Type.Object({
   permissions: rolePermissions,
 });
 const rolesSchema = Type.Object({
-  roles: Type.Array(permitRoleSchema),
+  roles: Type.Array(Type.Object({
+    ...permitRoleSchema.properties,
+    permissions: Type.Array(Type.String({ maxLength: 64 }), { maxItems: permissionIds.length, uniqueItems: true }),
+  })),
   groups: Type.Array(Type.Object({
     name: Type.String(),
     permissions: Type.Array(Type.Object({ id: Type.String(), name: Type.String(), description: Type.String() })),
@@ -140,7 +157,10 @@ async function requireActor(auth: Auth, request: FastifyRequest): Promise<Actor>
 async function requireAdministrator(db: Reader, actor: Actor) {
   const installation = await installationFrom(db);
   if (!installation || !await verifyAdmin(db, actor, installation.companyId)) {
-    throw new Problem(403, "MFA_OR_ROLE_REQUIRED", "An authorized administrator must verify their authenticator");
+    if (mfaRequired()) {
+      throw new Problem(403, "MFA_OR_ROLE_REQUIRED", "An authorized administrator must verify their authenticator");
+    }
+    throw new Problem(403, "ADMIN_REQUIRED", "Sign in as an authorized administrator");
   }
   return installation;
 }
@@ -204,14 +224,48 @@ export function registerSetup(app: FastifyInstance, context: SetupContext | unde
       const installation = await installationFrom(db);
       if (!installation || status(await licenseFrom(db, installation.id), await clock()) !== "active")
         throw new Problem(403, "ACTIVE_LICENSE_REQUIRED", "An active license and trusted plant clock are required");
-      if (!await verifyMfa(db, actor))
-        throw new Problem(403, "MFA_REQUIRED", "Verify your authenticator to accept the handoff");
+      if (!await verifyAccessSession(db, actor)) {
+        if (mfaRequired()) throw new Problem(403, "MFA_REQUIRED", "Verify your authenticator to accept the handoff");
+        throw new Problem(401, "SIGN_IN_REQUIRED", "Sign in to continue");
+      }
       const [company] = await db.select().from(companies).where(eq(companies.id, installation.companyId));
       if (!company) throw new Problem(404, "COMPANY_NOT_FOUND", "Company not found");
       return { company, actor };
     },
   });
 
+  const authorizePermit: AuthorizePermitAccess = async (db, request) => {
+    const { auth, clock } = runtime();
+    const actor = await requireActor(auth, request);
+    const installation = await installationFrom(db);
+    const time = await clock();
+    const term = installation && await licenseFrom(db, installation.id);
+    if (!installation || !term || status(term, time) !== "active" ||
+        await hasAdminRole(db, actor.id, installation.companyId) || !await verifyAccessSession(db, actor))
+      throw new Problem(403, "MEMBER_REQUIRED", "Sign in as a verified operational employee");
+    const [company] = await db.select().from(companies).where(eq(companies.id, installation.companyId));
+    const [member] = await db.select().from(companyUsers).where(and(
+      eq(companyUsers.companyId, installation.companyId), eq(companyUsers.authUserId, actor.id)));
+    if (!company || !member || member.disabledAt) throw new Problem(403, "MEMBER_REQUIRED", "Employee access required");
+    return { company, member, now: time.now, licenseStarts: term.startsAt, licenseEnds: term.endsAt };
+  };
+  registerDailyDrafts(app, context?.db, authorizePermit);
+  const authorizeCompanyPermit: import("./daily-permit-access.js").AuthorizeCompanyPermitAccess = async (db, request) => {
+    const { auth, clock } = runtime();
+    const actor = await requireActor(auth, request);
+    const installation = await requireAdministrator(db, actor);
+    const time = await clock();
+    if (status(await licenseFrom(db, installation.id), time) !== "active")
+      throw new Problem(403, "ACTIVE_LICENSE_REQUIRED", "An active license and trusted plant clock are required");
+    const handoff = await companyHandoff(db, installation.companyId);
+    if (!handoff?.acceptedAt || handoff.clientUserId !== actor.id)
+      throw new Problem(403, "COMPANY_ADMIN_REQUIRED", "Sign in as the Company Admin to open this register");
+    const [company] = await db.select().from(companies).where(eq(companies.id, installation.companyId));
+    if (!company) throw new Problem(404, "COMPANY_NOT_FOUND", "Company not found");
+    return { company, now: time.now, employeeId: handoff.recipientId };
+  };
+  registerDailyApprovals(app, context?.db!, authorizePermit, authorizeCompanyPermit);
+  registerVehicleEntries(app, context?.db!, authorizePermit, authorizeCompanyPermit);
   registerPermitAreas(app, context?.db, authorizeOnboarding);
   registerPermitAreaAssignments(app, context, authorizeOnboarding);
   registerContractors(app, context?.db, authorizeOnboarding);
@@ -233,21 +287,39 @@ export function registerSetup(app: FastifyInstance, context: SetupContext | unde
     const installation = await installationFrom(db);
     if (!installation) return { stage: "bootstrap" };
     const current = await getSession(auth, request);
-    if (!current) return { stage: "sign-in" };
+    if (!current) {
+      const handoff = await companyHandoff(db, installation.companyId);
+      const [supportContact] = handoff?.acceptedAt && handoff.clientUserId ? await db.select({
+        name: companyUsers.name, email: companyUsers.email,
+      }).from(companyUsers).innerJoin(administrators, and(
+        eq(administrators.companyId, companyUsers.companyId), eq(administrators.userId, companyUsers.authUserId),
+      )).where(and(
+        eq(companyUsers.companyId, installation.companyId), eq(companyUsers.id, handoff.recipientId),
+        eq(companyUsers.authUserId, handoff.clientUserId), isNull(companyUsers.disabledAt),
+      )) : [];
+      return { stage: "sign-in", supportContact };
+    }
     const actor = { id: current.user.id, sessionId: current.session.id };
+    const account = { name: current.user.name, email: current.user.email };
+    const requireMfa = mfaRequired();
+    const enrolled = hasEnrolledAuthenticator(current.user);
     if (!await hasAdminRole(db, actor.id, installation.companyId)) {
       const [member] = await db.select().from(companyUsers).where(and(
         eq(companyUsers.companyId, installation.companyId), eq(companyUsers.authUserId, actor.id),
       ));
       if (!member || member.disabledAt) return { stage: "unauthorized" };
-      if (status(await licenseFrom(db, installation.id), await clock()) !== "active") return { stage: "member-restricted" };
-      if (!current.user.twoFactorEnabled) return { stage: "enroll" };
-      if (!await verifyMfa(db, actor)) return { stage: "verify" };
+      const time = await clock();
+      if (status(await licenseFrom(db, installation.id), time) !== "active") return { stage: "member-restricted" };
+      if (requireMfa && !enrolled) return { stage: "enroll" };
+      if (requireMfa && !await verifyAccessSession(db, actor)) return { stage: "verify" };
       const handoff = await companyHandoff(db, installation.companyId);
-      return { stage: handoff && !handoff.acceptedAt && handoff.recipientId === member.id ? "handoff" : "member" };
+      if (handoff && !handoff.acceptedAt && handoff.recipientId === member.id) return { stage: "handoff", account };
+      const [company] = await db.select({ name: companies.displayName }).from(companies).where(eq(companies.id, installation.companyId));
+      return { stage: "member", account, employeeWorkspace: { companyName: company?.name ?? "Permit to Work", employeeId: member.id, vehicleEntry: vehiclePilotEnabled(),
+        ...await employeeWorkspaceAccess(db, installation.companyId, member, enrolled, time.now) } };
     }
-    if (!current.user.twoFactorEnabled) return { stage: "enroll" };
-    if (!await verifyAdmin(db, { id: current.user.id, sessionId: current.session.id }, installation.companyId)) {
+    if (requireMfa && !enrolled) return { stage: "enroll" };
+    if (requireMfa && !await verifyAdmin(db, actor, installation.companyId)) {
       return { stage: "verify" };
     }
     const term = await licenseFrom(db, installation.id);
@@ -260,12 +332,14 @@ export function registerSetup(app: FastifyInstance, context: SetupContext | unde
     const [client] = provider ? await db.select({ name: companies.displayName }).from(companies)
       .where(eq(companies.id, installation.companyId)) : [];
     return {
+      account,
       ...(client && { providerSetup: {
         administratorName: current.user.name, clientName: client.name,
         handoffPending: Boolean(handoff && !handoff.acceptedAt),
       } }),
-      ...(handoff?.clientUserId === actor.id && { onboardingComplete: true as const }),
+      ...(handoff?.clientUserId === actor.id && { onboardingComplete: true as const, companyAdminId: handoff.recipientId }),
       stage: currentStatus === "active" ? "company" : currentStatus === "not-installed" ? "activate" : "restricted",
+      vehicleEntry: vehiclePilotEnabled(),
       license,
     };
   });

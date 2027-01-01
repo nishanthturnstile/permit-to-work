@@ -2,6 +2,7 @@ import { and, desc, eq, isNull } from "drizzle-orm";
 import type { FastifyInstance, FastifyRequest } from "fastify";
 import type { TypeBoxTypeProvider } from "@fastify/type-provider-typebox";
 import { Type, type Static } from "typebox";
+import { mfaRequired } from "./config.js";
 import { lockInstallation, type Database, type Reader } from "./db/database.js";
 import { audit, companies, companyUsers, organizationUnits, permitAreaAssignments, permitAreas, permitRoles, user } from "./db/schema.js";
 import type { Actor } from "./identity.js";
@@ -73,15 +74,37 @@ function validDay(day: string) {
 
 export function assignmentStatus(
   row: Assignment,
-  employee: { disabledAt: Date | null; enrolled: boolean | null },
+  employee: { disabledAt: Date | null; authUserId: string | null; enrolled: boolean | null },
   today: string,
 ): Static<typeof statusSchema> {
   if (row.revokedAt) return "revoked";
   if (employee.disabledAt) return "disabled";
   if (row.validFrom > today) return "scheduled";
   if (row.validTo && row.validTo < today) return "expired";
-  if (!employee.enrolled) return "pending";
+  if (!employee.authUserId || (mfaRequired() && !employee.enrolled)) return "pending";
   return "active";
+}
+
+export async function employeeWorkspaceAccess(
+  db: Reader, companyId: string, member: typeof companyUsers.$inferSelect, enrolled: boolean, now: Date,
+) {
+  const grants = await db.select({ assignment: permitAreaAssignments, permissions: permitRoles.permissions,
+    timeZone: organizationUnits.timeZone,
+  }).from(permitAreaAssignments)
+    .innerJoin(permitRoles, eq(permitRoles.id, permitAreaAssignments.roleId))
+    .innerJoin(permitAreas, eq(permitAreas.id, permitAreaAssignments.areaId))
+    .innerJoin(organizationUnits, eq(organizationUnits.id, permitAreas.plantId))
+    .where(and(eq(permitAreaAssignments.employeeId, member.id), isNull(permitAreaAssignments.revokedAt),
+      eq(permitRoles.companyId, companyId), eq(organizationUnits.companyId, companyId)));
+  const active = grants.filter(({ assignment, timeZone }) => timeZone &&
+    assignmentStatus(assignment, { ...member, enrolled }, dayInPlant(now, timeZone)) === "active");
+  const permissions = new Set(active.flatMap((grant) => grant.permissions));
+  return {
+    canCreate: permissions.has("permit.create"),
+    canReview: ["permit.review", "permit.approve", "permit.reject", "permit.vehicle_gate"].some(permission => permissions.has(permission)),
+    draftAreaIds: [...new Set(active.filter((grant) => grant.permissions.includes("permit.create"))
+      .map((grant) => grant.assignment.areaId))].sort(),
+  };
 }
 
 async function areaScope(db: Reader, company: Company, plantId: string, areaId?: string) {
@@ -101,7 +124,7 @@ async function roster(db: Reader, companyId: string, scope: Awaited<ReturnType<t
   const today = dayInPlant(now, timeZone);
   const people = await db.select({
     id: companyUsers.id, name: companyUsers.name, email: companyUsers.email, roleId: companyUsers.roleId,
-    disabledAt: companyUsers.disabledAt, enrolled: user.twoFactorEnabled,
+    disabledAt: companyUsers.disabledAt, authUserId: companyUsers.authUserId, enrolled: user.twoFactorEnabled,
   }).from(companyUsers).leftJoin(user, eq(user.id, companyUsers.authUserId))
     .where(eq(companyUsers.companyId, companyId)).orderBy(companyUsers.name, companyUsers.email);
   const roles = await db.select({ id: permitRoles.id, name: permitRoles.name, permissions: permitRoles.permissions })

@@ -1,4 +1,4 @@
-import { type AnyPgColumn, bigint, boolean, check, date, index, integer, jsonb, pgTable, primaryKey, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
+import { type AnyPgColumn, bigint, boolean, check, date, foreignKey, index, integer, jsonb, pgTable, primaryKey, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
 import { sql } from "drizzle-orm";
 import { session, user } from "./auth-schema.js";
 
@@ -26,6 +26,11 @@ export const installations = pgTable("installations", {
   id: uuid().unique().notNull(),
   companyId: uuid("company_id").unique().notNull().references(() => companies.id),
 }, (row) => [check("one_installation", sql`${row.singleton} = true`)]);
+
+export const authenticationPolicy = pgTable("authentication_policy", {
+  singleton: boolean().primaryKey().default(true),
+  mfaRequired: boolean("mfa_required").notNull(),
+}, (row) => [check("one_authentication_policy", sql`${row.singleton} = true`)]);
 
 export const administrators = pgTable("administrators", {
   companyId: uuid("company_id").notNull().references(() => companies.id),
@@ -174,3 +179,95 @@ export const companyHandoffs = pgTable("company_handoffs", {
 }, (row) => [
   check("company_handoff_accepted", sql`(${row.clientUserId} is null) = (${row.acceptedAt} is null)`),
 ]);
+
+export const dailyDrafts = pgTable("daily_drafts", {
+  id: uuid().primaryKey(),
+  requesterId: uuid("requester_id").notNull().references(() => companyUsers.id),
+  areaId: uuid("area_id").notNull().references(() => permitAreas.id),
+  revision: integer().notNull(),
+  updatedAt: instant("updated_at").notNull(),
+  content: jsonb().$type<import("../daily-draft-content.js").DraftContent>().notNull(),
+}, row => [index("daily_drafts_requester").on(row.requesterId, row.updatedAt)]);
+
+export const dailyPermitRevisions = pgTable("daily_permit_revisions", {
+  permitId: uuid("permit_id").notNull().references(() => dailyDrafts.id),
+  revision: integer().notNull(),
+  submissionId: uuid("submission_id").notNull().unique(),
+  submissionDigest: text("submission_digest").notNull(),
+  areaId: uuid("area_id").notNull().references(() => permitAreas.id),
+  ownerId: uuid("owner_id").notNull().references(() => companyUsers.id),
+  safetyId: uuid("safety_id").notNull().references(() => companyUsers.id),
+  status: text().$type<import("../daily-approvals.js").PermitStatus>().notNull(),
+  submittedAt: instant("submitted_at").notNull(),
+  updatedAt: instant("updated_at").notNull(),
+  startsAt: instant("starts_at").notNull(),
+  finishesAt: instant("finishes_at").notNull(),
+  snapshot: jsonb().$type<import("../daily-approvals.js").PermitSnapshot>().notNull(),
+}, (row) => [
+  primaryKey({ columns: [row.permitId, row.revision] }),
+  index("daily_permit_revisions_area").on(row.areaId, row.updatedAt),
+]);
+
+export const dailyPermitDecisions = pgTable("daily_permit_decisions", {
+  operationId: uuid("operation_id").primaryKey(),
+  permitId: uuid("permit_id").notNull(),
+  revision: integer().notNull(),
+  stage: text().$type<import("../daily-approvals.js").ApprovalStage>().notNull(),
+  action: text().$type<import("../daily-approvals.js").ApprovalAction>().notNull(),
+  actorId: uuid("actor_id").notNull().references(() => companyUsers.id),
+  decidedAt: instant("decided_at").notNull(),
+  detail: jsonb().$type<import("../daily-approvals.js").DecisionDetail>().notNull(),
+});
+
+export const dailyPermitNumbers = pgTable("daily_permit_numbers", {
+  permitId: uuid("permit_id").primaryKey().references(() => dailyDrafts.id),
+  number: integer().notNull().generatedAlwaysAsIdentity().unique(),
+});
+
+export const dailyPermitClosures = pgTable("daily_permit_closures", {
+  permitId: uuid("permit_id").primaryKey(),
+  revision: integer().notNull(),
+  operationId: uuid("operation_id").notNull().unique(),
+  actorId: uuid("actor_id").notNull().references(() => companyUsers.id),
+  actorName: text("actor_name").notNull(),
+  closedAt: instant("closed_at").notNull(),
+  photo: text(),
+  digest: text().notNull(),
+}, (row) => [
+  foreignKey({ columns: [row.permitId, row.revision], foreignColumns: [dailyPermitRevisions.permitId, dailyPermitRevisions.revision] }),
+]);
+
+export const vehiclePermits = pgTable("vehicle_permits", {
+  id: uuid().primaryKey(),
+  plantId: uuid("plant_id").notNull().references(() => organizationUnits.id),
+  requesterId: uuid("requester_id").notNull().references(() => companyUsers.id),
+  number: integer().generatedAlwaysAsIdentity().notNull().unique(),
+  version: integer().notNull(),
+  status: text().$type<import("../vehicle-entry.js").VehicleStatus>().notNull(),
+  content: jsonb().$type<import("../vehicle-entry.js").VehicleDraft>().notNull(),
+  snapshot: jsonb().$type<import("../vehicle-entry.js").VehicleSnapshot>(),
+  securityId: uuid("security_id").references(() => companyUsers.id),
+  safetyId: uuid("safety_id").references(() => companyUsers.id),
+  updatedAt: instant("updated_at").notNull(),
+}, (row) => [index("vehicle_permits_plant").on(row.plantId, row.updatedAt)]);
+
+export const vehicleWorkLinks = pgTable("vehicle_work_links", {
+  vehicleId: uuid("vehicle_id").notNull().references(() => vehiclePermits.id),
+  workId: uuid("work_id").notNull().references(() => dailyDrafts.id),
+  releasedAt: instant("released_at"),
+}, (row) => [
+  primaryKey({ columns: [row.vehicleId, row.workId] }),
+  uniqueIndex("vehicle_work_current").on(row.workId).where(sql`${row.releasedAt} is null`),
+]);
+
+export const vehicleEvents = pgTable("vehicle_events", {
+  operationId: uuid("operation_id").primaryKey(),
+  vehicleId: uuid("vehicle_id").notNull().references(() => vehiclePermits.id),
+  actorId: uuid("actor_id").notNull().references(() => companyUsers.id),
+  actorName: text("actor_name").notNull(),
+  action: text().$type<import("../vehicle-entry.js").VehicleAction>().notNull(),
+  version: integer().notNull(),
+  occurredAt: instant("occurred_at").notNull(),
+  digest: text().notNull(),
+  reason: text().notNull(),
+}, (row) => [index("vehicle_events_permit").on(row.vehicleId, row.version)]);

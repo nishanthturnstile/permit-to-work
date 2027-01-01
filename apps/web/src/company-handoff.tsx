@@ -33,8 +33,9 @@ type ReviewProps = {
 };
 type Recipient = ReadCompanyReview200["candidates"][number];
 
-function accountStatus(person: Recipient) {
+function accountStatus(person: Recipient, mfaRequired: boolean) {
   if (!person.activated) return "Account setup needed";
+  if (!mfaRequired) return "Account active";
   return person.authenticatorReady ? "Authenticator set up" : "Authenticator setup needed";
 }
 export const companyReviewKey = ["company", "review"] as const;
@@ -315,20 +316,23 @@ export function CompanyReview({ openStep, openArea, reachable }: ReviewProps) {
                   <strong>{offer.recipient.name}</strong>
                   <p className="text-sm text-muted-foreground">{offer.recipient.email}</p>
                 </div>
-                <p className="font-semibold">{accountStatus(offer.recipient)}</p>
+                <p className="font-semibold">{accountStatus(offer.recipient, data.mfaRequired)}</p>
                 <p className="text-sm text-muted-foreground">
                   Prepared {displayTime(offer.offeredAt)}.
                 </p>
                 {offer.recipient.activated ? (
                   <p>
-                    Ask the client administrator to sign in at this installation and complete the
-                    authenticator step. They can then accept the handoff.
+                    {data.mfaRequired
+                      ? "Ask the client administrator to sign in and verify their authenticator before accepting the handoff."
+                      : "Ask the client administrator to sign in and accept the handoff."}
                   </p>
                 ) : (
                   <>
                     <p>
-                      Create a one-time link and share it directly with this person. They'll set
-                      their password and authenticator before accepting.
+                      Create a one-time link and share it directly with this person.{" "}
+                      {data.mfaRequired
+                        ? "They’ll set their password and authenticator before accepting."
+                        : "They’ll set their password before accepting."}
                     </p>
                     {setupLink && (
                       <div className="grid gap-2">
@@ -414,7 +418,9 @@ export function CompanyReview({ openStep, openArea, reachable }: ReviewProps) {
                     </NativeSelect>
                   </label>
                   {candidate && (
-                    <p className="text-sm text-muted-foreground">{accountStatus(candidate)}</p>
+                    <p className="text-sm text-muted-foreground">
+                      {accountStatus(candidate, data.mfaRequired)}
+                    </p>
                   )}
                   <p>
                     The client administrator signs in and accepts the transfer. Your provider access

@@ -19,7 +19,7 @@ test("the Foundry gallery and training permit share preview settings and preserv
   await expect(review).toHaveCSS("background-color", "rgb(128, 59, 131)");
   await review.click();
   const dialog = page.getByRole("dialog");
-  await expect(dialog).toHaveCSS("background-color", "rgb(255, 254, 250)");
+  await expect(dialog).toHaveCSS("background-color", "rgb(255, 255, 255)");
   await page.getByLabel("Review note").fill("Confirm the equipment tag.");
   const save = page.getByRole("button", { name: "Save preview note" });
   await expect(save).toBeDisabled();
@@ -28,13 +28,12 @@ test("the Foundry gallery and training permit share preview settings and preserv
   await save.click();
 
   await page.getByRole("tab", { name: "History" }).click();
-  await expect(page.getByText("Revision 2 submitted")).toBeVisible();
+  await expect(page.getByText("Permit submitted", { exact: true })).toBeVisible();
   await expect(page.getByText(/Preview note · Confirm/)).toBeVisible();
-  await scenario.selectOption("suspended");
-  await expect(page.getByText(/Hand-back pending/)).toBeVisible();
-  await expect(page.getByText("Work suspended")).toBeVisible();
-  await page.getByRole("button", { name: "View stop record" }).click();
-  await expect(dialog).toContainText("Performing lead");
+  await scenario.selectOption("closed");
+  await expect(page.getByText("Vikram Das closed the permit at 15:30 IST.", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "View closure" }).click();
+  await expect(dialog).toContainText("Closed by Vikram Das at 15:30 IST.");
   await page.keyboard.press("Escape");
 
   await scenario.selectOption("outage");

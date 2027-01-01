@@ -4,7 +4,12 @@ async function checkPreview() {
   try {
     const response = await fetch("/preview-revision.txt", { cache: "no-store" });
     const next = await response.text();
-    if (response.ok && /^\d+$/.test(next) && next !== revision) {
+    if (
+      response.ok &&
+      /^\d+$/.test(next) &&
+      next !== revision &&
+      window.dispatchEvent(new Event("ptw:before-preview-reload", { cancelable: true }))
+    ) {
       location.reload();
       return;
     }

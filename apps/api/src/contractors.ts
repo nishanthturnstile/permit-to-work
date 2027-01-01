@@ -31,6 +31,12 @@ const failure = {
 };
 type Access = (db: Reader, request: FastifyRequest) => Promise<{ company: { id: string }; actor: Actor }>;
 
+export function contractorReferenceMatch(name: string, type: "vendor-code" | "gstin" | "registration-number" | "other" | null, number: string | null) {
+  return number && type
+    ? and(eq(contractors.referenceType, type), sql`lower(${contractors.referenceNumber}) = lower(${number})`)
+    : and(isNull(contractors.referenceNumber), sql`lower(${contractors.name}) = lower(${name})`);
+}
+
 export function lookupActiveContractors(db: Reader, companyId: string, query: string) {
   const term = query.trim();
   return db.select({
@@ -103,9 +109,7 @@ export function registerContractors(app: FastifyInstance, db: Database | undefin
     if ((current?.revision ?? 0) !== revision)
       throw new Problem(409, "CONTRACTOR_CHANGED", "This contractor changed elsewhere. Reopen the saved record.");
 
-    const duplicate = referenceNumber && referenceType
-      ? and(eq(contractors.referenceType, referenceType), sql`lower(${contractors.referenceNumber}) = lower(${referenceNumber})`)
-      : and(isNull(contractors.referenceNumber), sql`lower(${contractors.name}) = lower(${name})`);
+    const duplicate = contractorReferenceMatch(name, referenceType, referenceNumber);
     const [conflict] = await tx.select({ id: contractors.id }).from(contractors)
       .where(and(eq(contractors.companyId, company.id), ne(contractors.id, id), duplicate)).limit(1);
     if (conflict) throw new Problem(409, "CONTRACTOR_ALREADY_LISTED", referenceNumber

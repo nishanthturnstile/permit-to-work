@@ -1,11 +1,18 @@
+import { DailyPermitRecords } from "./daily-permit-records";
+import type { ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useLocation } from "@tanstack/react-router";
-import type { ReadCompanyReview200 } from "@ptw/api-client";
+import {
+  listDailyPermits,
+  type ListDailyPermits200,
+  type ReadCompanyReview200,
+} from "@ptw/api-client";
 import { ArrowLeft, ArrowRight, Building2, ClipboardList, House } from "lucide-react";
-import { useEffect, useRef } from "react";
 import { Button, buttonVariants } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Empty, EmptyDescription, EmptyHeader } from "@/components/ui/empty";
 import { Message } from "@/components/message";
-import { Wordmark } from "@/components/wordmark";
+import { PermitFrame, type WorkspaceProps } from "./permit-frame";
 import { companyReviewKey, loadCompanyReview } from "./company-handoff";
 
 const destinations = [
@@ -27,14 +34,6 @@ const companyLinks = [
 ];
 
 type Review = ReadCompanyReview200;
-type WorkspaceProps = {
-  reachable: boolean;
-  authError: string;
-  signingOut: boolean;
-  onSignOut: () => void;
-  onCheckConnection: () => void;
-};
-
 function plantCoverage(data: Review) {
   const plants = new Map<string, { name: string; areas: number; gaps: number }>();
   for (const area of data.areas) {
@@ -52,7 +51,13 @@ function plantCoverage(data: Review) {
   );
 }
 
-function Dashboard({ data }: { data: Review }) {
+function Dashboard({
+  data,
+  activity,
+}: {
+  data: Review;
+  activity?: ListDailyPermits200["activity"];
+}) {
   const plants = plantCoverage(data);
   const namedAreas = plants.reduce((count, [, plant]) => count + plant.areas, 0);
   const gaps = plants.reduce((count, [, plant]) => count + plant.gaps, 0);
@@ -64,15 +69,25 @@ function Dashboard({ data }: { data: Review }) {
         <dl className="permit-status-list">
           <div>
             <dt>Company setup</dt>
-            <dd>{data.ready ? "Complete" : "Requires attention"}</dd>
+            <dd>
+              <Badge variant={data.ready ? "success" : "warning"}>
+                {data.ready ? "Complete" : "Requires attention"}
+              </Badge>
+            </dd>
           </div>
           <div>
             <dt>Administrator handoff</dt>
-            <dd>{data.offer?.acceptedAt ? "Accepted" : "Pending"}</dd>
+            <dd>
+              <Badge variant={data.offer?.acceptedAt ? "success" : "warning"}>
+                {data.offer?.acceptedAt ? "Accepted" : "Pending"}
+              </Badge>
+            </dd>
           </div>
           <div>
             <dt>Live permit work</dt>
-            <dd>Commissioning pending</dd>
+            <dd>
+              <Badge variant="warning">Commissioning pending</Badge>
+            </dd>
           </div>
         </dl>
       </section>
@@ -85,6 +100,26 @@ function Dashboard({ data }: { data: Review }) {
             Monitor permit activity across the company. Incident totals will appear here when
             incident records are available.
           </p>
+          {activity && (
+            <dl className="permit-activity-totals">
+              <div>
+                <dt>Pending approval</dt>
+                <dd>{activity.pending}</dd>
+              </div>
+              <div>
+                <dt>Issued</dt>
+                <dd>{activity.issued}</dd>
+              </div>
+              <div>
+                <dt>Closed</dt>
+                <dd>{activity.closed}</dd>
+              </div>
+              <div>
+                <dt>Rejected</dt>
+                <dd>{activity.rejected}</dd>
+              </div>
+            </dl>
+          )}
           <Link to="/workspace" hash="register" className={buttonVariants({ variant: "outline" })}>
             Open permit register <ArrowRight aria-hidden="true" />
           </Link>
@@ -114,15 +149,13 @@ function Dashboard({ data }: { data: Review }) {
                   {plant.areas} named {plant.areas === 1 ? "area" : "areas"}
                 </p>
               </div>
-              <span
-                className={plant.gaps ? "text-warning" : plant.areas ? "text-success" : undefined}
-              >
+              <Badge variant={plant.gaps ? "warning" : plant.areas ? "success" : "default"}>
                 {plant.gaps
                   ? `${plant.gaps} need coverage`
                   : plant.areas
                     ? "Covered"
                     : "No named areas"}
-              </span>
+              </Badge>
             </li>
           ))}
         </ul>
@@ -132,19 +165,21 @@ function Dashboard({ data }: { data: Review }) {
 }
 
 export function PermitWorkspace({
+  account,
   reachable,
   authError,
   signingOut,
   onSignOut,
   onCheckConnection,
-}: WorkspaceProps) {
+  employeeId,
+  verifiedAt,
+  vehicleEntry,
+}: WorkspaceProps & { employeeId: string; verifiedAt: number; vehicleEntry?: boolean }) {
   const hash = useLocation({ select: (location) => location.hash });
   const tab = destinations.find((item) => item.id === hash);
   const procedures = hash === "procedures";
   const title = procedures ? "Permit procedures" : (tab?.label ?? "Dashboard");
   const currentNav = procedures ? "company" : (tab?.id ?? "");
-  const heading = useRef<HTMLHeadingElement>(null);
-  const main = useRef<HTMLElement>(null);
   const review = useQuery({
     queryKey: companyReviewKey,
     queryFn: loadCompanyReview,
@@ -154,139 +189,119 @@ export function PermitWorkspace({
   });
   const data = reachable && !review.isError ? review.data : undefined;
 
-  useEffect(() => {
-    window.scrollTo(0, 0);
-    heading.current?.focus({ preventScroll: true });
-  }, [title]);
-
-  return (
-    <div className="permit-workspace">
-      <a
-        href="#workspace-main"
-        className="permit-skip"
-        onClick={(event) => {
-          event.preventDefault();
-          main.current?.focus();
-        }}
-      >
-        Skip to content
-      </a>
-      <header className="permit-topbar">
-        <div className="permit-topbar-inner">
-          <Link to="/workspace" aria-label="Permit to Work dashboard" className="permit-brand">
-            <Wordmark />
+  const activity = useQuery({
+    queryKey: ["company-permit-activity", employeeId],
+    enabled: reachable && title === "Dashboard",
+    refetchInterval: 15000,
+    gcTime: 0,
+    queryFn: async ({ signal }) => {
+      const response = await listDailyPermits({ queue: "company-register" }, { signal });
+      if (response.status !== 200 || response.data.employeeId !== employeeId)
+        throw new Error("The permit activity summary is unavailable.");
+      return response.data.activity ?? null;
+    },
+  });
+  const frame = (action: ReactNode, body: ReactNode) => (
+    <PermitFrame
+      account={account}
+      reachable={reachable}
+      authError={authError}
+      signingOut={signingOut}
+      onSignOut={onSignOut}
+      onCheckConnection={onCheckConnection}
+      destinations={destinations}
+      currentNav={currentNav}
+      title={title}
+      companyName={data?.companyName}
+      accountRole="Company Admin"
+      canManageCompany
+      headingAction={action}
+      beforeHeading={
+        procedures && (
+          <Link to="/workspace" hash="company" className={buttonVariants({ variant: "ghost" })}>
+            <ArrowLeft aria-hidden="true" /> Company
           </Link>
-          <span className="permit-account">Company admin</span>
-          <Button variant="ghost" pending={signingOut} busyLabel="Signing out…" onClick={onSignOut}>
-            Sign out
-          </Button>
-        </div>
-      </header>
-      <div className="permit-frame">
-        <nav className="permit-nav" aria-label="Permit workspace">
-          <ul>
-            {destinations.map(({ id, label, icon: Icon }) => (
-              <li key={label}>
-                <Link
-                  to="/workspace"
-                  hash={id}
-                  activeOptions={{ exact: true, includeHash: true }}
-                  aria-current={currentNav === id ? "page" : undefined}
-                >
-                  <Icon size={20} aria-hidden="true" />
-                  <span>{label}</span>
+        )
+      }
+    >
+      {body}
+    </PermitFrame>
+  );
+  if (title === "Register") {
+    return (
+      <DailyPermitRecords
+        queue="company-register"
+        vehicleEntry={vehicleEntry}
+        employeeId={employeeId}
+        verifiedAt={verifiedAt}
+        reachable={reachable}
+        frame={frame}
+        empty={
+          <Empty className="permit-empty">
+            <EmptyHeader>
+              <h2>No submitted permits</h2>
+              <EmptyDescription>Permits appear after submission.</EmptyDescription>
+            </EmptyHeader>
+          </Empty>
+        }
+      />
+    );
+  }
+  return frame(
+    null,
+    review.isError ? (
+      <div className="grid justify-items-start gap-3">
+        <Message kind="error">The workspace could not be loaded. {review.error.message}</Message>
+        <Button variant="outline" onClick={() => void review.refetch()}>
+          Retry
+        </Button>
+      </div>
+    ) : data ? (
+      <>
+        {title === "Dashboard" && (
+          <Dashboard
+            data={data}
+            activity={activity.isError ? undefined : (activity.data ?? undefined)}
+          />
+        )}
+        {title === "Company" && (
+          <section className="permit-destination" aria-labelledby="manage-company-title">
+            <h2 id="manage-company-title">Manage company</h2>
+            <p>
+              Manage company details, plant structure, area mappings, roles, users, employee
+              assignments, and contractors.
+            </p>
+            <ul className="permit-company-links">
+              <li>
+                <Link to="/workspace" hash="procedures">
+                  Permit procedures <ArrowRight size={18} aria-hidden="true" />
                 </Link>
               </li>
-            ))}
-          </ul>
-        </nav>
-        <main id="workspace-main" className="permit-main" tabIndex={-1} ref={main}>
-          <div className="permit-main-heading">
-            {procedures && (
-              <Link to="/workspace" hash="company" className={buttonVariants({ variant: "ghost" })}>
-                <ArrowLeft aria-hidden="true" /> Company
-              </Link>
-            )}
-            <h1 ref={heading} tabIndex={-1}>
-              {title}
-            </h1>
-            {data?.companyName && <p>{data.companyName}</p>}
-          </div>
-
-          {authError && <Message kind="error">{authError}</Message>}
-          {!reachable ? (
-            <div className="grid justify-items-start gap-3">
-              <Message kind="warning">The plant server connection could not be verified.</Message>
-              <Button variant="outline" onClick={onCheckConnection}>
-                Check connection
-              </Button>
-            </div>
-          ) : review.isError ? (
-            <div className="grid justify-items-start gap-3">
-              <Message kind="error">
-                The workspace could not be loaded. {review.error.message}
-              </Message>
-              <Button variant="outline" onClick={() => void review.refetch()}>
-                Retry
-              </Button>
-            </div>
-          ) : data ? (
-            <>
-              {title === "Dashboard" && <Dashboard data={data} />}
-              {title === "Company" && (
-                <section className="permit-destination" aria-labelledby="manage-company-title">
-                  <h2 id="manage-company-title">Manage company</h2>
-                  <p>
-                    Manage company details, plant structure, area mappings, roles, users, employee
-                    assignments, and contractors.
-                  </p>
-                  <ul className="permit-company-links">
-                    <li>
-                      <Link to="/workspace" hash="procedures">
-                        Permit procedures <ArrowRight size={18} aria-hidden="true" />
-                      </Link>
-                    </li>
-                    {companyLinks.map(({ id, label }) => (
-                      <li key={label}>
-                        <Link to="/onboarding" hash={id}>
-                          {label} <ArrowRight size={18} aria-hidden="true" />
-                        </Link>
-                      </li>
-                    ))}
-                  </ul>
-                </section>
-              )}
-              {procedures && (
-                <section className="permit-destination" aria-labelledby="procedure-editor-title">
-                  <h2 id="procedure-editor-title">Daily Work Permit</h2>
-                  <p>
-                    The procedure editor is the next setup step. It will define the required
-                    questions, review roles, and work windows for each plant.
-                  </p>
-                  <Link
-                    to="/onboarding"
-                    hash="review"
-                    className={buttonVariants({ variant: "outline" })}
-                  >
-                    Review area coverage <ArrowRight aria-hidden="true" />
+              {companyLinks.map(({ id, label }) => (
+                <li key={label}>
+                  <Link to="/onboarding" hash={id}>
+                    {label} <ArrowRight size={18} aria-hidden="true" />
                   </Link>
-                </section>
-              )}
-              {title === "Register" && (
-                <section className="permit-destination" aria-labelledby="register-title">
-                  <h2 id="register-title">Permit register</h2>
-                  <p>
-                    Company admins can monitor permits across all plants in this read-only register.
-                    Records will appear here when permit workflows are enabled.
-                  </p>
-                </section>
-              )}
-            </>
-          ) : (
-            <p role="status">Loading company status…</p>
-          )}
-        </main>
-      </div>
-    </div>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+        {procedures && (
+          <section className="permit-destination" aria-labelledby="procedure-editor-title">
+            <h2 id="procedure-editor-title">Daily Work Permit</h2>
+            <p>
+              The procedure editor is the next setup step. It will define the required questions,
+              review roles, and work windows for each plant.
+            </p>
+            <Link to="/onboarding" hash="review" className={buttonVariants({ variant: "outline" })}>
+              Review area coverage <ArrowRight aria-hidden="true" />
+            </Link>
+          </section>
+        )}
+      </>
+    ) : (
+      <p role="status">Loading company status…</p>
+    ),
   );
 }

@@ -16,9 +16,9 @@ Use a fictional plant with a Utilities area. Reuse the baseline across linked sc
 
 | Given | When | Then |
 | --- | --- | --- |
-| A requester has a valid Utilities posting and the plant has an approved basic profile. | They submit a job and the independent issuer and crew lead complete their steps. | The queue shows the correct actor at each stage. The work is active only after Start and stays outstanding until verified hand-back. See [Module 3](#module-3-daily-work-permit). |
+| A requester has a valid Utilities posting and the plant has an approved basic profile. | The requester submits, Area Owner reviews, and Safety approves. | Safety issues the permit with its approved work window. The requester later closes it when the work is complete. See [Module 3](#module-3-daily-work-permit). |
 | A replacement checklist becomes effective while one revision waits for review. | A different request is returned and corrected after the cutoff. | The unchanged submission keeps its profile. The corrected submission uses the new one and retains its decision history. See [Module 2](#module-2-plant-people-and-procedure). |
-| There is an outstanding hand-back when license coverage ends. | A custodian exports and an administrator later imports a renewal with a gap. | The archive still shows custody. Access to normal operations resumes only after the plant reconciles the outstanding work. See [Module 4](#module-4-records-and-continuity). |
+| There is an issued permit awaiting closure when license coverage ends. | A custodian exports and an administrator later imports a renewal with a gap. | The archive still shows the outstanding permit. Access to normal operations resumes only after the plant reconciles the outstanding work. See [Module 4](#module-4-records-and-continuity). |
 | A requester submits a Daily Work Permit for Sunday from outside the plant. | Security captures one worksite photo on the current revision. | Area Owner reviews, then Safety may approve using the same photo. See [REQ-015](#req-015). |
 | An admitted vehicle supports a lift on an approved job. | Security discovers an issue and cancels the Vehicle Entry Permit. | The permit no longer authorizes entry. Dependent lifting work is held and the vehicle's disposition remains visible. See [REQ-016](#req-016). |
 
@@ -26,11 +26,11 @@ Use a fictional plant with a Utilities area. Reuse the baseline across linked sc
 
 ### REQ-001
 
-**Commission access.** A local operator command registers the installation identity, company and one named initial administrator with license administration access. That administrator enrolls MFA and can import a license before operational access opens. After activation the administrator can save the company display name. Changing the display name preserves the company and installation IDs used to bind the license. Assign archive custody separately. Provide an audited local recovery path without internet or mail, and revoke affected sessions during recovery. Require MFA for privileged access and signing.
+**Commission access.** A local operator command registers the installation identity, company and one named initial administrator with license administration access. That administrator signs in and can import a license before operational access opens. After activation the administrator can save the company display name. Changing the display name preserves the company and installation IDs used to bind the license. Assign archive custody separately. Provide an audited local recovery path without internet or mail, and revoke affected sessions during recovery. Client installations default to email and password. The deployment operator can require MFA for all application access, including privileged actions and signing.
 
 ### REQ-002
 
-**Enforce the term.** Accept a signed license for this installation and company. Start is inclusive and end is exclusive. Allow future renewal to stage. A rejected import preserves the installed term. Issue, start, extension and revalidation require the full proposed window to fit uninterrupted installed coverage. At expiry or when time is untrusted, operational reads and actions are locked, including existing sessions and queued commands. Authorized custodian export, renewal administration and essential recovery remain available. Renewal never revives elapsed work.
+**Enforce the term.** Accept a signed license for this installation and company. Start is inclusive and end is exclusive. Allow future renewal to stage. A rejected import preserves the installed term. Issue and any applicable extension or revalidation require the full proposed window to fit uninterrupted installed coverage. At expiry or when time is untrusted, operational reads and actions are locked, including existing sessions and queued commands. Authorized custodian export, renewal administration and essential recovery remain available. Renewal never revives elapsed work.
 
 | Installation state | Allowed access, subject to the user's grant |
 | --- | --- |
@@ -43,7 +43,7 @@ Use a fictional plant with a Utilities area. Reuse the baseline across linked sc
 
 #### AC-001
 
-**First access.** Build the stack from a clean checkout, migrate an empty database and load the PWA. Bootstrap, sign in and complete mandatory MFA, export an activation request, import the matching signed response offline, then save the company display name. Restart with the same data and confirm the saved name and license. Test repeated bootstrap, wrong IDs, invalid signature and expired or future-only initial coverage. Check that a rejected import leaves valid coverage intact. Verify direct API access respects restricted setup and MFA even when called outside the PWA. Audited offline recovery revokes old sessions. Database loss or an incompatible schema fails readiness without reporting a successful save.
+**First access.** Build the stack from a clean checkout, migrate an empty database and load the PWA. Bootstrap, sign in, export an activation request, import the matching signed response offline, then save the company display name. Restart with the same data and confirm the saved name and license. Test repeated bootstrap, wrong IDs, invalid signature and expired or future-only initial coverage. Check that a rejected import leaves valid coverage intact. Verify direct API access respects setup restrictions and the installation's MFA policy. Exercise the default password-only flow and the enabled MFA flow, including existing authenticator enrollments. Verify that enabling MFA blocks password-only sessions from protected operations. Audited offline recovery revokes old sessions. Database loss or an incompatible schema fails readiness without reporting a successful save.
 
 ## Module 2. Plant, people and procedure
 
@@ -51,19 +51,19 @@ Use a fictional plant with a Utilities area. Reuse the baseline across linked sc
 
 **Set up the company and worksite.** After license activation, the named provider Super Admin configures the client installation in a desktop workspace and hands administration to a named client admin. Define 2–10 organization levels, including the company root and one designated plant level. Map units below each plant to exactly one area. New units start in Default Area. Named areas draw units from their own plant's Default Area. See the [company onboarding plan](../implementation-plans/t002-company-onboarding.md) for the setup and handoff workflow.
 
-A company administrator manually onboards and disables named local users and assigns scoped roles. Use the local person directory for employee search. Selecting a person by their stable ID fills the employee name and snapshots it when submitted. A name change updates future selections and preserves signed history. The launch assumption is about 50 users. FLS means the existing Flowlink Systems application and is contextual reference. Local provisioning and search operate independently of FLS and external identity providers. Keep the existing MFA and account recovery requirements.
+A company administrator manually onboards and disables named local users and assigns scoped roles. Use the local person directory for employee search. Selecting a person by their stable ID fills the employee name and snapshots it when submitted. A name change updates future selections and preserves signed history. The launch assumption is about 50 users. FLS means the existing Flowlink Systems application and is contextual reference. Local provisioning and search operate independently of FLS and external identity providers. Apply the installation's MFA policy and the existing account recovery requirements.
 
-Create company-defined roles from application permissions and grant permit authority through dated employee assignments to a plant area. Each area names an owner and may name a distinct second approver who acts after the owner. Preserve past grants for audit. Request, performing lead, Area Clearance, Area Owner, issuance, alternate coverage, policy publication, hand-back, archive custody, reconciliation, Safety and Security are separately granted capabilities. Permit procedures apply the appropriate role scope and independence at each decision.
+Create company-defined roles from application permissions and grant permit authority through dated employee assignments to a plant area. Each area names an owner and may name a distinct second approver who acts after the owner. Preserve past grants for audit. Request, Area Clearance, Area Owner, issuance, alternate coverage, policy publication, archive custody, reconciliation, Safety and Security are separately granted capabilities. Permit procedures apply the appropriate role scope and independence at each decision.
 
 **Company administrator.** After handoff, the client administrator maintains company details, organization structure, area mappings, roles, employee accounts, dated area assignments and the contractor directory. Disable employee accounts and mark contractors inactive to preserve historical references. Give the Company Admin read-only visibility of permit records across the company’s plants and summary monitoring for permit activity and incident counts. Apply existing field-level restrictions for sensitive operational details.
 
-The Company Admin account is for setup and oversight. Permit actions such as creating, submitting, returning, approving, rejecting, issuing, starting and closing a permit require an operational account with the applicable dated area assignment. Enforce this at each operational write endpoint when the workflow is introduced. Keep the existing requirement for separate approval stages and independent reviewers.
+The Company Admin account is for setup and oversight. Permit actions such as creating, submitting, returning, approving, rejecting, issuing and closing a permit require an operational account with the applicable dated area assignment. Enforce this at each operational write endpoint when the workflow is introduced. Keep the existing requirement for separate approval stages and independent reviewers.
 
 T002 adds the company contractor directory and stable lookup. Contractor sponsorship, dated work access and evidence belong to the permit workflows that use them.
 
 ### REQ-004
 
-**Publish a procedure.** Publish one effective profile per plant and permit-type selection. Configure implemented review steps, role slots, questions, required evidence and work windows. Preview area coverage. Maintain the plant's local time zone and holiday calendar. Submission or resubmission after a return uses the applicable profile and calendar decision, with a fresh revision and approvals. Preserve the prior submission and its decisions. A publication alone leaves an unchanged pending or issued revision pinned. Apply an explicit hold or replacement when a policy change must affect it immediately.
+**Publish a procedure.** Publish one effective profile per plant and permit-type selection. Configure implemented review steps, role slots, questions, required evidence and work windows. Preview area coverage. Maintain the plant's local time zone and holiday calendar. Submission or resubmission after a return uses the applicable profile and calendar decision, with a fresh revision and approvals. Preserve the prior submission and its decisions. A publication alone leaves an unchanged pending or issued revision pinned. A policy change requiring immediate effect follows the client’s plant procedure.
 
 ### Acceptance
 
@@ -79,27 +79,26 @@ T002 adds the company contractor directory and stable lookup. Contractor sponsor
 
 ### REQ-005
 
-**Prepare the work.** Capture scope, exact location and affected asset if applicable, employee or performing lead, crew, proposed window, risk assessment reference and required controls. Include Contractor Name for contractor-led work and Number of People. Count a complete roster automatically, or record a headcount where the plant allows a count without a full roster. Search employees in the local directory. Save incomplete drafts. Check the Initiator's mandatory fields before submission and check later-stage evidence when that actor acts.
+**Prepare the work.** Capture scope, exact location and affected asset if applicable, assigned employee, crew, proposed window, risk assessment reference and required controls. Include Contractor Name for contractor-led work and Number of People. Count a complete roster automatically, or record a headcount where the plant allows a count without a full roster. Search employees in the local directory. Save incomplete drafts. Check the Initiator's mandatory fields before submission and check later-stage evidence when that actor acts.
 
 **Default finish.** Selecting a finish date prefills **18:00 in the plant's local time**. The Initiator can explicitly choose a different finish in the draft within the permitted profile, including planned work after 18:00, or choose a supported permit type for a different shift. Reviewers approve the actual requested window. Reject submission or approval at or after the requested finish across permit types. On the standard shift, plan to submit, approve and finish work before 18:00. After issue, a later finish requires the extension in [REQ-010](#req-010) or a new authorization. Material amendments require recorded review and fresh signoffs.
 
 ### REQ-006
 
-**Issue and accept.** A qualified independent reviewer may return or issue the current revision according to the pinned profile. Record the Toolbox Talk (TBT) lead, time, topics or control reference, and crew participation. Before Start, the performing lead accepts the issued conditions and confirms the current crew was briefed. The server checks conditions again at Start. Every signoff records the named actor, role, statement, time and exact revision. Distinguish issued and awaiting acceptance, scheduled, active, suspended and elapsed authority in worklists and history.
+**Issue after Safety approval.** The Area Owner approves the current revision for Safety review. The independent Safety approver then issues the permit. Both decisions record the actor, role, statement, time and exact revision. Keep the designated employee, contractor when applicable, and roster in the approved record. For this client, the assigned personnel coordinate execution at the site and the software records issuance and closure.
 
 **Reject before issue.** At a pending approval stage, the server must verify that the actor is the assigned approver for the permit's area and current stage, has the **Reject permit** permission through a valid assignment and is acting on the current unissued revision. Require a reason with non-whitespace text. Record the reason, actor, role, stage, time and revision with the final rejection. A returned request can be corrected and resubmitted. A rejected request ends and requires a new request for another decision.
 
 ### REQ-007
 
-**Return the worksite.** Crew records the outcome, required clearance references and outstanding conditions. Authorized plant staff verify the hand-back and accept custody. Ordinary cancellation is available before activation and while there is no outstanding custody or clearance obligation. An Area Clearance grant confers no cancellation authority. Apply the separate Security intervention in [REQ-016](#req-016) to issued or active permits. Keep outstanding obligations visible until resolved, and allow authorized hand-back after the work window ends to settle custody.
+**Close completed work.** Only the original requester can close the current issued revision. Require a verified operational session with current access to the permit area. Allow one optional completion photo. Record the actor, time and revision with the decision and move the permit to Closed. Closure is available after the approved work window ends. The work window itself stays part of the issued record and expiry alone leaves the permit awaiting closure.
 
-| Action | Work authority and custody result |
+| Action | Result |
 | --- | --- |
-| Return for correction | Reviewers can return a submitted revision before issue. Resubmission starts a new decision on the effective profile. |
-| Issue, accept, start | Issue authorizes consideration for Start within the window. Acceptance is bound to the issued revision. Only a successful Start grants active authority. |
-| Hold, suspend, elapse | Work authority is blocked. Preserve outstanding custody and clearances. Revalidate where the current window still permits it. After elapsed authority, use a linked replacement for new work. |
-| Material change after issue | Place the affected work on hold and require linked replacement with fresh approvals and acceptance. Keep the earlier revision and custody obligations visible. |
-| Hand back, reject, close | Stop work authority when hand-back is requested and record crew and clearance information. If the plant authority rejects it, retain outstanding conditions and identify the next responsible person. Closure records verified custody after required clearances are resolved. |
+| Return for correction | The requester can correct and resubmit for fresh approvals. |
+| Final Safety approval | The permit is issued with the approved work window. |
+| Work window ends | Register shows that the window elapsed and keeps the permit open for requester closure. |
+| Requester confirms closure | The record and its history remain available under Closed and All issued. |
 
 ### Acceptance
 
@@ -115,11 +114,11 @@ T002 adds the company contractor directory and stable lookup. Contractor sponsor
 
 #### AC-006
 
-**Acceptance and Start.** Accept the issued revision, capture the TBT record for the current crew, and require an authorized Start within its work and license windows. Add a basic authorized hold and show its reason. For a material change after issue, hold the old permit and start a linked replacement with fresh review and acceptance. Existing custody stays outstanding on the old permit. A missing required briefing or signature, hold, early start or elapsed window blocks activation. Keep a permit screen open across the work cutoff and check that it stops displaying active authority.
+**Issuance.** Verify that Safety approval immediately shows Issued in My Requests and scoped Registers. Check that the approval queue is cleared and that an elapsed issued record remains open for closure.
 
 #### AC-007
 
-**Hand-back and closure.** Crew records completion or incomplete work. Capture a required external clearance reference and its disposition. Reject a hand-back with unresolved conditions and verify that it stays outstanding without restoring authority to work. An authorized person verifies the external release and records how it was confirmed before closing. Cancel an unstarted permit with no outstanding obligations and deny cancellation from an Area Clearance-only account. An elapsed permit stays unresolved until hand-back is verified.
+**Requester closure.** Close one issued permit with a completion photo and another without one after its work window. Reopen the details and verify the actor, time, revision and optional evidence. Deny closure before issue and by other employees, reviewers, Company Admin, or a requester with revoked area access. Deny stale revisions. Retry a lost reply and confirm a single audit entry. Verify that a failed attachment leaves the permit issued and that closed records remain visible in history.
 
 ## Module 4. Records and continuity
 
@@ -141,6 +140,8 @@ After restore, a license gap or a formal switch to paper authority, keep affecte
 
 ## Module 5. Pilot work controls
 
+These pilot capabilities apply to separately approved rollout scope. The current client's Daily Work Permit follows the issuance and requester closure rules in Module 3.
+
 ### REQ-009
 
 **Attach and retain evidence.** Accept approved private photos or references, bind them to the right permit revision and field verification step, and carry them into the audit and archive.
@@ -155,7 +156,7 @@ The outgoing custodian records outstanding work and controls. An eligible incomi
 
 ### REQ-011
 
-**Support independent Safety review.** In the basic profile, the qualified area issuer issues, then the performing lead accepts. In the Area Owner and Safety profile, the Area Owner reviews without a mandatory photo. On an ordinary day the independent Safety signer with issuance authority attaches their approval photo and issues the permit. The Initiator may attach optional supporting evidence. For the Sunday/holiday path, apply [REQ-015](#req-015). Reviewers must each be independent of the requester and performing lead and distinct from each other. Both profiles use the same Start and hand-back rules and the signoff record defined in [REQ-006](#req-006).
+**Support independent Safety review.** In a basic profile, the qualified area issuer issues. In the Area Owner and Safety profile, the Area Owner reviews without a mandatory photo. On an ordinary day the independent Safety signer with issuance authority attaches their approval photo and issues the permit. The Initiator may attach optional supporting evidence. For the Sunday/holiday path, apply [REQ-015](#req-015). Reviewers must each be independent of the requester and assigned employee and distinct from each other. Use the signoff and requester closure rules in [REQ-006](#req-006) and [REQ-007](#req-007).
 
 ### Acceptance
 
@@ -181,7 +182,7 @@ The outgoing custodian records outstanding work and controls. An eligible incomi
 
 #### AC-015
 
-**Independent Safety route.** Run both profiles on the same build through acceptance, handover, permitted extension or revalidation, and closure. On an ordinary day, let the Area Owner approve without a photo and require the independent Safety signer to attach theirs. Reject one person covering both review stages. Verify publication preserves pending decisions and an explicit hold prevents work when required.
+**Independent Safety route.** Run both profiles on the same build through issuance, applicable extensions or interventions for the pilot scope, and closure. On an ordinary day, let the Area Owner approve without a photo and require the independent Safety signer to attach theirs. Reject one person covering both review stages. Verify publication preserves pending decisions and an explicit hold prevents work when required.
 
 ## Module 6. Commissioning and expansion
 
@@ -209,9 +210,11 @@ For vehicle-based lifting, capture driving licence details and expiry, vehicle r
 
 ### REQ-014
 
-**Authorize vehicle entry.** The Initiator creates the Vehicle Entry Permit. Safety reviews and approves. Security then verifies the vehicle and permit details and gives final entry approval. Apply the early Security photo step on Sundays and holidays under [REQ-015](#req-015). Keep the Safety and Security decisions separate. At the gate, recheck driver, vehicle, required verification, document validity and relevant permit status before recording admission.
+**Authorize vehicle entry.** The Initiator submits the known vehicle and driver details, selects the contractor when applicable, and assigns a scoped Security officer. At arrival the assigned officer verifies the missing details, vehicle, documents and checklist. One independent Safety officer with approval authority over all linked work then approves the Vehicle Entry Permit. Any eligible Security officer covering the plant gate can record admission after checking the current entry window, verification and work authorizations. Keep verification, Safety approval and admission separate in the record.
 
-Link the relevant PTW and Lifting Permit when applicable. Each record keeps its own revision, validity, approvals and status. Expose the linked status to authorized users without exposing restricted check details or cross-plant records. Use approved, in-date linked authorizations appropriate to the gate stage. Where work needs the arriving vehicle, require entry clearance before dependent work starts. An approved gate pass alone does not authorize lifting or PTW work. Use the shared extension and Security intervention rules. Safety can also reject Vehicle Entry after initial or final approval with a recorded reason.
+One Vehicle Entry Permit can link to multiple Daily Work Permits marked **External vehicle required** at the same plant. Each DWP can have one current vehicle permit. The entry window begins at the earliest linked work start and ends at the latest linked work finish. Recalculate draft windows when the selected work changes. Preserve reviewed windows and revision history. Give authorized users links in both directions and enforce field access for driver documents and verification. Each DWP follows its own approval process and work window. Show admission alongside its work status.
+
+The combined rollout adds applicable Lifting Permit links, linked work-start clearance, extensions, and post-approval intervention under the shared controls. Deliver the Sunday and holiday photo path under [REQ-015](#req-015).
 
 ### Acceptance
 
@@ -221,7 +224,7 @@ Link the relevant PTW and Lifting Permit when applicable. Each record keeps its 
 
 #### AC-019
 
-**Vehicle Entry Permit.** Run Initiator, Safety and Security in order. Pending or failed Security checks prevent entry. Link the approved PTW and lifting record without requiring dependent work to have started, then require the gate clearance to start that work. Exercise extension, rejection after Safety approval and after final approval, and denial of a cross-plant link. Confirm authorized users can see linked statuses and decision history.
+**Vehicle Entry Permit.** Link three DWPs and derive the earliest start and latest finish. Confirm the assigned Security officer verifies at arrival, one Safety officer approves, and another eligible Security officer can record admission. Block incomplete checks, stale or unauthorized links, premature admission and links across plants. Confirm bidirectional navigation, scoped Register results and named decisions. Exercise Lifting links, dependent work clearance, extension and post-approval rejection in the combined rollout.
 
 ## Module 8. Shared Security and approval operations
 
@@ -229,7 +232,7 @@ Link the relevant PTW and Lifting Permit when applicable. Each record keeps its 
 
 **Route Sunday and holiday evidence.** Use the local scheduled work or entry window against the plant's Sunday and holiday calendar. On the holiday route, the Initiator can submit without a photo. Immediately place the submitted revision in Security's queue. A scoped Security verifier independent of the Initiator captures and uploads one current photo before the permit is released for review. The participant records the photo once, with the permit revision, actor, time and applicable location or vehicle.
 
-For this plant's holiday PTW and lifting profiles with both approvals, route **Initiator → Security photo → Area Owner → Safety**. Both approvers see the same Security photo and can approve without adding their own. Require both review stages for the clarified holiday PTW workflow. For Vehicle Entry, apply the early Security photo before Safety review and retain Security's final gate-verification decision. That verifier can use the recorded photo. Upload alone grants no approval. Preserve historical photos. Require fresh evidence when a material change makes the prior photo or verification inapplicable.
+For this plant's holiday PTW and lifting profiles with both approvals, route **Initiator → Security photo → Area Owner → Safety**. Both approvers see the same Security photo and can approve without adding their own. Require both review stages for the clarified holiday PTW workflow. For Vehicle Entry, include the early Security photo before the Safety decision and keep gate admission after that decision. The gate officer can use the recorded photo. Preserve historical photos. Require fresh evidence when a material change makes the prior photo or verification inapplicable.
 
 ### REQ-016
 
@@ -239,7 +242,7 @@ Authorized Security can reject or cancel an approved or active PTW, Lifting, Veh
 
 ### REQ-017
 
-**Notify and audit decisions.** After committed final permit approval, notify the Initiator and the scoped Safety team. For Vehicle Entry this follows final Security approval. Use in-app delivery with durable retry on the plant server and one logical notification per recipient and approval event. Record approvals, rejections, extensions and cancellations with actor, scope, role, server time, relevant revisions, decision and evidence; retain reasons where required. Apply current authorization to related permit links, histories, photos and queue or notification deep links.
+**Notify and audit decisions.** After committed final permit approval, notify the Initiator and the scoped Safety team. Identify Vehicle Entry approval and actual gate admission as distinct events. Use in-app delivery with durable retry on the plant server and one logical notification per recipient and approval event. Record approvals, rejections, extensions and cancellations with actor, scope, role, server time, relevant revisions, decision and evidence; retain reasons where required. Apply current authorization to related permit links, histories, photos and queue or notification deep links.
 
 ### Acceptance
 
@@ -253,13 +256,13 @@ Authorized Security can reject or cancel an approved or active PTW, Lifting, Veh
 
 #### AC-022
 
-**Approval notifications and audit.** Deliver to the Initiator and scoped Safety after final approval, including a vehicle permit only after Security's final decision. Verify retries and restarts produce no duplicate recipient/event notices. Check that approval, rejection, extension and cancellation history follows the correct linked records and omits restricted verification details for unrelated roles.
+**Approval notifications and audit.** Deliver to the Initiator and scoped Safety after final approval. For Vehicle Entry, record Security admission as a distinct event following Safety approval. Verify retries and restarts produce no duplicate recipient/event notices. Check that approval, rejection, extension and cancellation history follows the correct linked records and omits restricted verification details for unrelated roles.
 
 ## Shared acceptance rules
 
 - Verify a successful journey and a failure or boundary case. For saved work, reopen from the normal entry point, test a retry after a lost reply and check access from an unauthorized account. Test empty and previous database migrations when applicable, and phone, desktop and keyboard journeys for UI work.
-- Scope work by the signed-in actor's live plant and area grants. Administration, work postings and approval authority are separate. Issuers must be independent of the requester and performing lead. Review steps that require independence must be completed by distinct people. Check qualification and delegation when the person acts. A missing signer requires eligible coverage or the plant's approved contingency.
-- Use authorized start and finish instants and show them in the plant's time zone. Work authority, plant custody and license access are separate facts. Elapsed and suspended permits remain visible as outstanding until custody is resolved. Retain historical revisions, decisions and evidence. Every new attempt at authorization uses the appropriate current checks.
+- Scope work by the signed-in actor's live plant and area grants. Administration, work postings and approval authority are separate. Issuers must be independent of the requester and assigned employee. Review steps that require independence must be completed by distinct people. Check qualification and delegation when the person acts. A missing signer requires eligible coverage or the plant's approved contingency.
+- Use authorized start and finish instants and show them in the plant's time zone. Work authority, plant custody and license access are separate facts. For this client, an elapsed issued permit remains visible until requester closure. Retain historical revisions, decisions and evidence. Every new attempt at authorization uses the appropriate current checks.
 - If the plant server is unreachable, show the last confirmed state and direct staff to the approved contingency. Keep authoritative actions tied to a server acknowledgement. If a reply is lost, check the original operation before deliberately retrying. Recover the authoritative record before normal issue resumes.
 
 ## Evidence for live use

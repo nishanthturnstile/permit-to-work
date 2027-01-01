@@ -154,7 +154,7 @@ export function DataDisplay() {
         <Card className="max-w-md">
           <CardHeader>
             <CardTitle>Inspect pump guard</CardTitle>
-            <CardDescription>DWP-023 · Rev 2 · Training</CardDescription>
+            <CardDescription>DWP-023 · Training</CardDescription>
           </CardHeader>
           <CardContent>
             <p>Utilities / Pump bay 2</p>
@@ -197,8 +197,8 @@ export function Navigation() {
             <TabsTrigger value="history">History</TabsTrigger>
           </TabsList>
           <TabsContent value="scope">Inspect the pump guard in Utilities.</TabsContent>
-          <TabsContent value="crew">Performing lead · Isha Shah</TabsContent>
-          <TabsContent value="history">Revision 2 returned for correction.</TabsContent>
+          <TabsContent value="crew">Assigned employee · Isha Shah</TabsContent>
+          <TabsContent value="history">Permit returned for correction.</TabsContent>
         </Tabs>
       </Section>
       <Section title="Pagination">
@@ -334,7 +334,7 @@ export function Overlays() {
               Revision
             </PopoverTrigger>
             <PopoverContent>
-              <PopoverTitle>Revision 2</PopoverTitle>
+              <PopoverTitle>Permit details</PopoverTitle>
               <PopoverDescription>Work location updated to Pump bay 2.</PopoverDescription>
             </PopoverContent>
           </Popover>
@@ -368,9 +368,9 @@ const records = [
     rev: 2,
     location: "Pump bay 2",
     scope: "Inspect pump guard",
-    status: "Suspended",
-    next: "Performing lead",
-    reason: "Work stopped at 15:30 IST. Hand-back pending.",
+    status: "Closed",
+    next: "Filed in Register",
+    reason: "Vikram Das closed the permit at 15:30 IST.",
   },
   {
     id: "DWP-024",
@@ -404,25 +404,21 @@ export function Register() {
               selected={record === current}
               onClick={() => select(record)}
             >
-              <span className="text-sm tabular-nums">
-                {record.id} · Rev {record.rev}
-              </span>
+              <span className="text-sm tabular-nums">{record.id}</span>
               <span className="font-semibold">{record.scope}</span>
               <Status name={record.status} />
             </RecordButton>
           ))}
         </div>
         <div className="flex flex-col gap-4 p-5" aria-live="polite">
-          <p className="text-sm tabular-nums">
-            {current.id} · Rev {current.rev} · Training
-          </p>
+          <p className="text-sm tabular-nums">{current.id} · Training</p>
           <h3 className="text-xl font-semibold">{current.scope}</h3>
           <p>{current.location}</p>
           <Status name={current.status} />
           <Message
             kind={
-              current.status === "Suspended"
-                ? "error"
+              current.status === "Closed"
+                ? "success"
                 : current.status === "Draft"
                   ? "info"
                   : "warning"

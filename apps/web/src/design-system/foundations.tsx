@@ -27,7 +27,7 @@ import { Section } from "./parts";
 
 export function Typography() {
   return (
-    <Section title="Barlow Condensed, Source Sans 3 and IBM Plex Mono">
+    <Section title="Source Sans 3 and IBM Plex Mono">
       <div className="divide-y">
         {[
           [
@@ -35,6 +35,12 @@ export function Typography() {
             "36–48 / 38–50 · 700",
             "Inspect pump guard",
             "font-heading text-[length:var(--screen-title-size)] leading-[1.05] font-bold",
+          ],
+          [
+            "Compact workspace title",
+            "24 / 28 · 700",
+            "My Requests",
+            "text-2xl leading-7 font-bold",
           ],
           [
             "Decision time",
@@ -77,7 +83,7 @@ export function Spacing() {
     <>
       <Section title="Spacing scale">
         <div className="flex flex-wrap gap-6">
-          {[4, 8, 12, 16, 24, 32].map((px) => (
+          {[2, 4, 6, 8, 12, 16, 24, 32].map((px) => (
             <div className="grid gap-2" key={px}>
               <div className="flex size-16 items-center justify-center rounded-md bg-muted">
                 <div className="h-8 bg-primary" style={{ width: px }} />

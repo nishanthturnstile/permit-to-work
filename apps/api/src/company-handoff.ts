@@ -3,6 +3,7 @@ import { and, eq, inArray, isNull } from "drizzle-orm";
 import type { FastifyInstance, FastifyRequest } from "fastify";
 import type { TypeBoxTypeProvider } from "@fastify/type-provider-typebox";
 import { Type } from "typebox";
+import { mfaRequired } from "./config.js";
 import { lockInstallation, type Database, type Reader } from "./db/database.js";
 import {
   administrators, audit, companies, companyHandoffs, companyUsers, contractors, organizationUnits,
@@ -35,6 +36,7 @@ const reviewSchema = Type.Object({
   ready: Type.Boolean(),
   offer: Type.Union([offerSchema, Type.Null()]),
   provider: Type.Boolean(),
+  mfaRequired: Type.Boolean(),
 });
 const receiptSchema = Type.Object({ acceptedAt: Type.String() });
 const recipientSchema = Type.Object({
@@ -178,7 +180,7 @@ export function registerCompanyHandoff(
     const { company, actor } = await access.review(tx, request);
     const review = await summarize(tx, company, await trustedNow());
     const provider = await access.provider(tx, company.id, actor);
-    return { ...review, provider };
+    return { ...review, provider, mfaRequired: mfaRequired() };
   }));
 
   routes.post("/api/company-settings/handoff", {

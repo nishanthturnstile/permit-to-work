@@ -29,6 +29,7 @@ import { Overview, Buttons, Feedback, Fields, Selection } from "./controls";
 import { Colors, Customize, ThemePreview } from "./theme";
 import { Icons, Spacing, Typography, Motion } from "./foundations";
 import { DataDisplay, Navigation, Overlays, Register } from "./patterns";
+import { ActionInbox, MyWorkInbox } from "./action-inbox";
 
 import { Studio, StudioBar, useTrainingPermit } from "./studio/studio";
 import "./gallery.css";
@@ -38,7 +39,7 @@ const overview = {
   name: "Overview",
   icon: LayoutGrid,
   view: Overview,
-  description: "Foundry components and patterns for Permit to Work.",
+  description: "Action Inbox components and patterns for Permit to Work.",
 };
 const groups = [
   {
@@ -154,6 +155,20 @@ const groups = [
   {
     title: "Patterns",
     items: [
+      {
+        id: "action-inbox",
+        name: "Action Inbox",
+        icon: ListChecks,
+        view: ActionInbox,
+        description: "Permit rows, grouped requests and the selected record using fictional data.",
+      },
+      {
+        id: "my-work-inbox",
+        name: "My Work inbox",
+        icon: ListChecks,
+        view: MyWorkInbox,
+        description: "Assigned reviews and a collapsible history of your decisions.",
+      },
       {
         id: "register",
         name: "Permit register",

@@ -68,7 +68,7 @@ function descendants(plantId: string, units: Unit[]) {
   return scoped;
 }
 
-async function readPlant(db: Reader, company: Company, plantId: string) {
+export async function readPlant(db: Reader, company: Company, plantId: string) {
   const units = await db.select().from(organizationUnits)
     .where(eq(organizationUnits.companyId, company.id)).orderBy(organizationUnits.name);
   if (!units.some(unit => unit.id === plantId && unit.levelId === company.hierarchyLevels?.plantId))

@@ -1,6 +1,6 @@
 # Permit to Work high-level implementation plan
 
-**Next planned work** — [T002](#t002) starts with the desktop company onboarding entry after license activation. T001 has a recorded synthetic acceptance pass.
+**Current client scope.** The Daily Work Permit preview covers submission, independent approval, issuance and requester closure. Later pilot controls and other permit types are separate rollout work.
 
 Use the [requirements](requirements.md) for proposed behavior and acceptance, the [product plan](product-plan.md) for release gates, the [architecture](architecture-and-tech-stack.md) for technical choices and the [design system](design-system.md) for each screen. **T** is a build task, **SYS/REQ** is a requirement, and **AC** is a worked acceptance case.
 
@@ -18,7 +18,7 @@ flowchart LR
 | Phase | Tasks | Needed for | Observable outcome |
 | --- | --- | --- | --- |
 | [1. Installation and plant setup](#1-installation-and-plant-setup) | T001–T003 | Development demonstration | Activate the installation and prepare one plant, area, authority roster and procedure. |
-| [2. One complete permit](#2-one-complete-permit) | T004–T007 | Development demonstration | Take one request from a draft through independent issue, Start and verified hand-back. |
+| [2. One complete permit](#2-one-complete-permit) | T004–T007 | Development demonstration | Take one request from a draft through independent issue and requester closure. |
 | [3. Export and recovery](#3-export-and-recovery) | T008–T009 | Development demonstration | Export through expiry, renew offline and return a restored plant to service after reconciliation. |
 | [4. Pilot work controls](#4-pilot-work-controls) | T010–T015 | First-plant qualification | Record evidence and handle stops, shift changes, extensions, overlaps and Safety review. |
 | [5. Lifting, vehicle entry and shared controls](#5-lifting-vehicle-entry-and-shared-controls) | T018–T022 | Combined customer rollout | Authorize lifting and entry, route holiday evidence, stop work across permit types and notify after final approval. |
@@ -54,8 +54,8 @@ Carry one synthetic worksite and one basic profile through the phase. Introduce 
 
 - [ ] **T004** · Initiator saves and submits a Daily Work Permit using local employee name lookup, Contractor Name and Number of People. Add the 18:00 default on the selected finish date and explicit draft override within policy. Verify the profile and requested window used at submission. After T003. Verify [AC-004](requirements.md#ac-004).
 - [ ] **T005** · The assigned reviewer returns or issues a request with a revision-bound signoff. An assigned approver with Reject permit permission can decline an unissued request with a recorded reason. Exercise T002 authority through the actual issue action and T003 profile behavior through correction and resubmission. After T004. Verify [AC-005](requirements.md#ac-005).
-- [ ] **T006** · Performing lead accepts, records the Toolbox Talk for the current crew and explicitly starts work. Add the basic hold and linked replacement after a material change. After T005. Verify [AC-006](requirements.md#ac-006).
-- [ ] **T007** · Add hand-back authority and complete worksite return, clearance references and authorized closure or ordinary pre-activation cancellation. Test cancellation denial for Area Clearance. Active Security intervention lands in T021. After T006. Verify [AC-007](requirements.md#ac-007).
+- [x] **T006** · Show Issued immediately after Safety approval for the client Daily Work Permit. Keep issued records visible after the work window ends while closure is outstanding. Verified [AC-006](requirements.md#ac-006) in the built synthetic installation.
+- [x] **T007** · Let the original requester close the current issued revision with one optional completion photo. Preserve attribution and approval history in My Requests and Register. Verified [AC-007](requirements.md#ac-007) in the built synthetic installation.
 
 ## 3. Export and recovery
 
@@ -76,8 +76,8 @@ Completion through T009 makes the application ready for the synthetic developmen
 ## 5. Lifting, vehicle entry and shared controls
 
 - [ ] **T018** · Deliver the Lifting Permit with relevant PTW link, applicable road documents, mandatory Insurance Agency Name, vehicle and equipment checks, and identified lifting tools and tackles. Add Security-only alcohol and fitness verification and a qualified lifting decision. Exercise the common extension rule. After T015. Verify [AC-018](requirements.md#ac-018).
-- [ ] **T019** · Deliver Vehicle Entry with Initiator submission, Safety review, final Security verification and approval, and links to relevant PTW and Lifting Permits. Require linked clearance at the applicable gate or work-start step. Reuse the common extension rule and support Safety rejection after approval. After T018. Verify [AC-019](requirements.md#ac-019).
-- [ ] **T020** · Route Sunday and holiday submissions to Security for one photo before their approval stages. Reuse that photo for Area Owner and Safety on work permits and retain the final Security gate decision for Vehicle Entry. Test holiday classification for an extension. After T019. Verify [AC-020](requirements.md#ac-020).
+- [ ] **T019** · Deliver the [Vehicle Entry workflow](../implementation-plans/vehicle-entry-permit.md) with multiple linked DWPs, Security verification, one Safety approval and recorded gate admission. Complete applicable Lifting links, linked work-start clearance, common extensions and post-approval rejection for the combined rollout after T018. Verify [AC-019](requirements.md#ac-019).
+- [ ] **T020** · Route Sunday and holiday submissions to Security for one photo before their approval stages. Reuse that photo for Area Owner and Safety on work permits, and carry it through Safety approval and gate admission for Vehicle Entry. Test holiday classification for an extension. After T019. Verify [AC-020](requirements.md#ac-020).
 - [ ] **T021** · Add an immediate hold and formal evidence-backed Security rejection or cancellation across approved and active permits. Enforce plant scope and protect downstream work, admission and outstanding hand-back. After T020. Verify [AC-021](requirements.md#ac-021).
 - [ ] **T022** · Notify the Initiator and scoped Safety team after final approval. Verify outbox retry, linked decision histories, restricted verification details and archive coverage. After T021. Verify [AC-022](requirements.md#ac-022).
 

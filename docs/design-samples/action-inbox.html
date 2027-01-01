@@ -1,0 +1,515 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Action Inbox · Permit to Work</title>
+<style>
+* { box-sizing: border-box; }
+body { margin: 0; font: 16px/1.45 system-ui, sans-serif; color: var(--foreground, #142b30); }
+button, input, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+button:focus-visible, input:focus-visible, select:focus-visible, summary:focus-visible, [tabindex="0"]:focus-visible {
+  outline: 3px solid var(--focus, #00635b); outline-offset: -3px;
+}
+[hidden] { display: none !important; }
+.demo {
+  --preview-width: 412px;
+  display: grid; grid-template-columns: minmax(0, var(--preview-width)) minmax(0, 1fr); gap: 16px;
+  max-width: 46rem; align-items: start; margin-inline: auto;
+}
+.guide {
+  background: var(--card, #eff5f4); color: var(--card-foreground, #142b30);
+  padding: 16px; border-radius: var(--radius, 8px); font-size: .875rem;
+}
+.guide h1, .guide h2, .guide p { margin: 0; }
+.guide h1 { font-size: 1.375rem; line-height: 1.15; }
+.guide h2 { font-size: .875rem; margin-top: 16px; }
+.guide p { margin-top: 6px; }
+.guide ol { padding-inline-start: 19px; margin: 6px 0 14px; }
+.guide li + li { margin-top: 6px; }
+.guide label { display: grid; gap: 4px; font-weight: 650; }
+.guide select, .guide button {
+  min-height: 48px; min-width: 48px; border: 1px solid var(--border, #647d78); border-radius: 6px;
+  background: var(--background, white); padding: 6px; color: inherit;
+}
+.guide button { margin-top: 8px; width: 100%; text-align: start; font-weight: 650; }
+.phone {
+  --surface: #fff;
+  --section: #eff5f4;
+  --ink: #142b30;
+  --secondary: #465f65;
+  --accent: #00635b;
+  --pressed: #004b44;
+  --selected: #e2f2ee;
+  --rule: #d5e3e0;
+  --outline: #647d78;
+  --neutral-text: #41536a;
+  --neutral-surface: #edf2f7;
+  --attention-text: #745112;
+  --attention-surface: #fff2d9;
+  --stop-text: #8f293c;
+  --stop-surface: #fce9ed;
+  --confirmed-text: #24584d;
+  --confirmed-surface: #e7f3ed;
+  --focus: var(--accent);
+  --target: max(48px, 3rem);
+  --gutter: .75rem;
+  --edge-start: max(var(--gutter), env(safe-area-inset-left));
+  --edge-end: max(var(--gutter), env(safe-area-inset-right));
+  height: 839px; display: flex; flex-direction: column; overflow: hidden;
+  background: var(--surface); color: var(--ink); border-radius: 10px; box-shadow: 0 0 0 1px var(--rule);
+  font-size: 1rem; line-height: 1.3; overflow-wrap: anywhere;
+}
+.phone :is(h1, h2, h3, p, ul, dl, dd) { margin: 0; }
+.phone ul { padding: 0; list-style: none; }
+.phone svg { display: block; width: 18px; height: 18px; flex: none; }
+.phone .small { font-size: .8125rem; line-height: 1.125rem; }
+.phone .muted { color: var(--secondary); }
+.gutter { padding-inline: var(--edge-start) var(--edge-end); }
+.masthead { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 4px; min-height: 52px; padding-top: env(safe-area-inset-top); border-bottom: 1px solid var(--rule); }
+.brand { display: flex; align-items: center; gap: 7px; padding-block: 3px; font-size: .9375rem; font-weight: 720; }
+.brand svg { color: var(--accent); }
+.account { display: grid; place-items: center; border: 0; background: transparent; min-height: var(--target); min-width: var(--target); padding: 4px; }
+.account span { display: grid; place-items: center; min-width: 28px; min-height: 28px; border-radius: 50%; background: var(--selected); color: var(--accent); font-size: .75rem; font-weight: 750; padding-inline: 4px; }
+.account-info { border-bottom: 1px solid var(--rule); background: var(--section); font-size: .875rem; padding-block: 8px; }
+.screen { flex: 1; min-height: 0; overflow: auto; scrollbar-width: thin; }
+.heading { padding-block: 10px; display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; justify-content: space-between; }
+.heading h1, .detail-title { font-size: 1.5rem; line-height: 1.75rem; font-weight: 720; letter-spacing: -.025em; }
+.heading p { margin-top: 2px; font-size: .875rem; }
+.control { min-height: var(--target); min-width: var(--target); border-radius: 6px; padding: 6px 10px; background: var(--surface); border: 1px solid var(--outline); font-size: .875rem; font-weight: 680; display: inline-flex; gap: 6px; align-items: center; justify-content: center; }
+.control svg { width: 16px; height: 16px; }
+.primary { color: white; background: var(--accent); border-color: var(--accent); }
+.primary:active { background: var(--pressed); }
+.primary:focus-visible { outline-color: white; }
+.quiet { color: var(--accent); border-color: transparent; }
+.section-band, .history-title {
+  min-height: 34px; display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding-block: 5px; background: var(--section); border-block: 1px solid var(--rule); font-size: .875rem; line-height: 1.25rem;
+}
+.section-band.needs { background: var(--selected); box-shadow: inset 3px 0 var(--accent); }
+.count { font-size: .8125rem; font-weight: 650; font-variant-numeric: tabular-nums; color: var(--secondary); margin-inline-start: auto; }
+.history-title { min-height: var(--target); cursor: pointer; font-weight: 700; }
+.history-title svg { width: 15px; height: 15px; color: var(--secondary); transform: rotate(90deg); }
+details[open] > .history-title svg { transform: rotate(-90deg); }
+.entry {
+  width: 100%; min-height: var(--target); border: 0; border-bottom: 1px solid var(--rule);
+  background: var(--surface); text-align: start; padding-block: 8px;
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px; overflow-wrap: anywhere;
+}
+@media (hover: hover) { .entry:hover { background: var(--section); } }
+.entry:active { background: var(--selected); }
+.entry > svg { color: var(--secondary); width: 14px; }
+.entry-copy { display: grid; gap: 2px; min-width: 0; }
+.entry-work { font-size: 1rem; line-height: 1.25rem; font-weight: 700; }
+.entry-place { color: var(--secondary); font-size: .875rem; line-height: 1.125rem; }
+.meta { display: flex; flex-wrap: wrap; align-items: baseline; gap: 3px 7px; font-size: .8125rem; line-height: 1.125rem; }
+.state { background: var(--neutral-surface); color: var(--neutral-text); border-radius: 4px; padding: 1px 5px; font-weight: 650; }
+.state[data-tone="attention"] { background: var(--attention-surface); color: var(--attention-text); }
+.state[data-tone="stop"] { background: var(--stop-surface); color: var(--stop-text); }
+.record-id, time { font-variant-numeric: tabular-nums; color: var(--secondary); }
+.cue { color: var(--accent); font-weight: 650; }
+.warning { color: var(--attention-text); font-weight: 650; }
+.restriction { color: var(--stop-text); font-weight: 650; }
+.bottom {
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px;
+  border-top: 1px solid var(--rule); padding-bottom: env(safe-area-inset-bottom);
+}
+.bottom button {
+  min-width: 0; min-height: 56px; padding: 4px 3px; border: 0; border-top: 3px solid transparent;
+  background: var(--surface); color: var(--secondary); font-size: .75rem; font-weight: 670;
+  display: grid; align-content: center; justify-items: center; gap: 3px; text-align: center; overflow-wrap: anywhere;
+}
+.bottom button[aria-current] { background: var(--selected); color: var(--accent); border-color: var(--accent); }
+.detail-head { padding-block: 2px 10px; }
+.detail-head p { font-size: .875rem; line-height: 1.125rem; margin-block: 4px; color: var(--secondary); }
+.detail-head .control { margin-inline-start: -8px; }
+.panel { border-top: 1px solid var(--rule); padding-block: 10px; }
+.panel h2 { font-size: .875rem; line-height: 1.25rem; margin-bottom: 4px; }
+.panel p, .panel dl { font-size: .875rem; line-height: 1.25rem; }
+.panel .control { margin-top: 8px; }
+.panel.emphasis { background: var(--section); }
+.panel.attention { background: var(--attention-surface); color: var(--attention-text); }
+.panel.stop { background: var(--stop-surface); color: var(--stop-text); }
+.panel.confirmed { background: var(--confirmed-surface); color: var(--confirmed-text); }
+.panel dl div { display: grid; grid-template-columns: minmax(0, 6rem) minmax(0, 1fr); gap: 8px; margin-bottom: 4px; }
+.panel dt { color: var(--secondary); }
+.panel dt, .panel dd { margin: 0; }
+.form-steps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; background: var(--section); }
+.form-steps button { min-height: var(--target); min-width: 0; padding: 4px 1px; background: transparent; border: 0; border-bottom: 3px solid transparent; font-size: .8125rem; font-weight: 650; overflow-wrap: anywhere; }
+.form-steps button[aria-current] { color: var(--accent); border-color: var(--accent); }
+.fields { display: grid; gap: 12px; padding-block: 10px; }
+.field { display: grid; gap: 4px; font-size: .875rem; font-weight: 650; }
+.field :is(input, select) {
+  width: 100%; min-width: 0; min-height: var(--target); border: 1px solid var(--outline); border-radius: 6px;
+  padding: 6px 8px; color: var(--ink); background: var(--surface); font-size: 1rem; font-weight: 400;
+}
+.filters { padding-block: 0 10px; display: grid; align-items: end; grid-template-columns: minmax(0, 1fr) minmax(0, .72fr); gap: 8px; }
+.filters label { min-width: 0; }
+.filters select { text-overflow: ellipsis; }
+.answers { margin: 6px 0 0; padding: 0; border: 0; min-width: 0; }
+.answers legend { font-size: .875rem; font-weight: 650; padding: 0; }
+.answers div { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 8px; }
+.answers label { min-height: var(--target); min-width: 0; border: 1px solid var(--outline); border-radius: 6px; display: flex; flex-wrap: wrap; gap: 4px; align-items: center; justify-content: center; padding: 4px; font-size: .875rem; }
+.answers input { accent-color: var(--accent); }
+.answers label:has(input:checked) { background: var(--selected); border-color: var(--accent); }
+.action-row { display: flex; flex-wrap: wrap; gap: 8px; }
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.phone { container-type: inline-size; }
+@container (max-width: 22rem) { .filters { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 38rem) {
+  .demo { grid-template-columns: minmax(0, var(--preview-width)); justify-content: center; }
+}
+</style>
+</head>
+<body>
+<main class="demo" aria-label="Action Inbox design sample">
+  <section class="phone" id="phone" aria-label="Interactive mobile workspace"></section>
+  <aside class="guide">
+    <h1>Action Inbox</h1>
+    <p>Permit to Work · Mobile design system</p>
+    <h2>Try these paths</h2>
+    <ol>
+      <li>Open the returned request and choose <strong>Edit and resubmit</strong> to preview the form.</li>
+      <li>Open the elapsed permit and preview <strong>Close permit</strong>. Watch where it moves after confirmation.</li>
+      <li>Switch to <strong>My Work</strong> or <strong>Register</strong> to compare the row layouts.</li>
+    </ol>
+    <label for="preview-width">Preview width
+      <select id="preview-width">
+        <option value="412">Pixel 7 · 412 px</option>
+        <option value="360">360 px</option>
+        <option value="320">320 px</option>
+      </select>
+    </label>
+    <button id="connection" type="button" aria-pressed="false">Simulate connection loss</button>
+    <p>Fictional records. Refresh the sample to reset it.</p>
+  </aside>
+</main>
+<script>
+const paths = {
+  mark: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M8 15l2 2 5-5"/>',
+  work: '<path d="m4 4-2 10v5a1 1 0 0 0 1 1h18a1 1 0 0 0 1-1v-5L20 4ZM2 14h6l2 3h4l2-3h6"/>',
+  requests: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M8 13h8M8 17h8"/>',
+  register: '<rect x="5" y="4" width="14" height="18" rx="2"/><path d="M9 2h6v4H9zM9 11h6m-6 5h6"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>',
+  next: '<path d="m9 6 6 6-6 6"/>',
+  back: '<path d="M19 12H5m7-7-7 7 7 7"/>'
+};
+function icon(name) {
+  return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + paths[name] + '</svg>';
+}
+
+const labels = {
+  returned: ['Returned for changes', 'attention'],
+  draft: ['Draft', 'neutral'],
+  owner: ['Awaiting Area Owner', 'attention'],
+  safety: ['Awaiting Safety', 'attention'],
+  issued: ['Issued', 'neutral'],
+  elapsed: ['Issued · Work window elapsed', 'stop'],
+  closed: ['Closed', 'neutral']
+};
+const requests = [
+  { key: 'DWP-001042', rev: 2, work: 'Replace pump coupling', place: 'Utilities / Pump bay 2', state: 'returned', canEdit: true,
+    reason: 'Add a worksite photo that shows the coupling and surrounding access.', time: '1 Jan, 10:42 IST' },
+  { key: 'DWP-001040', rev: 1, work: 'Inspect conveyor guard', place: 'Finishing / Line 2', state: 'elapsed', canClose: true,
+    window: '31 Dec, 13:00–17:00 IST' },
+  { key: 'DWP-001041', rev: 1, work: 'Replace damaged insulation on the north steam header', place: 'Utilities / Steam distribution corridor', state: 'safety',
+    window: '1 Jan, 11:30–15:00 IST', time: '1 Jan, 09:15 IST' },
+  { key: 'DWP-001039', rev: 1, work: 'Check cooling fan vibration', place: 'Utilities / Cooling tower', state: 'issued', canClose: true,
+    window: '1 Jan, 09:00–16:00 IST', ends: '1 Jan, 16:00 IST' },
+  { key: 'draft', work: 'Inspect overhead crane', place: 'Fabrication / Crane bay 4', state: 'draft', time: '1 Jan, 10:20 IST' },
+  { key: 'DWP-001038', rev: 1, work: 'Inspect belt drive', place: 'Fabrication / Service bay', state: 'closed', window: '31 Dec, 12:00–15:00 IST',
+    time: '31 Dec, 15:18 IST' }
+];
+const assignments = [
+  { key: 'DWP-001046', rev: 1, work: 'Inspect isolation for transfer pump', place: 'Utilities / Pump bay 1', state: 'owner',
+    window: '1 Jan, 11:00–13:30 IST', cutoff: '1 Jan, 13:30 IST' },
+  { key: 'DWP-001045', rev: 2, work: 'Service extraction fan', place: 'Finishing / Extraction room', state: 'safety',
+    window: '1 Jan, 12:00–14:10 IST', cutoff: '1 Jan, 14:10 IST', restriction: 'Safety coverage needed' }
+];
+const views = { work: 'My Work', requests: 'My Requests', register: 'Register' };
+const steps = ['Location', 'Job & crew', 'Safety', 'Review'];
+const phone = document.querySelector('#phone');
+const connection = document.querySelector('#connection');
+
+let view = 'requests';
+let screen = 'list';
+let record;
+let reachable = true;
+let accountOpen = false;
+let historyOpen = false;
+let returnId = '';
+let listPosition = 0;
+let search = '';
+let scope = 'open';
+let notice = '';
+
+function status(item) {
+  const [label, tone] = labels[item.state];
+  return '<span class="state" data-tone="' + tone + '">' + label + '</span>';
+}
+function identity(item) {
+  return item.rev ? item.key + ' · Rev ' + item.rev : 'Saved ' + item.time;
+}
+function row(item, next = '', timing = '') {
+  return '<li><button class="entry gutter" data-record="' + item.key + '"><span class="entry-copy">' +
+    '<strong class="entry-work">' + item.work + '</strong><span class="entry-place">' + item.place +
+    '</span><span class="meta">' + status(item) + '<span class="record-id">' + identity(item) +
+    '</span>' + timing + '</span>' + next + '</span>' + icon('next') + '</button></li>';
+}
+function cue(text, type = 'cue') {
+  return '<span class="small ' + type + '">' + text + '</span>';
+}
+function group(title, entries, priority = false) {
+  return entries.length ? '<section><h2 class="section-band gutter' + (priority ? ' needs' : '') + '">' +
+    title + '<span class="count">' + entries.length + '</span></h2><ul>' + entries.join('') + '</ul></section>' : '';
+}
+function requestList() {
+  const needs = requests.filter((item) => item.canEdit || (item.state === 'elapsed' && item.canClose));
+  const progress = requests.filter((item) => ['owner', 'safety', 'issued', 'returned', 'elapsed'].includes(item.state) && !needs.includes(item));
+  const drafts = requests.filter((item) => item.state === 'draft');
+  const history = requests.filter((item) => item.state === 'closed');
+  return group('Needs your action', needs.map((item) => row(item, cue(item.canEdit ? 'Edit and resubmit' : 'Close if work is complete'))), true) +
+    group('In progress', progress.map((item) => row(item, '', item.ends ? cue('Window ends ' + item.ends, 'muted') : ''))) +
+    group('Drafts', drafts.map((item) => row(item))) +
+    '<details id="request-history"' + (historyOpen ? ' open' : '') + '><summary class="history-title gutter">History<span class="count">' +
+    history.length + '</span>' + icon('next') + '</summary><ul>' + history.map((item) => row(item, cue('Closed ' + item.time, 'muted'))).join('') + '</ul></details>';
+}
+function reviewList() {
+  return group('Assigned reviews', assignments.filter((item) => !item.restriction).map((item) => row(item, cue('Review by ' + item.cutoff))), true) +
+    group('Needs attention', assignments.filter((item) => item.restriction).map((item) => row(item, cue(item.restriction, 'warning'))));
+}
+function registerRows() {
+  const issued = requests.filter((item) => ['issued', 'elapsed', 'closed'].includes(item.state));
+  const query = search.trim().toLowerCase();
+  const filtered = issued.filter((item) => (scope === 'all' || item.state !== 'closed') &&
+    (item.key.toLowerCase().includes(query) || item.work.toLowerCase().includes(query)));
+  return group(scope === 'open' ? 'Open permits' : 'All issued', filtered.map((item) => row(item, cue(item.window, 'muted')))) ||
+    '<div class="panel gutter"><p role="status">No permits match this view.</p><button class="control" data-do="clear">Clear search and scope</button></div>';
+}
+function registerList() {
+  return '<div class="filters gutter"><label class="field">Find a permit<input id="search" type="search" placeholder="Number or job"></label>' +
+    '<label class="field">Scope<select id="scope"><option value="open">Open permits</option><option value="all">All issued</option></select></label></div>' +
+    '<div id="register-rows">' + registerRows() + '</div>';
+}
+function workspace() {
+  const title = '<header class="heading gutter"><div><h1 tabindex="-1">' + views[view] + '</h1>' +
+    '<p class="muted">Plant 01 · Flowlink Systems</p></div>' +
+    (reachable && view === 'requests' ? '<button class="control primary" data-do="new">' + icon('plus') + 'New Permit</button>' : '') + '</header>';
+  if (!reachable) {
+    return title + '<section class="panel stop gutter" role="status"><h2>Plant server unreachable</h2>' +
+      '<p>Status unverified.</p></section><div class="panel gutter"><button class="control" data-do="connect">Check connection</button></div>';
+  }
+  const flash = notice ? '<div class="panel confirmed gutter" role="status">' + notice + '</div>' : '';
+  const content = { requests: requestList, work: reviewList, register: registerList }[view];
+  return title + flash + content();
+}
+
+function backButton(action, label) {
+  return '<button class="control quiet" data-do="' + action + '">' + icon('back') + label + '</button>';
+}
+function mainAction(action, label) {
+  return '<button class="control primary" data-do="' + action + '">' + label + '</button>';
+}
+function detailHead(title, context, back, destination) {
+  return '<header class="detail-head gutter">' + backButton(back, destination) +
+    '<h1 class="detail-title" tabindex="-1">' + title + '</h1><p>' + context + '</p></header>';
+}
+function detail() {
+  const header = detailHead(record.work, record.place + '<br>' + identity(record), 'list', views[view]);
+  const current = '<section class="panel gutter"><h2>Permit status</h2><p>' + status(record) + '</p></section>';
+  const window = record.window ? '<section class="panel gutter"><h2>' +
+    (['owner', 'safety'].includes(record.state) ? 'Requested work window' : 'Approved work window') + '</h2><p>' + record.window + '</p></section>' : '';
+  const canChange = view === 'requests';
+  let next = '';
+  if (record.state === 'returned') {
+    next = '<section class="panel emphasis gutter"><h2>Reason for return</h2><p>' + record.reason + '</p>' +
+      (canChange && record.canEdit ? mainAction('edit', 'Edit and resubmit') : '') + '</section>';
+  } else if (record.restriction) {
+    next = '<section class="panel attention gutter"><h2>' + record.restriction + '</h2><p>Ask your administrator to check the area assignment.</p></section>';
+  } else if (record.state === 'elapsed') {
+    next = '<section class="panel emphasis gutter"><h2>Requester closure</h2><p>The approved work window has ended.</p>' +
+      (canChange && record.canClose ? '<p>Close the permit when the work is complete.</p>' + mainAction('close', 'Close permit') : '') + '</section>';
+  } else if (record.state === 'issued' && canChange && record.canClose) {
+    next = '<section class="panel emphasis gutter"><h2>Requester closure</h2><p>Close the permit when the work is complete.</p>' +
+      mainAction('close', 'Close permit') + '</section>';
+  } else if (record.state === 'closed') {
+    next = '<section class="panel gutter"><h2>Closure</h2><p>Recorded by Alex Mehta · ' + record.time + '</p></section>';
+  } else if (view === 'work') {
+    next = '<section class="panel emphasis gutter"><h2>Assigned review</h2><p>Review by ' + record.cutoff +
+      '. Check the exact revision, work scope and supporting evidence before recording a decision.</p></section>';
+  }
+  return header + current + window + next + '<section class="panel gutter"><h2>Work details</h2><dl>' +
+    '<div><dt>Permit type</dt><dd>Daily Work Permit</dd></div><div><dt>Plant</dt><dd>Plant 01</dd></div>' +
+    '<div><dt>Location</dt><dd>' + record.place + '</dd></div></dl></section>';
+}
+function closure() {
+  return detailHead('Close permit', record.work + '<br>' + identity(record), 'detail', 'Permit details') +
+    '<section class="panel emphasis gutter"><h2>Confirm work is complete</h2><p>Closure will be recorded for this issued revision.</p>' +
+    '<p>Approved work window · ' + record.window + '</p><p>Completion photo is optional.</p>' +
+    '<div class="action-row"><button class="control" data-do="detail">Cancel</button>' +
+    mainAction('confirm', 'Confirm closure') + '</div></section>';
+}
+function form() {
+  const context = record ? record.work + (record.rev ? ' · ' + identity(record) : ' · Draft') : 'New draft';
+  const header = detailHead('Daily Work Permit', context, record?.rev ? 'detail' : 'list', record?.rev ? 'Permit details' : 'My Requests');
+  const tabs = '<nav class="form-steps gutter" aria-label="Permit steps">' + steps.map((step, index) =>
+    '<button data-step="' + index + '"' + (index === 0 ? ' aria-current="step"' : '') + '>' + step + '</button>').join('') + '</nav>';
+  const fields = [
+    '<section class="panel gutter"><h2>Work location</h2><div class="fields"><label class="field">Work area' +
+      '<select><option>Choose an area</option><option>Utilities</option><option>Fabrication</option><option>Finishing</option></select>' +
+      '</label><label class="field">Exact location<input placeholder="For example, north pump bay"></label></div></section>',
+    '<section class="panel gutter"><h2>Job and crew</h2><div class="fields"><label class="field">Work description<input id="draft-description"></label>' +
+      '<label class="field">First worker<input placeholder="Search by employee name"></label></div></section>',
+    '<section class="panel gutter"><h2>Daily checklist</h2><p class="restriction">Critical check</p><fieldset class="answers">' +
+      '<legend>Has the required PPE been issued to and worn by the crew?</legend><div>' +
+      ['Yes', 'No', 'N/A'].map((option) => '<label><input type="radio" name="ppe" value="' + option + '">' + option + '</label>').join('') +
+      '</div></fieldset></section>',
+    '<section class="panel emphasis gutter"><h2>PPE confirmation</h2><p id="ppe-message">PPE confirmation missing.</p>' +
+      '<button class="control" data-step="2">Open check in Safety</button></section>'
+  ];
+  return header + tabs + fields.map((html, index) =>
+    '<div data-step-panel="' + index + '"' + (index ? ' hidden' : '') + '>' + html + '</div>').join('');
+}
+
+function render(focus = 'h1', top = 0) {
+  const body = screen === 'form' ? form : screen === 'detail' ? detail : screen === 'closure' ? closure : workspace;
+  const masthead = '<header class="masthead gutter"><div class="brand">' + icon('mark') + 'Permit to Work</div>' +
+    '<button class="account" data-do="account" aria-label="Account" aria-expanded="' + accountOpen +
+    '" aria-controls="account-info"><span>AM</span></button></header>' +
+    '<div class="account-info gutter" id="account-info"' + (accountOpen ? '' : ' hidden') + '>Alex Mehta · Employee</div>';
+  const nav = '<nav class="bottom gutter" aria-label="Permit workspace">' + Object.entries(views).map(([key, label]) =>
+    '<button data-view="' + key + '"' + (key === view ? ' aria-current="page"' : '') + '>' + icon(key) + label + '</button>').join('') + '</nav>';
+  phone.innerHTML = masthead + '<div class="screen" tabindex="0" role="region" aria-label="Permit screen">' + body() + '</div>' +
+    (screen === 'list' && reachable ? nav : '');
+  if (screen === 'list' && view === 'register' && reachable) {
+    phone.querySelector('#search').value = search;
+    phone.querySelector('#scope').value = scope;
+  }
+  if (screen === 'form' && record) phone.querySelector('#draft-description').value = record.work;
+  phone.querySelector('.screen').scrollTop = top;
+  if (focus) phone.querySelector(focus)?.focus({preventScroll: true});
+}
+function openFromList(button) {
+  returnId = button.dataset.record ? '[data-record="' + button.dataset.record + '"]' : '[data-do="new"]';
+  listPosition = phone.querySelector('.screen').scrollTop;
+  record = [...requests, ...assignments].find((item) => item.key === button.dataset.record);
+  const history = phone.querySelector('#request-history');
+  if (history) historyOpen = history.open;
+  screen = record?.rev ? 'detail' : 'form';
+  render();
+}
+function setReachable(next) {
+  reachable = next;
+  screen = 'list';
+  record = undefined;
+  notice = '';
+  connection.setAttribute('aria-pressed', String(!reachable));
+  connection.textContent = reachable ? 'Simulate connection loss' : 'Restore connection';
+  render();
+}
+function showStep(button) {
+  const step = button.dataset.step;
+  for (const tab of phone.querySelectorAll('.form-steps button')) {
+    if (tab.dataset.step === step) tab.setAttribute('aria-current', 'step');
+    else tab.removeAttribute('aria-current');
+  }
+  for (const panel of phone.querySelectorAll('[data-step-panel]')) {
+    panel.hidden = panel.dataset.stepPanel !== step;
+  }
+  if (!button.closest('.form-steps')) {
+    const question = phone.querySelector('.answers input:checked') ?? phone.querySelector('.answers input');
+    question.focus();
+  }
+}
+function confirmClosure() {
+  record.state = 'closed';
+  record.canClose = false;
+  record.time = '1 Jan, 10:55 IST';
+  requests.splice(requests.indexOf(record), 1);
+  requests.unshift(record);
+  notice = record.key + ' was closed.';
+  historyOpen = true;
+  screen = 'list';
+  render('[data-record="' + record.key + '"]');
+  phone.querySelector('[data-record="' + record.key + '"]').scrollIntoView({block: 'nearest'});
+}
+phone.addEventListener('click', (event) => {
+  const button = event.target.closest('button');
+  if (!button) return;
+  if (button.dataset.view) {
+    if (view !== button.dataset.view) notice = '';
+    view = button.dataset.view;
+    screen = 'list';
+    render();
+    return;
+  }
+  if (button.dataset.record || button.dataset.do === 'new') {
+    openFromList(button);
+    return;
+  }
+  if (button.dataset.step !== undefined) {
+    showStep(button);
+    return;
+  }
+  switch (button.dataset.do) {
+    case 'account':
+      accountOpen = !accountOpen;
+      button.setAttribute('aria-expanded', String(accountOpen));
+      phone.querySelector('#account-info').hidden = !accountOpen;
+      break;
+    case 'list':
+      screen = 'list';
+      render(returnId, listPosition);
+      break;
+    case 'detail':
+      screen = 'detail';
+      render();
+      break;
+    case 'edit':
+      screen = 'form';
+      render();
+      break;
+    case 'close':
+      screen = 'closure';
+      render();
+      break;
+    case 'confirm':
+      confirmClosure();
+      break;
+    case 'connect':
+      setReachable(true);
+      break;
+    case 'clear':
+      search = '';
+      scope = 'open';
+      render('#search');
+      break;
+  }
+});
+phone.addEventListener('input', (event) => {
+  if (event.target.id !== 'search') return;
+  search = event.target.value;
+  phone.querySelector('#register-rows').innerHTML = registerRows();
+});
+phone.addEventListener('toggle', (event) => {
+  if (event.target.id === 'request-history') historyOpen = event.target.open;
+}, true);
+phone.addEventListener('change', (event) => {
+  if (event.target.id === 'scope') {
+    scope = event.target.value;
+    phone.querySelector('#register-rows').innerHTML = registerRows();
+  }
+  if (event.target.name === 'ppe') {
+    phone.querySelector('#ppe-message').textContent = event.target.value === 'Yes' ?
+      'Crew PPE confirmed.' : 'Critical check needs resolution.';
+  }
+});
+document.querySelector('#preview-width').addEventListener('change', (event) => {
+  document.querySelector('.demo').style.setProperty('--preview-width', event.target.value + 'px');
+});
+connection.addEventListener('click', () => setReachable(!reachable));
+render('');
+</script>
+</body>
+</html>
