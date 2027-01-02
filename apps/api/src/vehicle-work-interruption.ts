@@ -11,7 +11,7 @@ export function matchesLinkedRevision(workId: string | SQLWrapper, revision: num
 export function wasVehicleInterrupted(db: Reader) {
   const event = db.select({ operationId: vehicleEvents.operationId }).from(vehicleEvents)
     .where(and(eq(vehicleEvents.vehicleId, vehiclePermits.id), eq(vehicleEvents.action, "hold")));
-  return sql<boolean>`${exists(event)}`;
+  return sql<boolean>`(${vehiclePermits.restoredHold} or ${exists(event)})`;
 }
 
 export function gateDispositionPending(db: Reader) {

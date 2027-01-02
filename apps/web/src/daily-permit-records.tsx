@@ -41,10 +41,18 @@ import { PermitQueueViews } from "./permit-queue-views";
 import { permitCacheKey, permitCacheOptions, permitSnapshot } from "./permit-cache";
 import { PhoneAlertDuringWork, type AlertLaunch } from "./notifications";
 import { useSetupCutoff } from "./setup-status";
+import { useOfflineWork } from "./offline-work";
 import "./daily-permit.css";
 
-const PermitPdfButton = lazy(() =>
-  import("./daily-permit-detail").then(({ PermitPdfButton }) => ({ default: PermitPdfButton })),
+const DailyPermitDocument = lazy(() =>
+  import("./daily-permit-detail").then(({ DailyPermitDocument }) => ({
+    default: DailyPermitDocument,
+  })),
+);
+const DailyRequesterActions = lazy(() =>
+  import("./daily-permit-detail").then(({ DailyRequesterActions }) => ({
+    default: DailyRequesterActions,
+  })),
 );
 const PermitRecord = lazy(() =>
   import("./daily-permit-detail").then(({ PermitRecord }) => ({ default: PermitRecord })),
@@ -170,10 +178,12 @@ export function DailyPermitRecords({
   queue,
   employeeId,
   reachable,
+  permitPaused,
   frame,
   alertLaunch,
   headingAction,
   intro,
+  offlineIntro,
   editor,
   editorOrigin,
   editorResult,
@@ -187,10 +197,12 @@ export function DailyPermitRecords({
   queue: ListDailyPermitsParams["queue"];
   employeeId: string;
   reachable: boolean;
+  permitPaused?: boolean;
   frame: (action: ReactNode, body: ReactNode) => ReactNode;
   alertLaunch?: AlertLaunch;
   headingAction?: ReactNode;
   intro?: ReactNode;
+  offlineIntro?: ReactNode;
   editor?: ReactNode;
   editorOrigin?: QueuePosition;
   editorResult?: "drafts" | "progress";
@@ -212,6 +224,7 @@ export function DailyPermitRecords({
     permit: linkedId,
     revision: linkedRevision,
     vehicle,
+    vehicleSubmission,
     fromVehicle,
     requestView: initialRequestView,
   } = routeSearch as {
@@ -219,13 +232,19 @@ export function DailyPermitRecords({
     permit?: string;
     revision?: number;
     vehicle?: string;
+    vehicleSubmission?: number;
     fromVehicle?: string;
     requestView?: RequestView;
   };
   const vehicleId = vehicleEntry ? vehicle : undefined;
+  const offline = useOfflineWork();
   const hash = companyRegister ? "register" : queue;
-  const openVehicle = (id: string) =>
-    void navigate({ hash, search: { vehicle: id }, resetScroll: false });
+  const openVehicle = (id: string, submission?: number) =>
+    void navigate({
+      hash,
+      search: { vehicle: id, vehicleSubmission: submission },
+      resetScroll: false,
+    });
   const wide = useSyncExternalStore(subscribeToWorkspaceWidth, hasWideWorkspace);
   const split = wide && browse;
   const requestHeading = useRef<HTMLHeadingElement>(null);
@@ -714,6 +733,9 @@ export function DailyPermitRecords({
             openVehicle(vehicle.id);
           }}
         >
+          {vehicle.status === "recalled" && (
+            <span className="permit-inbox-cue">Edit and resubmit</span>
+          )}
           {vehicle.gateDispositionPending && (
             <span className="permit-inbox-cue">Gate disposition pending</span>
           )}
@@ -730,7 +752,9 @@ export function DailyPermitRecords({
       return permitRow(entry.permit, entry.view === "reviewed" ? "reviewed" : undefined);
     const { vehicle } = entry;
     const history = entry.view === "reviewed";
-    const id = rowId(vehicle.id);
+    const id = history
+      ? reviewedRowId({ id: vehicle.id, revision: vehicle.reviewedSubmission ?? 0 })
+      : rowId(vehicle.id);
     const cue = vehicle.admissionBlocked
       ? "Admission blocked"
       : vehicle.action
@@ -743,7 +767,7 @@ export function DailyPermitRecords({
               ? "Gate decision needed"
               : undefined;
     return (
-      <li key={"vehicle-" + vehicle.id}>
+      <li key={id}>
         <PermitInboxRow
           id={id}
           title={vehicle.title}
@@ -754,7 +778,7 @@ export function DailyPermitRecords({
             setNotice("");
             listPosition.current = { id, top: window.scrollY };
             window.scrollTo(0, 0);
-            openVehicle(vehicle.id);
+            openVehicle(vehicle.id, history ? vehicle.reviewedSubmission : undefined);
           }}
         >
           {!history && cue && <span className="permit-inbox-cue">{cue}</span>}
@@ -800,6 +824,7 @@ export function DailyPermitRecords({
         </Button>
       )}
       {notice && <Message kind="success">{notice}</Message>}
+      {offlineIntro}
       {intro}
       {listError && (
         <div className="grid justify-items-start gap-3">
@@ -884,14 +909,26 @@ export function DailyPermitRecords({
 
   if (editor) return fullScreen(editor);
   if (vehicleId) {
-    if (!reachable) return frame(null, null);
+    if (!reachable && !offline?.workingOffline) return frame(null, null);
     return fullScreen(
       <VehicleEntryScreen
         key={vehicleId}
         changed={changed}
         id={vehicleId}
+        submission={vehicleSubmission}
+        selectSubmission={(submission) =>
+          void navigate({
+            hash,
+            search: { ...routeSearch, vehicleSubmission: submission },
+            replace: true,
+            resetScroll: false,
+          })
+        }
         queue={queue}
         employeeId={employeeId}
+        connected={reachable}
+        permitPaused={permitPaused}
+        connectionFallback={frame(null, null)}
         back={() =>
           void navigate({
             hash,
@@ -940,7 +977,7 @@ export function DailyPermitRecords({
         <Button
           variant="ghost"
           className="permit-detail-back"
-          onClick={() => (fromVehicle ? openVehicle(fromVehicle) : select())}
+          onClick={() => (fromVehicle ? openVehicle(fromVehicle, vehicleSubmission) : select())}
         >
           <ArrowLeft data-icon="inline-start" />
           {fromVehicle
@@ -971,11 +1008,27 @@ export function DailyPermitRecords({
             </h1>
           </div>
           {shownRecord && reachable && recordVerified && !recordError && (
-            <PermitPdfButton
-              key={shownRecord.id + ":" + shownRecord.revision}
-              permit={shownRecord}
-              companyRegister={companyRegister}
-            />
+            <div className="permit-detail-tools">
+              <DailyPermitDocument
+                key={shownRecord.id + ":" + shownRecord.revision}
+                permit={shownRecord}
+                companyRegister={companyRegister}
+              />
+              {!browse && (
+                <DailyRequesterActions
+                  key={shownRecord.id + ":" + shownRecord.revision}
+                  permit={shownRecord}
+                  disabled={!!permitPaused}
+                  refresh={retry}
+                  onRecorded={(action) => {
+                    const view = action === "recall" ? "action" : "history";
+                    updateRequests({ view, searchView: view });
+                    if (action === "recall" && openDraft) openDraft(shownRecord.id);
+                    else retry();
+                  }}
+                />
+              )}
+            </div>
           )}
         </div>
         {shownRecord && reachable && recordVerified && !recordError && (
@@ -1012,6 +1065,7 @@ export function DailyPermitRecords({
         header={header}
         embedded={split}
         connectionFallback={connectionFallback}
+        permitPaused={permitPaused}
         openHistory={select}
         refreshEvidence={retry}
         cutoffReached={cutoffReached(shownRecord)}
@@ -1066,5 +1120,9 @@ export function DailyPermitRecords({
       </div>,
     );
   }
-  return reachable ? frame(headingAction, listView) : frame(null, null);
+  return reachable
+    ? frame(headingAction, listView)
+    : offline?.workingOffline
+      ? frame(headingAction, offlineIntro)
+      : frame(null, null);
 }

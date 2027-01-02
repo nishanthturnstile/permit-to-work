@@ -31,6 +31,7 @@ import { companySettingsQuery } from "./company-queries";
 import { OnboardingSteps } from "./onboarding-navigation";
 import { usePermitCacheSync } from "./permit-cache";
 import { Panel } from "./setup-panel";
+const loadOfflineStore = () => import("./offline-store");
 import {
   employeeHomeTab,
   errorText,
@@ -61,8 +62,14 @@ const PermitWorkspace = lazy(() =>
   import("./permit-workspace").then(({ PermitWorkspace }) => ({ default: PermitWorkspace })),
 );
 
-const subscribeToConnection = (notify: () => void) => onlineManager.subscribe(notify);
-const connectionIsOnline = () => onlineManager.isOnline();
+let connectionSnapshot = { online: onlineManager.isOnline(), since: 0 };
+const subscribeToConnection = (notify: () => void) =>
+  onlineManager.subscribe((online) => {
+    if (connectionSnapshot.online !== online)
+      connectionSnapshot = { online, since: performance.now() };
+    notify();
+  });
+const readConnection = () => connectionSnapshot;
 
 function clearPhoneAlerts() {
   return import("./phone-alert-subscription")
@@ -256,8 +263,13 @@ export function Setup() {
   const [signingOut, setSigningOut] = useState(false);
   const [pointer, setPointer] = useState(false);
   const [motionDestination, setMotionDestination] = useState<"activate" | "company">();
-  const online = useSyncExternalStore(subscribeToConnection, connectionIsOnline);
+  const connection = useSyncExternalStore(subscribeToConnection, readConnection);
+  const { online, since } = connection;
   const state = useQuery(setupQueryOptions);
+  const { refetch: refreshSetup } = state;
+  useEffect(() => {
+    if (online && since > 0) void refreshSetup();
+  }, [online, since, refreshSetup]);
   const scope = privateScope(state.data);
   const [cache, setCache] = useState(() => createPrivateCache(scope));
   if (cache.scope.key !== scope.key) {
@@ -283,7 +295,13 @@ export function Setup() {
 
   const stage = challenge ? "challenge" : state.data?.stage;
   const cutoff = useSetupCutoff(state.data?.accessDeadline, state.refetch);
-  const unverified = !online || state.isError || state.isPaused || cutoff;
+  const unverified =
+    !online ||
+    !state.data ||
+    state.data.verifiedSince < connection.since ||
+    state.isError ||
+    state.isPaused ||
+    cutoff;
   useEffect(() => {
     if (stage === "company" && companyDetails && !unverified)
       void cache.client.prefetchQuery(companySettingsQuery);
@@ -294,6 +312,34 @@ export function Setup() {
   const companyAdminId = stage === "company" ? state.data?.companyAdminId : undefined;
   const clientAdmin = !!companyAdminId;
   const employeeAccess = stage === "member" ? state.data?.employeeWorkspace : undefined;
+  const offlinePolicy = employeeAccess?.offlineDrafts;
+  const offlineScope = employeeAccess
+    ? employeeAccess.storageScope + "/" + employeeAccess.employeeId
+    : undefined;
+  const previousOfflineScope = useRef<string>(undefined);
+  const pause = !!state.data?.permitPause;
+  const offlineCutoff = useSetupCutoff(
+    offlinePolicy?.enrolled ? state.dataUpdatedAt + offlinePolicy.editForMs : undefined,
+    state.refetch,
+  );
+  useEffect(() => {
+    if (unverified || !state.data || state.isFetching) return;
+    const previous = previousOfflineScope.current;
+    if (
+      previous &&
+      ((offlineScope && previous !== offlineScope) ||
+        stage === "unauthorized" ||
+        stage === "company")
+    )
+      void loadOfflineStore()
+        .then(({ clearLocal }) => clearLocal(previous))
+        .catch(() => {});
+    if (offlineScope && !offlinePolicy?.enrolled)
+      void loadOfflineStore()
+        .then(({ clearLocal }) => clearLocal(offlineScope, true))
+        .catch(() => {});
+    if (offlineScope) previousOfflineScope.current = offlineScope;
+  }, [offlinePolicy?.enrolled, offlineScope, stage, state.data, state.isFetching, unverified]);
   usePermitCacheSync(
     cache.client,
     setupClient,
@@ -334,6 +380,18 @@ export function Setup() {
   async function signedOut() {
     if (signingOut) return;
     setSigningOut(true);
+    if (offlineScope) {
+      const pending = await loadOfflineStore()
+        .then(({ listLocal }) => listLocal("drafts", offlineScope))
+        .catch(() => []);
+      if (
+        pending.some((draft) => draft.data) &&
+        !window.confirm("There are unsynced drafts on this device. Discard them and sign out?")
+      ) {
+        setSigningOut(false);
+        return;
+      }
+    }
     setMotionDestination(undefined);
     setAuthFailure("");
     await auth
@@ -344,6 +402,10 @@ export function Setup() {
           return;
         }
         clearLaunch();
+        if (offlineScope)
+          await loadOfflineStore()
+            .then(({ clearLocal }) => clearLocal(offlineScope))
+            .catch(() => {});
         void clearPhoneAlerts();
         setChallenge(false);
         await setupClient.cancelQueries({ queryKey: setupKey });
@@ -361,6 +423,7 @@ export function Setup() {
       const workspaceProps = {
         account,
         reachable: !unverified,
+        permitPaused: pause,
         authError: authFailure,
         signingOut,
         onSignOut: () => void signedOut(),
@@ -368,12 +431,16 @@ export function Setup() {
       };
       return (
         <Suspense fallback={<p role="status">Loading the workspace…</p>}>
-          {employeeAccess ? (
+          {employeeAccess && offlineScope ? (
             <EmployeeWorkspace
-              key={employeeAccess.employeeId}
+              key={offlineScope}
               {...workspaceProps}
               alertLaunch={launch ? { ...launch, clear: clearLaunch } : undefined}
               access={employeeAccess}
+              offlineScope={offlineScope}
+              workingOffline={
+                !!offlinePolicy?.enrolled && !offlineCutoff && !cutoff && !pause && unverified
+              }
             />
           ) : (
             <PermitWorkspace

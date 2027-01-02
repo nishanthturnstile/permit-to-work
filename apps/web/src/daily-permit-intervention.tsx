@@ -1,4 +1,5 @@
 import { permitWriteConfirmed } from "./permit-cache";
+import { useTrackedPermitAction } from "./offline-work";
 import { useRef, useState } from "react";
 import {
   interveneDailyPermit,
@@ -16,17 +17,22 @@ type Action = InterveneDailyPermitBody["action"];
 export function DailyPermitIntervention({
   permit,
   connected,
+  permitPaused,
   onRecorded,
+  onRefresh,
 }: {
   permit: ReadDailyPermit200;
   connected: boolean;
+  permitPaused?: boolean;
   onRecorded: (status: ReadDailyPermit200["status"]) => void;
+  onRefresh: () => void;
 }) {
   const [pending, setPending] = useState<InterveneDailyPermitBody>();
+  const track = useTrackedPermitAction();
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const sending = useRef(false);
-  const actions = permit.interventionActions;
+  const actions = permitPaused ? [] : permit.interventionActions;
   const when = new Intl.DateTimeFormat("en-IN", {
     timeZone: permit.zone,
     dateStyle: "medium",
@@ -37,7 +43,7 @@ export function DailyPermitIntervention({
     choice: Action,
     evidence?: Pick<InterveneDailyPermitBody, "reason" | "photo">,
   ) {
-    if (!connected || sending.current) return;
+    if (!connected || permitPaused || sending.current) return;
     const body = pending ?? {
       operationId: crypto.randomUUID(),
       action: choice,
@@ -48,8 +54,20 @@ export function DailyPermitIntervention({
     setBusy(true);
     setError("");
     try {
-      const response = await interveneDailyPermit(permit.id, String(permit.revision), body);
-      if (response.status === 200) {
+      const response = await track(
+        {
+          kind: "daily",
+          id: permit.id,
+          revision: permit.revision,
+          operationId: body.operationId,
+          action: body.action,
+        },
+        () => interveneDailyPermit(permit.id, String(permit.revision), body),
+      );
+      if (!response) {
+        setPending(undefined);
+        onRefresh();
+      } else if (response.status === 200) {
         permitWriteConfirmed(response.headers);
         setPending(undefined);
         onRecorded(response.data.status);
@@ -99,7 +117,7 @@ export function DailyPermitIntervention({
         holdDescription="Place the permit on hold to stop work authority while you document the issue."
         onSubmit={(choice, evidence) => void send(choice, evidence)}
       />
-      {pending && (
+      {pending && !permitPaused && (
         <Button
           className="justify-self-start"
           pending={busy}

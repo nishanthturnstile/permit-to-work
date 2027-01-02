@@ -1,4 +1,5 @@
 import { permitWriteConfirmed } from "./permit-cache";
+import { useTrackedPermitAction } from "./offline-work";
 import { useEffect, useRef, useState } from "react";
 import {
   closeDailyPermit,
@@ -29,11 +30,13 @@ async function preparePhoto(file: File) {
 export function DailyPermitClosure({
   permit,
   connected,
+  permitPaused,
   onClosed,
   onRetryPhoto,
 }: {
   permit: ReadDailyPermit200;
   connected: boolean;
+  permitPaused?: boolean;
   onClosed: (closedAt: string, actorName: string, photo?: string) => void;
   onRetryPhoto: () => void;
 }) {
@@ -42,6 +45,7 @@ export function DailyPermitClosure({
   const [preparing, setPreparing] = useState(false);
   const [busy, setBusy] = useState(false);
   const [pending, setPending] = useState<CloseDailyPermitBody>();
+  const track = useTrackedPermitAction();
   const [error, setError] = useState("");
   const sending = useRef(false);
   const launch = useRef<HTMLButtonElement>(null);
@@ -57,15 +61,34 @@ export function DailyPermitClosure({
   }, [expanded]);
 
   async function submit() {
-    if (!connected || (!permit.canClose && !pending) || sending.current || preparing) return;
+    if (
+      !connected ||
+      permitPaused ||
+      (!permit.canClose && !pending) ||
+      sending.current ||
+      preparing
+    )
+      return;
     sending.current = true;
     setBusy(true);
     setError("");
     const body = pending ?? { operationId: crypto.randomUUID(), photo };
     setPending(body);
     try {
-      const response = await closeDailyPermit(permit.id, String(permit.revision), body);
-      if (response.status === 200) {
+      const response = await track(
+        {
+          kind: "daily",
+          id: permit.id,
+          revision: permit.revision,
+          operationId: body.operationId,
+          action: "close",
+        },
+        () => closeDailyPermit(permit.id, String(permit.revision), body),
+      );
+      if (!response) {
+        setPending(undefined);
+        onRetryPhoto();
+      } else if (response.status === 200) {
         permitWriteConfirmed(response.headers);
         setPending(undefined);
         onClosed(response.data.closedAt, response.data.actorName, body.photo);
@@ -85,7 +108,7 @@ export function DailyPermitClosure({
   if (!connected) return null;
   // Another session or the change feed may confirm closure before this request's
   // response arrives. Retain the exact operation until its caller confirms it.
-  if (permit.closure && !pending) {
+  if (permit.closure && (!pending || permitPaused)) {
     const { actorName, closedAt, photo, photoUnavailable } = permit.closure;
     const when = new Intl.DateTimeFormat("en-IN", {
       timeZone: permit.zone,
@@ -119,7 +142,7 @@ export function DailyPermitClosure({
       </section>
     );
   }
-  if (!permit.canClose && !pending) return null;
+  if (permitPaused || (!permit.canClose && !pending)) return null;
   return (
     <section aria-label="Close permit" className="dw-permit-status dw-closure permit-detail-card">
       {!expanded ? (

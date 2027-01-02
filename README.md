@@ -32,7 +32,7 @@ pnpm exec playwright install chromium
 node scripts/acceptance.mjs
 ```
 
-The acceptance command uses Docker Compose and OpenSSL. It creates a disposable HTTPS installation with a dedicated Compose project, ephemeral port, persistent volume for the restart test and a synthetic signer outside the app image. It tests the browser journey and removes that project's containers and volume afterward. Ignored fixture directories and Playwright logs remain local. It never runs against an existing installation.
+The acceptance command uses Docker Compose and OpenSSL. It creates a disposable HTTPS installation with a dedicated Compose project, ephemeral port, persistent volume for the restart test and a synthetic signer outside the app image. Its clock fixture keeps the test signal fresh inside Docker and lets the acceptance test explicitly exercise clock distrust. The suite exercises managed offline drafts against the local API and removes the disposable containers and volumes afterward. Ignored fixture directories and Playwright logs remain local. It never runs against an existing installation.
 
 After changing an API route schema, run `pnpm run api:generate` and review the OpenAPI document and generated Fetch client together. Review Drizzle changes before running `pnpm --filter @ptw/api exec drizzle-kit generate --name <change>`. Node-based code generation uses the published Better Auth CLI; no Bun-generated migration should be mixed into this release.
 
@@ -87,6 +87,25 @@ docker compose up -d --wait
 ```
 
 Use the new password and enroll a fresh authenticator if MFA is required. Record the reason and a reference that can be correlated with the authorized operator's host access logs. Recovery automation uses protected standard input with `email`, `password`, `operator`, and `reason`.
+
+## Offline operation
+
+### Managed-device offline drafts
+
+Offline draft storage is opt-in. Supply a random enrollment key of at least 32 characters in `offline-device-key` inside the private installation configuration directory. Make it readable by the API container as a Compose secret. Include `deploy/compose/offline-drafts.yaml` alongside the base Compose file, and have plant IT enroll each approved browser or installed PWA under **My Requests**. Use separate browser profiles for separate users on shared hardware. Rotating the enrollment key requires devices to enroll again.
+
+On an enrolled device, the requester can keep editing a Daily Work or Vehicle Entry draft during a short interruption. The warm editing window is up to 30 minutes after the last verified session check and ends earlier at its known expiry. Unsynced drafts are retained for up to 24 hours and cleaned on subsequent app use. Reopening after an app close and syncing after reconnect both require fresh verification of the same requester and device. A temporary plant clock or license restriction hides drafts and pauses sync until access is verified again. Eligible drafts sync with their original operation ID. If another editor changes the plant draft, compare both versions in **My Requests** and choose which to keep. Requester worksite photos stay with Daily Work drafts. Driver details, document details and decision evidence require an online action to save. Browser storage can be removed by the device or browser.
+
+The core permit application needs a route to the plant HTTPS server. Site IT should rehearse both a public-internet outage with the plant LAN available and an isolated phone with no route to the plant. See the [offline workflow and verification plan](docs/implementation-plans/offline-continuity.md).
+
+### Paper contingency and restoration
+
+Run the continuity operator commands with the installation's usual Compose configuration and the existing operator profile. The commands prompt for the operator, the authorizing plant lead, and the fallback or reconciliation reference. They also accept JSON via protected standard input for approved automation.
+
+1. The site lead records the switch in the plant fallback register. Run `docker compose run --rm operator pause-digital-permits` when the database is reachable. Authorized users can still read their permitted queues and records while digital actions are paused. If the entire stack is down, keep operational clients fenced when restoring it and set the pause before exposing the API.
+2. Before starting a restored API, run `docker compose run --rm operator fence-restored-permits`. This invalidates restored sessions, places restored issued Daily Work and ready or admitted vehicles on hold, and invalidates the previous offline draft scope.
+3. Use `docker compose run --rm operator record-paper-permit-event` during the pause to record a verified source reference, original paper authority and original event time. Keep the original paper record with the approved site records. Reconcile outstanding work and arrivals through the designated plant process.
+4. Once the authorized lead and reconciler have accounted for outstanding work, run `docker compose run --rm operator reopen-digital-permits` with their references. Reopening leaves individual restored permits held pending disposition under their permit workflows.
 
 ## Permit notifications
 

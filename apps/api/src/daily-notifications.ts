@@ -14,7 +14,7 @@ import { vehicleWorkIsBlocked } from "./vehicle-work-interruption.js";
 import { registerPhoneAlerts } from "./phone-alerts.js";
 import { resolveVehicleNotice, vehicleInbox, type VehicleKind } from "./vehicle-notifications.js";
 
-type DailyKind = Exclude<PermitStatus, "legacy_hold"> | "closure";
+type DailyKind = Exclude<PermitStatus, "legacy_hold" | "recalled"> | "closure";
 export type NoticeKind = DailyKind | VehicleKind;
 type Grants = Awaited<ReturnType<typeof activePermitGrants>>;
 type Revision = typeof revisions.$inferSelect;
@@ -174,7 +174,7 @@ export async function resolveNotice(db: Reader, access: PermitAccess, id: string
   const requester = draft.requester === access.member.id;
   const scoped = grants.filter(g => g.assignment.areaId === row.areaId);
   const requesterAccess = requester && requesterCanRead(scoped);
-  const canEditDraft = requester && row.status === "returned" &&
+  const canEditDraft = requester && (row.status === "returned" || row.status === "recalled") &&
     requesterCanEdit(grants.filter(g => g.assignment.areaId === draft.area));
   const canReadRecord = canRead(row, draft.requester, draft.plant, access, grants, draft.ownerReleased === true);
   if (!canReadRecord && !canEditDraft) return;

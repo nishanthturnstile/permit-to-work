@@ -15,11 +15,24 @@ export type WorkspaceProps = {
   alertLaunch?: AlertLaunch;
   account?: ReadSetup200Account;
   reachable: boolean;
+  permitPaused?: boolean;
   authError: string;
   signingOut: boolean;
   onSignOut: () => void;
   onCheckConnection: () => void;
 };
+
+export function PermitPauseNotice() {
+  return (
+    <Alert variant="warning">
+      <TriangleAlert aria-hidden="true" />
+      <div>
+        <strong>Digital permit actions paused</strong>
+        <p>Follow the plant contingency procedure until digital operations reopen.</p>
+      </div>
+    </Alert>
+  );
+}
 
 type FrameProps = WorkspaceProps & {
   destinations: ReadonlyArray<{ id: string; label: string; icon: LucideIcon }>;
@@ -36,6 +49,7 @@ type FrameProps = WorkspaceProps & {
 };
 
 export function PermitFrame({
+  permitPaused,
   notificationEmployee,
   alertLaunch,
   destinations,
@@ -87,7 +101,7 @@ export function PermitFrame({
           >
             <Wordmark companyName={companyName} />
           </Link>
-          {notificationEmployee && reachable && (
+          {notificationEmployee && reachable && !permitPaused && (
             <Notifications
               employeeId={notificationEmployee}
               launch={alertLaunch}
@@ -96,7 +110,11 @@ export function PermitFrame({
             />
           )}
           <AccountMenu
-            onPhoneAlerts={notificationEmployee && reachable ? () => setSettings(true) : undefined}
+            onPhoneAlerts={
+              notificationEmployee && reachable && !permitPaused
+                ? () => setSettings(true)
+                : undefined
+            }
             account={account}
             role={accountRole}
             companyName={companyName}
@@ -138,6 +156,7 @@ export function PermitFrame({
             </div>
           </div>
           {authError && <Message kind="error">{authError}</Message>}
+          {permitPaused && <PermitPauseNotice />}
           {reachable ? (
             children
           ) : (
@@ -152,6 +171,7 @@ export function PermitFrame({
               <Button variant="outline" onClick={onCheckConnection}>
                 Check connection
               </Button>
+              {children}
             </section>
           )}
         </main>

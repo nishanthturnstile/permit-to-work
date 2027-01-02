@@ -18,12 +18,13 @@ export type PermitAccess = {
   member: typeof companyUsers.$inferSelect;
   now: Date;
   sessionId: string;
+  managedDraftScope?: string;
   licenseStarts: Date;
   licenseEnds: Date;
 };
 export type AuthorizePermitAccess = (db: Reader, request: FastifyRequest) => Promise<PermitAccess>;
 
-export type CompanyPermitAccess = Pick<PermitAccess, "company" | "now"> & { employeeId: string };
+export type CompanyPermitAccess = Pick<PermitAccess, "company" | "now" | "licenseEnds"> & { employeeId: string };
 export type AuthorizeCompanyPermitAccess = (db: Reader, request: FastifyRequest) => Promise<CompanyPermitAccess>;
 
 export async function activePermitGrants(db: Reader, { company, now }: Pick<PermitAccess, "company" | "now">, employeeId?: string) {
@@ -66,6 +67,7 @@ export async function activePermitGrants(db: Reader, { company, now }: Pick<Perm
 }
 
 export const approvalPermissions = { approve: "permit.approve", return: "permit.review", reject: "permit.reject" };
+export const editableSubmissionStatuses = ["returned", "recalled"] as const;
 export const closablePermitStatuses = ["approved", "legacy_hold"] as const;
 export const issuedPermitStatuses = [...closablePermitStatuses, "held", "closed", "revoked", "cancelled"] as const;
 export const areaInterventionPermission = "permit.intervene_area";

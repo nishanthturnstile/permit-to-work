@@ -21,6 +21,8 @@ export function vehicleStatus(status: Status) {
   switch (status) {
     case "draft":
       return permitStatus("draft");
+    case "recalled":
+      return permitStatus("recalled");
     case "security":
       return { ...permitStatus("area_owner"), label: "Awaiting Security" };
     case "safety":

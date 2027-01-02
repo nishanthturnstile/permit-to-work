@@ -1,17 +1,9 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { ArrowDown, CalendarClock, Check, Gavel, History, RotateCcw, Send, X } from "lucide-react";
 import {
-  ArrowDown,
-  CalendarClock,
-  Check,
-  Download,
-  Gavel,
-  History,
-  RotateCcw,
-  Send,
-  X,
-} from "lucide-react";
-import {
+  actOnDailyRequest,
   decideDailyPermit,
+  type ActOnDailyRequestBody,
   readDailyPermit,
   type DecideDailyPermitBody,
   type ReadDailyPermit200 as Permit,
@@ -26,6 +18,10 @@ import { WorksiteCamera, WorksitePhotoPreview } from "./worksite-camera";
 import { DailyPermitClosure } from "./daily-permit-closure";
 import { DailyPermitIntervention } from "./daily-permit-intervention";
 import { permitWriteConfirmed } from "./permit-cache";
+import { useTrackedPermitAction } from "./offline-work";
+import { PermitDocumentActions } from "./permit-document-actions";
+import { PermitRequesterActions } from "./permit-requester-actions";
+import { PermitPauseNotice } from "./permit-frame";
 import "./permit-detail.css";
 
 type PermitKey = Pick<Permit, "id" | "revision">;
@@ -35,60 +31,93 @@ const actionLabels = {
   return: "Return for changes",
   reject: "Reject permit",
 };
-async function preparePermitPdf(permit: Permit, companyRegister: boolean) {
-  const [response, { downloadPermitPdf }] = await Promise.all([
-    readDailyPermit(permit.id, String(permit.revision), {
-      scope: companyRegister ? "company-register" : undefined,
-      purpose: "pdf",
-    }),
-    import("./permit-pdf"),
-  ]);
-  if (response.status !== 200) throw new Error(response.data.title);
-  if (response.data.employeeId !== permit.employeeId)
-    throw new Error("Your workspace access changed.");
-  await downloadPermitPdf(
-    response.data,
-    displayedPermitStatus(response.data, response.data.windowElapsed).label,
-    labels,
-  );
-}
-
-export function PermitPdfButton({
+export function DailyPermitDocument({
   permit,
   companyRegister,
 }: {
   permit: Permit;
   companyRegister: boolean;
 }) {
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
-  async function download() {
-    setBusy(true);
-    setError("");
-    await preparePermitPdf(permit, companyRegister)
-      .catch((failure) =>
-        setError(failure instanceof Error ? failure.message : "Could not prepare the permit PDF."),
-      )
-      .finally(() => setBusy(false));
-  }
   return (
-    <>
-      <Button
-        variant="outline"
-        className="permit-detail-pdf"
-        aria-label={busy ? "Preparing permit PDF" : "Download PDF"}
-        pending={busy}
-        busyLabel="PDF"
-        onClick={() => void download()}
-      >
-        <Download data-icon="inline-start" /> PDF
-      </Button>
-      {error && (
-        <div className="permit-detail-export-error">
-          <Message kind="error">{error}</Message>
-        </div>
-      )}
-    </>
+    <PermitDocumentActions
+      prepare={async (purpose, preview) => {
+        const [response, { deliverDailyPermitDocument }] = await Promise.all([
+          readDailyPermit(permit.id, String(permit.revision), {
+            scope: companyRegister ? "company-register" : undefined,
+            purpose,
+          }),
+          import("./permit-pdf"),
+        ]);
+        if (response.status !== 200) throw new Error(response.data.title);
+        if (response.data.employeeId !== permit.employeeId)
+          throw new Error("Your workspace access changed.");
+        await deliverDailyPermitDocument(
+          response.data,
+          displayedPermitStatus(response.data, response.data.windowElapsed).label,
+          labels,
+          preview,
+        );
+      }}
+    />
+  );
+}
+
+export function DailyRequesterActions({
+  permit,
+  disabled,
+  refresh,
+  onRecorded,
+}: {
+  permit: Permit;
+  disabled: boolean;
+  refresh: () => void;
+  onRecorded: (action: ActOnDailyRequestBody["action"]) => void;
+}) {
+  const [error, setError] = useState("");
+  const pending = useRef<ActOnDailyRequestBody>(undefined);
+  const track = useTrackedPermitAction();
+
+  async function execute(action: ActOnDailyRequestBody["action"], reason: string) {
+    const body =
+      pending.current?.action === action && pending.current.reason === reason
+        ? pending.current
+        : { action, reason, operationId: crypto.randomUUID() };
+    pending.current = body;
+    setError("");
+    try {
+      const response = await track(
+        {
+          kind: "daily",
+          id: permit.id,
+          revision: permit.revision,
+          operationId: body.operationId,
+          action,
+        },
+        () => actOnDailyRequest(permit.id, String(permit.revision), body),
+      );
+      if (response && response.status !== 200) {
+        if (response.status < 500) pending.current = undefined;
+        if (response.status === 409) refresh();
+        setError(response.data.title);
+        return false;
+      }
+      pending.current = undefined;
+      if (response) permitWriteConfirmed(response.headers);
+      onRecorded(action);
+      return true;
+    } catch (failure) {
+      setError(failure instanceof Error ? failure.message : "Could not record the permit action.");
+      return false;
+    }
+  }
+
+  return (
+    <PermitRequesterActions
+      actions={permit.requesterActions}
+      disabled={disabled}
+      execute={execute}
+      error={error}
+    />
   );
 }
 function workStamp(value: string) {
@@ -104,6 +133,7 @@ export function PermitRecord({
   header,
   embedded,
   connectionFallback,
+  permitPaused,
   cutoffReached,
   vehicleSection,
   openHistory,
@@ -117,6 +147,7 @@ export function PermitRecord({
   header: ReactNode;
   embedded: boolean;
   connectionFallback: ReactNode;
+  permitPaused?: boolean;
   cutoffReached: boolean;
   vehicleSection?: ReactNode;
   openHistory: (key: PermitKey) => void;
@@ -133,6 +164,7 @@ export function PermitRecord({
   const [action, setAction] = useState<"return" | "reject">();
   const [reason, setReason] = useState("");
   const [pending, setPending] = useState<DecideDailyPermitBody>();
+  const track = useTrackedPermitAction();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const stage =
@@ -154,7 +186,7 @@ export function PermitRecord({
   }, [canShowDecisionError, error]);
 
   async function decide(choice: DecideDailyPermitBody["action"]) {
-    if (busy || (!stage && !pending)) return;
+    if (permitPaused || busy || (!stage && !pending)) return;
     const body =
       pending ??
       (stage && {
@@ -167,9 +199,21 @@ export function PermitRecord({
     if (!body) return;
     setBusy(true);
     setError("");
-    await decideDailyPermit(permit.id, String(permit.revision), body)
+    await track(
+      {
+        kind: "daily",
+        id: permit.id,
+        revision: permit.revision,
+        operationId: body.operationId,
+        action: body.action,
+      },
+      () => decideDailyPermit(permit.id, String(permit.revision), body),
+    )
       .then((result) => {
-        if (result.status === 200) {
+        if (!result) {
+          setPending(undefined);
+          refreshEvidence();
+        } else if (result.status === 200) {
           permitWriteConfirmed(result.headers);
           onDecision(result.data.status);
         } else if (result.status === 503) {
@@ -187,7 +231,7 @@ export function PermitRecord({
       .finally(() => setBusy(false));
   }
   const decisionAvailable = stage && permit.actions.length > 0;
-  const showDecision = decisionAvailable || pending || error;
+  const showDecision = !permitPaused && (decisionAvailable || pending || error);
   const start = workStamp(permit.start);
   const end = workStamp(permit.finish);
   const sameDay = start.date === end.date;
@@ -210,6 +254,7 @@ export function PermitRecord({
         {!connectionFallback && (
           <>
             {header}
+            {permitPaused && <PermitPauseNotice />}
             <section
               className="dw-permit-status permit-detail-overview permit-detail-card"
               aria-labelledby="permit-status-heading"
@@ -327,7 +372,7 @@ export function PermitRecord({
                   <p className="whitespace-pre-wrap">{recordedReason}</p>
                 </div>
               )}
-              {permit.canEditReturned && openReturned && (
+              {!permitPaused && permit.canEditReturned && openReturned && (
                 <Button onClick={() => openReturned(permit.id)}>Edit and resubmit</Button>
               )}
             </section>
@@ -337,12 +382,15 @@ export function PermitRecord({
         <DailyPermitClosure
           permit={permit}
           connected={!connectionFallback}
+          permitPaused={permitPaused}
           onClosed={onClosed}
           onRetryPhoto={refreshEvidence}
         />
         <DailyPermitIntervention
           permit={permit}
           connected={!connectionFallback}
+          permitPaused={permitPaused}
+          onRefresh={refreshEvidence}
           onRecorded={onIntervened}
         />
         {!connectionFallback && (
@@ -371,7 +419,7 @@ export function PermitRecord({
                 <span className="permit-detail-section-icon">
                   <History size={18} aria-hidden="true" />
                 </span>
-                <h2>Approval history</h2>
+                <h2>Permit history</h2>
               </div>
               <ol className="permit-detail-timeline">
                 <li>
@@ -385,6 +433,30 @@ export function PermitRecord({
                     </p>
                   </div>
                 </li>
+                {permit.requesterHistory.map((event) => {
+                  const Icon = event.action === "recall" ? RotateCcw : X;
+                  return (
+                    <li key={event.action}>
+                      <span
+                        className="permit-timeline-marker"
+                        data-action={event.action === "recall" ? "return" : "reject"}
+                      >
+                        <Icon size={15} aria-hidden="true" />
+                      </span>
+                      <div>
+                        <h3>
+                          {event.action === "recall"
+                            ? "Recalled by requester"
+                            : "Cancelled by requester"}
+                        </h3>
+                        <p className="dw-caption">
+                          {event.actorName} · {plantDate(event.decidedAt, permit.zone)}
+                        </p>
+                        {event.reason && <p className="whitespace-pre-wrap">{event.reason}</p>}
+                      </div>
+                    </li>
+                  );
+                })}
                 {permit.decisions.map((decision) => {
                   const Icon =
                     decision.action === "approve"

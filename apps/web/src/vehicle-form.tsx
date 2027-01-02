@@ -16,13 +16,10 @@ export type VehicleDraft = NonNullable<ActOnVehicleEntryBody["draft"]>;
 export type VehicleArrival = VehicleDraft["arrival"];
 export type VehicleIssue = { label: string; step: number; target: string };
 
-export function useVehicleForm(dirty: boolean, busy: boolean) {
-  const [location, setLocation] = useState({ step: 0, target: "" });
-  const [returnTarget, setReturnTarget] = useState("");
-  const heading = useRef<HTMLHeadingElement>(null);
-  const moved = useRef(false);
+export function useVehicleFormBlocker(dirty: boolean, busy: boolean) {
+  const canLeave = () => !dirty || busy || window.confirm("Leave without saving changes?");
   useBlocker({
-    shouldBlockFn: () => dirty && !busy && !window.confirm("Leave without saving changes?"),
+    shouldBlockFn: () => !canLeave(),
     enableBeforeUnload: dirty && !busy,
   });
 
@@ -35,6 +32,14 @@ export function useVehicleForm(dirty: boolean, busy: boolean) {
     return () => window.removeEventListener("ptw:before-preview-reload", deferReload);
   }, [dirty]);
 
+  return canLeave;
+}
+
+export function useVehicleForm(initialStep = 0) {
+  const [location, setLocation] = useState({ step: initialStep, target: "" });
+  const [returnTarget, setReturnTarget] = useState("");
+  const heading = useRef<HTMLHeadingElement>(null);
+  const moved = useRef(false);
   useEffect(() => {
     if (!moved.current) return;
     const control = document.getElementById(location.target);

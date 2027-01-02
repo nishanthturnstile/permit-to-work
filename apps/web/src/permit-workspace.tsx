@@ -168,6 +168,7 @@ function Dashboard({
 export function PermitWorkspace({
   account,
   reachable,
+  permitPaused,
   authError,
   signingOut,
   onSignOut,
@@ -201,6 +202,7 @@ export function PermitWorkspace({
     <PermitFrame
       account={account}
       reachable={reachable}
+      permitPaused={permitPaused}
       authError={authError}
       signingOut={signingOut}
       onSignOut={onSignOut}
@@ -230,6 +232,7 @@ export function PermitWorkspace({
         vehicleEntry={vehicleEntry}
         employeeId={employeeId}
         reachable={reachable}
+        permitPaused={permitPaused}
         frame={frame}
         empty={
           <Empty className="permit-empty">

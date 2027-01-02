@@ -3,6 +3,8 @@ import { registerDailyApprovals } from "./daily-approvals.js";
 import { registerVehicleEntries, vehiclePilotEnabled } from "./vehicle-entry.js";
 import type { AuthorizePermitAccess } from "./daily-permit-access.js";
 import { registerDailyDrafts } from "./daily-drafts.js";
+import { registerPermitReceipts } from "./permit-receipts.js";
+import { hasOfflineDevice, matchesSecret, offlineDeviceCookie, offlineDeviceKey, offlineDeviceProof } from "./offline-device.js";
 import { createHash } from "node:crypto";
 import { desc, eq, and, isNull } from "drizzle-orm";
 import type { FastifyInstance, FastifyRequest } from "fastify";
@@ -51,7 +53,12 @@ const stateSchema = Type.Object({
     companyName: Type.String(), employeeId: uuidSchema, draftAreaIds: Type.Array(uuidSchema),
     canCreate: Type.Boolean(), canReview: Type.Boolean(),
     vehicleEntry: Type.Optional(Type.Boolean()),
+    storageScope: uuidSchema,
+    offlineDrafts: Type.Optional(Type.Object({
+      installationId: uuidSchema, enrolled: Type.Boolean(), editForMs: Type.Integer(),
+    })),
   })),
+  permitPause: Type.Optional(Type.Boolean()),
   onboardingComplete: Type.Optional(Type.Literal(true)),
   companyAdminId: Type.Optional(uuidSchema),
   vehicleEntry: Type.Optional(Type.Boolean()),
@@ -200,6 +207,7 @@ async function requireOnboardingAccess(db: Reader, companyId: string, actor: Act
 }
 
 export function registerSetup(app: FastifyInstance, context: SetupContext | undefined) {
+  const deviceKey = context && offlineDeviceKey();
   // The same routes build the contract without a database or live secrets.
   function runtime(): SetupContext {
     if (!context) throw new Error("No setup runtime configured");
@@ -239,7 +247,7 @@ export function registerSetup(app: FastifyInstance, context: SetupContext | unde
   });
 
   const authorizePermit: AuthorizePermitAccess = async (db, request) => {
-    const { auth, clock } = runtime();
+    const { auth, clock, authSecret } = runtime();
     const actor = await requireActor(auth, request);
     const installation = await installationFrom(db);
     const time = await clock();
@@ -251,7 +259,11 @@ export function registerSetup(app: FastifyInstance, context: SetupContext | unde
     const [member] = await db.select().from(companyUsers).where(and(
       eq(companyUsers.companyId, installation.companyId), eq(companyUsers.authUserId, actor.id)));
     if (!company || !member || member.disabledAt) throw new Problem(403, "MEMBER_REQUIRED", "Employee access required");
-    return { company, member, sessionId: actor.sessionId, now: time.now, licenseStarts: term.startsAt, licenseEnds: term.endsAt };
+    if (installation.permitPause && request.method !== "GET")
+      throw new Problem(409, "PLANT_CONTINGENCY", "Digital permit actions are paused under the plant contingency procedure.");
+    const managedDraftScope = request.method !== "GET" && deviceKey &&
+      hasOfflineDevice(request, offlineDeviceProof(authSecret, deviceKey, installation.id)) ? installation.permitEpoch : undefined;
+    return { company, member, sessionId: actor.sessionId, managedDraftScope, now: time.now, licenseStarts: term.startsAt, licenseEnds: term.endsAt };
   };
   registerNotifications(app, context?.db!, authorizePermit);
   registerDailyDrafts(app, context?.db, authorizePermit);
@@ -260,18 +272,20 @@ export function registerSetup(app: FastifyInstance, context: SetupContext | unde
     const actor = await requireActor(auth, request);
     const installation = await requireAdministrator(db, actor);
     const time = await clock();
-    if (status(await licenseFrom(db, installation.id), time) !== "active")
+    const term = await licenseFrom(db, installation.id);
+    if (!term || status(term, time) !== "active")
       throw new Problem(403, "ACTIVE_LICENSE_REQUIRED", "An active license and trusted plant clock are required");
     const handoff = await companyHandoff(db, installation.companyId);
     if (!handoff?.acceptedAt || handoff.clientUserId !== actor.id)
       throw new Problem(403, "COMPANY_ADMIN_REQUIRED", "Sign in as the Company Admin to open this register");
     const [company] = await db.select().from(companies).where(eq(companies.id, installation.companyId));
     if (!company) throw new Problem(404, "COMPANY_NOT_FOUND", "Company not found");
-    return { company, now: time.now, employeeId: handoff.recipientId };
+    return { company, now: time.now, licenseEnds: term.endsAt, employeeId: handoff.recipientId };
   };
   registerPermitChanges(app, context?.db, context?.permitChanges, authorizePermit, authorizeCompanyPermit);
   registerDailyApprovals(app, context?.db!, authorizePermit, authorizeCompanyPermit);
   registerVehicleEntries(app, context?.db!, authorizePermit, authorizeCompanyPermit);
+  registerPermitReceipts(app, context?.db!, authorizePermit);
   registerPermitAreas(app, context?.db, authorizeOnboarding);
   registerPermitAreaAssignments(app, context, authorizeOnboarding);
   registerContractors(app, context?.db, authorizeOnboarding);
@@ -286,10 +300,30 @@ export function registerSetup(app: FastifyInstance, context: SetupContext | unde
   });
 
   const routes = app.withTypeProvider<TypeBoxTypeProvider>();
+  routes.post("/api/setup/managed-drafts", {
+    schema: {
+      operationId: "enrollOfflineDraftDevice",
+      body: Type.Object({ code: Type.String({ minLength: 1, maxLength: 256 }) }, { additionalProperties: false }),
+      response: { 200: Type.Object({ enrolled: Type.Literal(true) }), ...failure },
+    },
+  }, async (request, reply) => {
+    const { db, authSecret } = runtime();
+    const access = await authorizePermit(db, request);
+    const installation = await installationFrom(db);
+    if (!deviceKey || !installation || !matchesSecret(request.body.code, deviceKey))
+      throw new Problem(403, "MANAGED_DEVICE_REQUIRED", "Use the enrollment code supplied by plant IT.");
+    const proof = offlineDeviceProof(authSecret, deviceKey, installation.id);
+    reply.header("Set-Cookie", `${offlineDeviceCookie}=${proof}; Secure; HttpOnly; SameSite=Strict; Path=/; Max-Age=31536000`);
+    await db.insert(audit).values({
+      event: "device.offline_drafts_enrolled", actor: access.member.authUserId!, target: installation.id, detail: {},
+    });
+    return { enrolled: true as const };
+  });
+
   routes.get("/api/setup", {
     schema: { operationId: "readSetup", response: { 200: stateSchema, ...failure } },
   }, async (request, reply): Promise<Static<typeof stateSchema>> => {
-    const { db, auth, clock } = runtime();
+    const { db, auth, clock, authSecret } = runtime();
     if (!await databaseReady(db)) throw unavailable();
     const installation = await installationFrom(db);
     if (!installation) return { stage: "bootstrap" };
@@ -317,14 +351,22 @@ export function registerSetup(app: FastifyInstance, context: SetupContext | unde
       if (!member || member.disabledAt) return { stage: "unauthorized" };
       const time = await clock();
       const term = await licenseFrom(db, installation.id);
-      if (!term || status(term, time) !== "active") return { stage: "member-restricted" };
+      const memberLicense = status(term, time);
+      if (!term || memberLicense !== "active") return { stage: "member-restricted", license: { status: memberLicense } };
       if (requireMfa && !enrolled) return { stage: "enroll" };
       if (requireMfa && !await verifyAccessSession(db, actor)) return { stage: "verify" };
-      reply.header("x-ptw-access-recheck-in", String(term.endsAt.getTime() - time.now.getTime()));
+      const accessForMs = Math.max(1, Math.min(term.endsAt.getTime() - time.now.getTime(), current.session.expiresAt.getTime() - Date.now()));
+      reply.header("x-ptw-access-recheck-in", String(accessForMs));
       const handoff = await companyHandoff(db, installation.companyId);
       if (handoff && !handoff.acceptedAt && handoff.recipientId === member.id) return { stage: "handoff", account };
       const [company] = await db.select({ name: companies.displayName }).from(companies).where(eq(companies.id, installation.companyId));
-      return { stage: "member", account, employeeWorkspace: { companyName: company?.name ?? "Permit to Work", employeeId: member.id, vehicleEntry: vehiclePilotEnabled(),
+      return { stage: "member", account, permitPause: !!installation.permitPause, employeeWorkspace: { companyName: company?.name ?? "Permit to Work", employeeId: member.id, vehicleEntry: vehiclePilotEnabled(),
+        storageScope: installation.permitEpoch,
+        offlineDrafts: deviceKey ? {
+          installationId: installation.id,
+          enrolled: hasOfflineDevice(request, offlineDeviceProof(authSecret, deviceKey, installation.id)),
+          editForMs: Math.min(accessForMs, 30 * 60 * 1000),
+        } : undefined,
         ...await employeeWorkspaceAccess(db, installation.companyId, member, enrolled, time.now) } };
     }
     if (requireMfa && !enrolled) return { stage: "enroll" };
@@ -351,6 +393,7 @@ export function registerSetup(app: FastifyInstance, context: SetupContext | unde
       } }),
       ...(handoff?.clientUserId === actor.id && { onboardingComplete: true as const, companyAdminId: handoff.recipientId }),
       stage: currentStatus === "active" ? "company" : currentStatus === "not-installed" ? "activate" : "restricted",
+      permitPause: !!installation.permitPause,
       vehicleEntry: vehiclePilotEnabled(),
       license,
     };

@@ -7,6 +7,7 @@ import { PermitFrame, type WorkspaceProps } from "./permit-frame";
 import { buttonVariants } from "@/components/ui/button";
 import { PermitInboxEmpty } from "@/components/permit-inbox";
 import { employeeHomeTab } from "./setup-status";
+import { OfflineWorkProvider } from "./offline-work";
 
 const destinations = [
   { id: "my-work", label: "My Work", icon: Inbox },
@@ -32,8 +33,14 @@ const emptyStates = {
 
 export function EmployeeWorkspace({
   access,
+  offlineScope,
+  workingOffline,
   ...props
-}: WorkspaceProps & { access: ReadSetup200EmployeeWorkspace }) {
+}: WorkspaceProps & {
+  access: ReadSetup200EmployeeWorkspace;
+  offlineScope: string;
+  workingOffline: boolean;
+}) {
   const hash = useLocation({ select: (location) => location.hash });
   const home = employeeHomeTab(access);
   const tab =
@@ -64,14 +71,25 @@ export function EmployeeWorkspace({
     </PermitFrame>
   );
   return (
-    <DailyPermitWorkspace
-      key={access.employeeId}
-      queue={tab.id}
-      frame={frame}
-      empty={placeholder}
-      alertLaunch={props.alertLaunch}
-      reachable={props.reachable}
-      access={access}
-    />
+    <OfflineWorkProvider
+      scope={offlineScope}
+      employeeId={access.employeeId}
+      managed={!!access.offlineDrafts?.enrolled}
+      offered={!!access.offlineDrafts}
+      reachable={props.reachable && !props.signingOut}
+      canWrite={props.reachable && !props.permitPaused && !props.signingOut}
+      workingOffline={workingOffline}
+      areas={access.draftAreaIds}
+    >
+      <DailyPermitWorkspace
+        queue={tab.id}
+        frame={frame}
+        empty={placeholder}
+        alertLaunch={props.alertLaunch}
+        reachable={props.reachable}
+        permitPaused={props.permitPaused}
+        access={access}
+      />
+    </OfflineWorkProvider>
   );
 }

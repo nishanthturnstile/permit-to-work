@@ -19,6 +19,7 @@ export const interventionLabels = {
 const states = {
   area_owner: { label: "Awaiting Area Owner", tone: "owner", icon: ClipboardCheck },
   safety: { label: "Awaiting Safety", tone: "safety", icon: Clock3 },
+  recalled: { label: "Recalled", tone: "returned", icon: RotateCcw },
   returned: { label: "Returned for changes", tone: "returned", icon: RotateCcw },
   rejected: { label: "Rejected", tone: "alert", icon: CircleX },
   revoked: { label: "Rejected after issue", tone: "alert", icon: CircleX },
@@ -59,6 +60,7 @@ export const permitStatusLabels: Record<SubmittedStatus, string> = {
   area_owner: states.area_owner.label,
   safety: states.safety.label,
   returned: states.returned.label,
+  recalled: states.recalled.label,
   rejected: states.rejected.label,
   revoked: states.revoked.label,
   held: states.held.label,

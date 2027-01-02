@@ -1,9 +1,16 @@
-import type { ReadDailyPermit200 } from "@ptw/api-client";
-import type { Content, TDocumentDefinitions } from "pdfmake/interfaces";
+import type { ReadDailyPermit200, ReadVehicleEntry200 } from "@ptw/api-client";
+import type {
+  Content,
+  ContentStack,
+  ContentText,
+  TableCell,
+  TDocumentDefinitions,
+} from "pdfmake/interfaces";
 import pdfMake from "pdfmake/build/pdfmake";
 import fonts from "pdfmake/build/vfs_fonts";
 import { dailySafety } from "./daily-safety";
-import { interventionLabels } from "./permit-status";
+import { interventionLabels, permitStatusLabels } from "./permit-status";
+import { vehicleStatus } from "./vehicle-permit-summary";
 
 pdfMake.addVirtualFileSystem(fonts);
 
@@ -43,10 +50,11 @@ function evidence(photos: string[], caption: string): Content[] {
   }));
 }
 
-export async function downloadPermitPdf(
+export async function deliverDailyPermitDocument(
   permit: Permit,
   status: string,
   labels: Record<Permit["status"], string>,
+  preview: Window | null,
 ) {
   const { snapshot } = permit;
   const { content } = snapshot;
@@ -65,7 +73,7 @@ export async function downloadPermitPdf(
   const alreadyIssued = permit.decisions.some(
     ({ stage, action }) => stage === "safety" && action === "approve",
   );
-  const filename = `${permit.number}${permit.isCurrentRevision ? "" : "-earlier-submission"}.pdf`;
+  const filename = `${permit.number}${permit.isCurrentRevision ? "" : "-revision-" + permit.revision}.pdf`;
   const checklists: Content[] = safety.groups.flatMap((group) => [
     subheading(group.label),
     ...group.rows.map(({ question, answer, issue }): Content => ({
@@ -125,6 +133,10 @@ export async function downloadPermitPdf(
         bold: true,
         margin: [0, 0, 0, 7],
       },
+      facts([
+        ["Permit number", permit.number],
+        ["Revision", String(permit.revision)],
+      ]),
       heading(alreadyIssued ? "Approved work window" : "Requested work window"),
       facts([
         ["Starts", local.format(new Date(permit.start + "Z"))],
@@ -214,6 +226,11 @@ export async function downloadPermitPdf(
         ...(decision.reason ? [{ text: `Reason: ${decision.reason}` }] : []),
         ...evidence(decision.photos, "Safety approval photo"),
       ]),
+      ...permit.requesterHistory.flatMap((event): Content[] => [
+        subheading(event.action === "recall" ? "Recalled by requester" : "Cancelled by requester"),
+        { text: `${event.actorName} / ${atPlant(event.decidedAt)}`, style: "caption" },
+        ...(event.reason ? [{ text: event.reason }] : []),
+      ]),
       ...(permit.interventions.length
         ? [
             heading("Work intervention"),
@@ -257,5 +274,186 @@ export async function downloadPermitPdf(
         : []),
     ],
   };
-  await pdfMake.createPdf(definition).download(filename);
+  await outputDocument(definition, filename, preview);
+}
+
+async function outputDocument(
+  definition: TDocumentDefinitions,
+  filename: string,
+  preview: Window | null,
+) {
+  if (!preview) {
+    await pdfMake.createPdf(definition).download(filename);
+    return;
+  }
+  const doc = preview.document;
+  doc.title = definition.info?.title ?? "Permit";
+  const stylesheet = doc.createElement("link");
+  stylesheet.rel = "stylesheet";
+  stylesheet.href = new URL("/permit-print.css", window.location.origin).href;
+  const styled = new Promise<void>((resolve, reject) => {
+    stylesheet.addEventListener("load", () => resolve(), { once: true });
+    stylesheet.addEventListener(
+      "error",
+      () => reject(new Error("Could not load the print layout.")),
+      { once: true },
+    );
+  });
+  doc.head.append(stylesheet);
+  const report = doc.createElement("main");
+
+  function append(parent: HTMLElement, content: Content | TableCell) {
+    if (Array.isArray(content)) {
+      content.forEach((item) => append(parent, item));
+    } else if (typeof content === "string" || typeof content === "number") {
+      parent.append(String(content));
+    } else if ("text" in content && content.text !== undefined) {
+      const node = content as ContentText;
+      const level = node.style === "section" ? "h2" : node.style === "subheading" ? "h3" : "p";
+      const text = doc.createElement(
+        parent.tagName === "P" ? "span" : node.fontSize === 23 ? "h1" : level,
+      );
+      if (typeof node.style === "string") text.className = node.style;
+      if (node.bold) text.style.fontWeight = "bold";
+      if (node.color) text.style.color = node.color;
+      if (node.fontSize) text.style.fontSize = node.fontSize + "pt";
+      if (Array.isArray(node.text)) node.text.forEach((part) => append(text, part));
+      else text.textContent = String(node.text);
+      parent.append(text);
+    } else if ("table" in content && content.table) {
+      const table = doc.createElement("table");
+      for (const row of content.table.body) {
+        const tr = table.insertRow();
+        row.forEach((value, index) => {
+          const cell = doc.createElement(index === 0 ? "th" : "td");
+          if (index === 0) cell.scope = "row";
+          append(cell, value);
+          tr.append(cell);
+        });
+      }
+      parent.append(table);
+    } else if ("stack" in content && content.stack) {
+      const node = content as ContentStack;
+      const group = doc.createElement(node.unbreakable ? "figure" : "div");
+      append(group, node.stack);
+      parent.append(group);
+    } else if ("image" in content && typeof content.image === "string") {
+      const photo = doc.createElement("img");
+      photo.src = content.image;
+      photo.alt = "Permit evidence";
+      parent.append(photo);
+    }
+  }
+
+  if (definition.content) append(report, definition.content);
+  doc.body.replaceChildren(report);
+  await Promise.all([styled, ...[...doc.images].map((photo) => photo.decode().catch(() => {}))]);
+  preview.focus();
+  preview.print();
+}
+
+export async function deliverVehiclePermitDocument(
+  permit: ReadVehicleEntry200,
+  preview: Window | null,
+) {
+  const local = new Intl.DateTimeFormat("en-IN", {
+    dateStyle: "medium",
+    timeStyle: "short",
+    timeZone: permit.zone || "UTC",
+  });
+  const time = (value: string) => local.format(new Date(value));
+  let status = vehicleStatus(permit.status).label;
+  if (permit.status === "ready" && permit.isCurrentSubmission) {
+    if (permit.elapsed) status = "Entry window elapsed";
+    else if (permit.linkedWorkChanged || permit.admission === "blocked")
+      status = "Admission blocked";
+    else if (permit.admission === "future") status = "Entry window has not started";
+  }
+  if (permit.gateDispositionPending) status += " / Gate disposition pending";
+  const current = permit.history.find((entry) => entry.version === permit.submission);
+  const decisions = {
+    submit: "Submitted",
+    save: "Draft saved",
+    verify: "Security verified",
+    approve: "Safety approved",
+    admit: "Entry recorded",
+    reject: "Rejected",
+    hold: "Placed on hold",
+    disposition: "Gate disposition recorded",
+    cancel: "Cancelled",
+    recall: "Recalled by requester",
+    requester_cancel: "Cancelled by requester",
+  } as const;
+  await outputDocument(
+    {
+      pageSize: "A4",
+      pageMargins: [42, 48, 42, 42],
+      info: { title: `${permit.number} - Vehicle Entry Permit`, subject: status },
+      defaultStyle: { fontSize: 10, color: ink, lineHeight: 1.15 },
+      styles: {
+        section: { fontSize: 14, bold: true, color: accent, margin: [0, 14, 0, 5] },
+        subheading: { fontSize: 11, bold: true, margin: [0, 7, 0, 4] },
+      },
+      footer: (page, pages) => ({
+        text: `${permit.number}  ·  ${page} / ${pages}`,
+        alignment: "right",
+        margin: [42, 12, 42, 0],
+        color: muted,
+      }),
+      content: [
+        { text: "Vehicle Entry Permit", fontSize: 23, bold: true, margin: [0, 0, 0, 6] },
+        { text: permit.title, fontSize: 13, margin: [0, 0, 0, 7] },
+        {
+          text: status + (permit.isCurrentSubmission ? "" : " / Earlier submission"),
+          bold: true,
+          color: accent,
+        },
+        facts([
+          ["Permit number", permit.number],
+          ["Submission version", String(permit.submission)],
+          ["Submitted", current ? time(current.submittedAt) : ""],
+          ["Requester", permit.requesterName],
+          ["Plant", permit.plant],
+          ["Vehicle or equipment", permit.vehicleType],
+          ["Vehicle registration", permit.registration],
+          ["Contractor", permit.contractor],
+          ["Security officer", permit.security],
+          ["Safety approver", permit.safety],
+        ]),
+        ...(permit.window
+          ? [
+              heading("Entry window"),
+              facts([
+                ["Starts", time(permit.window.start)],
+                ["Ends", time(permit.window.finish)],
+                ["Plant time zone", permit.zone],
+              ]),
+            ]
+          : []),
+        ...(permit.works.length
+          ? [
+              heading("Linked Daily Work Permits"),
+              ...permit.works.map((work) =>
+                facts([
+                  [
+                    work.number,
+                    `${work.description} / ${work.area} / Revision ${work.revision} / ${permitStatusLabels[work.status]}${work.changed ? " / Linked work changed" : ""}`,
+                  ],
+                ]),
+              ),
+            ]
+          : []),
+        heading("Permit history"),
+        ...permit.decisions.flatMap((event): Content[] => [
+          subheading(decisions[event.action]),
+          { text: `${event.actorName} / ${time(event.at)}`, color: muted },
+          ...((event.action === "recall" || event.action === "requester_cancel") && event.reason
+            ? [{ text: event.reason }]
+            : []),
+        ]),
+      ],
+    },
+    `${permit.number}${permit.isCurrentSubmission ? "" : "-submission-" + permit.submission}.pdf`,
+    preview,
+  );
 }

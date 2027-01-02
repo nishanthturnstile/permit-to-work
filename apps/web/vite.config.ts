@@ -86,7 +86,18 @@ export default defineConfig({
               request.mode === "navigate" &&
               ["/", "/onboarding", "/workspace", "/user-activation"].includes(url.pathname),
             handler: "NetworkOnly",
-            options: { precacheFallback: { fallbackURL: "/offline.html" } },
+            options: {
+              precacheFallback: { fallbackURL: "/offline.html" },
+              plugins: [
+                {
+                  fetchDidSucceed: async ({ response }) => {
+                    if ([502, 503, 504].includes(response.status))
+                      throw new Error("Plant navigation unavailable");
+                    return response;
+                  },
+                },
+              ],
+            },
           },
         ],
       },

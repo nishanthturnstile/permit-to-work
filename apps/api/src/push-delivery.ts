@@ -39,12 +39,12 @@ async function deviceMember(db: Reader, device: Device, companyId: string) {
 async function installation(db: Reader, clock: Clock) {
   const { now, trusted } = await clock();
   if (!trusted) return;
-  const [row] = await db.select({ company: companies, term: licenses, mfa: authenticationPolicy.mfaRequired })
+  const [row] = await db.select({ company: companies, term: licenses, mfa: authenticationPolicy.mfaRequired, pause: installations.permitPause })
     .from(installations).innerJoin(companies, eq(companies.id, installations.companyId))
     .innerJoin(licenses, eq(licenses.installationId, installations.id))
     .innerJoin(authenticationPolicy, eq(authenticationPolicy.singleton, installations.singleton))
     .orderBy(desc(licenses.sequence)).limit(1);
-  if (!row || row.mfa !== mfaRequired() || row.term.startsAt > now || row.term.endsAt <= now) return;
+  if (!row || row.pause || row.mfa !== mfaRequired() || row.term.startsAt > now || row.term.endsAt <= now) return;
   return { company: row.company, licenseStarts: row.term.startsAt, licenseEnds: row.term.endsAt, now };
 }
 

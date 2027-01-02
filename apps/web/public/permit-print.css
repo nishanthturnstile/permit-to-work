@@ -1,0 +1,83 @@
+@page {
+  size: A4;
+  margin: 15mm;
+}
+
+body {
+  max-width: 180mm;
+  margin: 1.5rem auto;
+  padding: 0 1rem;
+  color: #142b30;
+  font: 10pt/1.35 system-ui, sans-serif;
+}
+
+@media print {
+  body {
+    max-width: none;
+    margin: 0;
+    padding: 0;
+  }
+}
+
+h1 {
+  font-size: 23pt;
+  margin: 0 0 0.4rem;
+}
+
+.section {
+  color: #005f59;
+  font-size: 14pt;
+  margin: 1rem 0 0.35rem;
+  break-after: avoid;
+}
+
+.subheading {
+  font-size: 11pt;
+  margin: 0.5rem 0 0.25rem;
+  break-after: avoid;
+}
+
+.caption {
+  color: #425d63;
+  font-size: 9pt;
+}
+
+p {
+  margin: 0.2rem 0;
+  white-space: pre-wrap;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-block: 0.25rem;
+}
+
+tr,
+figure {
+  break-inside: avoid;
+}
+
+th,
+td {
+  border-bottom: 1px solid #dce5e5;
+  padding: 0.25rem;
+  text-align: left;
+  vertical-align: top;
+}
+
+th {
+  width: 28%;
+  color: #425d63;
+}
+
+figure {
+  margin: 0.5rem 0;
+}
+
+img {
+  display: block;
+  max-width: 100%;
+  max-height: 64mm;
+  object-fit: contain;
+}

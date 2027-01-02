@@ -11,7 +11,7 @@ export const permitChangeChannel = "ptw_permit_changes";
 
 const permitWrites = new Set([
   "saveDailyDraft", "submitDailyPermit", "decideDailyPermit", "closeDailyPermit",
-  "interveneDailyPermit", "actOnVehicleEntry", "createDraftContractor", "saveContractor",
+  "interveneDailyPermit", "actOnDailyRequest", "actOnVehicleEntry", "createDraftContractor", "saveContractor",
 ]);
 const accessWrites = new Set([
   "createAreaAssignment", "revokeAreaAssignment", "savePermitRole", "deletePermitRole",

@@ -38,6 +38,23 @@
   margin-inline-start: -0.5rem;
 }
 
+.permit-detail-tools {
+  display: grid;
+  grid-auto-flow: column;
+  justify-content: end;
+  gap: 0.375rem;
+}
+
+@container (max-width: 32rem) {
+  .permit-detail-title-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .permit-detail-tools {
+    justify-content: start;
+  }
+}
+
 .permit-detail-pdf {
   min-block-size: var(--control-size);
   padding-inline: 0.75rem;

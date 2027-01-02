@@ -47,7 +47,7 @@ function gateOfficer(row: Vehicle, id: string, grants: Grants) {
 // One notice per employee for each decision. The independent gate reminder is
 // scheduled by the worker from the durable approval.
 export async function notifyVehicle(tx: Transaction, access: PermitAccess, row: Vehicle,
-  eventId: string, action: Exclude<VehicleAction, "save">) {
+  eventId: string, action: Exclude<VehicleAction, "save" | "recall" | "requester_cancel">) {
   if (!row.snapshot) return;
   const recipients = new Map<string, typeof notices.$inferInsert>();
   function add(employeeId: string, kind: VehicleKind, push = true) {

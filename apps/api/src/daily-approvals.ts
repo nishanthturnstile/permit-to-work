@@ -7,7 +7,7 @@ import { Type, type Static } from "typebox";
 import { content, type DraftContent } from "./daily-draft-content.js";
 import { loadPhoto, storePhoto, storedPrefix } from "./daily-evidence.js";
 import {
-  activePermitGrants, approvalCoverage, approvalPermissions as permissions, closablePermitStatuses, hasPermitPermission as has, interventionCoverage, issuedPermitStatuses,
+  activePermitGrants, approvalCoverage, approvalPermissions as permissions, closablePermitStatuses, editableSubmissionStatuses, hasPermitPermission as has, interventionCoverage, issuedPermitStatuses,
   missingApprovalCoverage, requesterCanEdit, requesterCanRead, type AuthorizeCompanyPermitAccess, type AuthorizePermitAccess, type PermitAccess,
 } from "./daily-permit-access.js";
 import { approvalStage as stageSchema, permitStatus as statusSchema, permitSummary as summary, permitListQuery,
@@ -31,8 +31,9 @@ export type PermitStatus = Static<typeof statusSchema>;
 export type ApprovalStage = Static<typeof stageSchema>;
 export type ApprovalAction = Static<typeof actionSchema>;
 type InterventionAction = Static<typeof interventionAction>;
-export type DecisionStage = ApprovalStage | "hold" | "intervention";
-export type DecisionAction = ApprovalAction | InterventionAction;
+const requesterAction = Type.Union([Type.Literal("recall"), Type.Literal("cancel")]);
+export type DecisionStage = ApprovalStage | "hold" | "intervention" | "requester_recall" | "requester_cancel";
+export type DecisionAction = ApprovalAction | InterventionAction | "recall";
 
 const photoSchema = Type.String({ minLength: 1, maxLength: 1500000 });
 const snapshotSchema = Type.Object({
@@ -73,6 +74,10 @@ const detail = Type.Object({
   submittedAt: Type.String(),
   snapshot: snapshotSchema,
   canEditReturned: Type.Boolean(),
+  requesterActions: Type.Array(requesterAction),
+  requesterHistory: Type.Array(Type.Object({
+    action: requesterAction, actorName: Type.String(), decidedAt: Type.String(), reason: Type.String(),
+  })),
   evidenceUnavailable: Type.Boolean(),
   actions: Type.Array(actionSchema),
   interventionActions: Type.Array(interventionAction),
@@ -139,6 +144,13 @@ function revisionScope(id: string, revision: number) {
   return and(eq(dailyPermitRevisions.permitId, id), eq(dailyPermitRevisions.revision, revision));
 }
 
+function requesterActions(status: PermitStatus, grants: Grants): Static<typeof requesterAction>[] {
+  if (!has(grants, "permit.submit")) return [];
+  if (status === "recalled") return ["cancel"];
+  if (status !== "area_owner") return [];
+  return requesterCanEdit(grants) ? ["recall", "cancel"] : ["cancel"];
+}
+
 function reviewStage(status: PermitStatus): ApprovalStage | undefined {
   return status === "area_owner" || status === "safety" ? status : undefined;
 }
@@ -183,10 +195,10 @@ function interventionActions(status: PermitStatus): InterventionAction[] {
   return [];
 }
 
-export function canRead(row: Submission, requesterId: string, plantId: string, access: PermitAccess, allGrants: Grants, ownerApproved = false) {
+export function canRead(row: Submission, requesterId: string, plantId: string, access: PermitAccess, allGrants: Grants, ownerApproved = false, requesterCancelled = false) {
   const grants = grantsFor(allGrants, row.areaId);
   if (requesterId === access.member.id && requesterCanRead(grants)) return true;
-  if (issuedPermitStatuses.some((status) => status === row.status) &&
+  if (!requesterCancelled && issuedPermitStatuses.some((status) => status === row.status) &&
     (has(grants, "permit.view") || interventionGrant(allGrants, row.areaId, plantId))) return true;
   return actions.some((action) => stageGrant(row, "area_owner", action, access, grants)) ||
     ((row.status === "safety" || row.status === "approved" || ownerApproved) &&
@@ -325,7 +337,7 @@ async function readPhotos(id: string, refs: string[], stage?: string) {
   return { photos, unavailable };
 }
 
-function nextStatus(stage: ApprovalStage, action: ApprovalAction): Exclude<PermitStatus, "legacy_hold"> {
+function nextStatus(stage: ApprovalStage, action: ApprovalAction) {
   if (action === "return") return "returned";
   if (action === "reject") return "rejected";
   return stage === "area_owner" ? "safety" : "approved";
@@ -388,7 +400,7 @@ export function registerDailyApprovals(
   routes.get("/api/daily-permits/:id/:revision", {
     schema: {
       operationId: "readDailyPermit", params: permitParams,
-      querystring: Type.Object({ scope: Type.Optional(Type.Literal("company-register")), purpose: Type.Optional(Type.Literal("pdf")) }),
+      querystring: Type.Object({ scope: Type.Optional(Type.Literal("company-register")), purpose: Type.Optional(Type.Union([Type.Literal("pdf"), Type.Literal("print")])) }),
       response: { 200: detail, ...failure },
     },
   }, (request) => db.transaction(async (db) => {
@@ -417,7 +429,12 @@ export function registerDailyApprovals(
         eq(dailyPermitDecisions.stage, "area_owner"),
         eq(dailyPermitDecisions.action, "approve"),
       ))).map((decision) => decision.revision));
-    if (operational && !canRead(row, requesterId, plantId, operational, grants, released.has(revision))) throw unavailable();
+    const requesterCancellations = new Set((await db.select({ revision: dailyPermitDecisions.revision })
+      .from(dailyPermitDecisions).where(and(
+        eq(dailyPermitDecisions.permitId, id), eq(dailyPermitDecisions.stage, "requester_cancel"),
+      ))).map((decision) => decision.revision));
+    if (operational && !canRead(row, requesterId, plantId, operational, grants,
+      released.has(revision), requesterCancellations.has(revision))) throw unavailable();
     const revisions = await db.select({ entry: dailyPermitRevisions, plantId: permitAreas.plantId }).from(dailyPermitRevisions)
       .innerJoin(permitAreas, eq(permitAreas.id, dailyPermitRevisions.areaId))
       .where(eq(dailyPermitRevisions.permitId, id)).orderBy(desc(dailyPermitRevisions.revision));
@@ -437,11 +454,11 @@ export function registerDailyApprovals(
     const [closure] = row.status === "closed" ? await db.select().from(dailyPermitClosures)
       .where(and(eq(dailyPermitClosures.permitId, id), eq(dailyPermitClosures.revision, revision))) : [];
     const closureEvidence = closure?.photo ? await readPhotos(id, [closure.photo], `closure/${revision}`) : undefined;
-    if (request.query.purpose === "pdf") {
+    if (request.query.purpose) {
       const [employee] = operational ? [operational.member] : await db.select({ authUserId: companyUsers.authUserId })
         .from(companyUsers).where(and(eq(companyUsers.companyId, access.company.id), eq(companyUsers.id, employeeId)));
       await db.insert(audit).values({
-        event: "daily_permit.pdf_requested", actor: employee?.authUserId ?? employeeId, target: id,
+        event: "daily_permit." + request.query.purpose + "_requested", actor: employee?.authUserId ?? employeeId, target: id,
         occurredAt: access.now, detail: { revision: String(revision) },
       });
     }
@@ -476,10 +493,14 @@ export function registerDailyApprovals(
         ? interventionActions(row.status) : [],
       coverageNeeded,
       evidenceUnavailable: requesterEvidence.unavailable || decisionEvidence.some((entry) => entry.unavailable),
-      canEditReturned: !!operational && current && row.status === "returned" &&
+      requesterActions: operational && current && requesterId === employeeId ? requesterActions(row.status, scoped) : [],
+      requesterHistory: decisionHistory.flatMap(({ stage, action, actorName, decidedAt, reason }) =>
+        (stage === "requester_recall" && action === "recall") || (stage === "requester_cancel" && action === "cancel")
+          ? [{ action, actorName, decidedAt, reason }] : []),
+      canEditReturned: !!operational && current && editableSubmissionStatuses.some(status => status === row.status) &&
         requesterId === employeeId && requesterCanEdit(draftGrants),
       history: revisions.filter(({ entry, plantId }) => !operational ||
-        canRead(entry, requesterId, plantId, operational, grants, released.has(entry.revision))).map(({ entry }) => ({
+        canRead(entry, requesterId, plantId, operational, grants, released.has(entry.revision), requesterCancellations.has(entry.revision))).map(({ entry }) => ({
         revision: entry.revision,
         status: entry.status,
         submittedAt: entry.submittedAt.toISOString(),
@@ -507,6 +528,57 @@ export function registerDailyApprovals(
           ? [{ ...entry, action }] : []),
     };
   }, { isolationLevel: "repeatable read" }));
+
+  routes.post("/api/daily-permits/:id/:revision/requester-action", {
+    schema: {
+      operationId: "actOnDailyRequest", params: permitParams,
+      body: Type.Object({
+        action: requesterAction, operationId: uuidSchema, reason: Type.String({ maxLength: 1500 }),
+      }, { additionalProperties: false }),
+      response: { 200: Type.Object({ status: statusSchema }), ...failure },
+    },
+  }, (request) => db.transaction(async (tx) => {
+    await lockInstallation(tx);
+    const access = await authorize(tx, request);
+    const { id } = request.params;
+    const revision = Number(request.params.revision);
+    const { action, operationId } = request.body;
+    const reason = request.body.reason.trim();
+    const [draft] = await tx.select().from(dailyDrafts).where(and(
+      eq(dailyDrafts.id, id), eq(dailyDrafts.requesterId, access.member.id),
+    ));
+    if (!draft) throw unavailable();
+    const [row] = await tx.select().from(dailyPermitRevisions).where(revisionScope(id, revision));
+    if (!row) throw unavailable();
+    const grants = grantsFor(await activePermitGrants(tx, access, access.member.id), row.areaId);
+    const grant = grants.find(({ role }) => role.permissions.includes("permit.submit"));
+    if (!grant) throw unavailable();
+    const stage = action === "recall" ? "requester_recall" : "requester_cancel";
+    const status: PermitStatus = action === "recall" ? "recalled" : "cancelled";
+    const digest = createHash("sha256").update(JSON.stringify({ action, reason })).digest("hex");
+    const [prior] = await tx.select().from(dailyPermitDecisions).where(eq(dailyPermitDecisions.operationId, operationId));
+    if (prior?.permitId === id && prior.revision === revision && prior.actorId === access.member.id &&
+        prior.stage === stage && prior.detail.digest === digest) return { status };
+    const current = await latestSubmission(tx, id);
+    if (prior || current?.revision !== revision || !requesterActions(row.status, grants).includes(action))
+      throw new Problem(409, "STALE_REQUEST", "The permit changed. Reopen it to see the available actions.");
+    if (action === "cancel" && !reason)
+      throw new Problem(400, "CANCELLATION_REASON", "Enter a reason for cancelling the permit.");
+    await tx.insert(dailyPermitDecisions).values({
+      operationId, permitId: id, revision, stage, action, actorId: access.member.id, decidedAt: access.now,
+      detail: {
+        actorName: access.member.name, grantId: grant.assignment.id, roleId: grant.role.id, roleName: grant.role.name,
+        reason, statement: action === "recall" ? "Recalled by the requester." : "Cancelled by the requester.",
+        photos: [], digest,
+      },
+    });
+    await tx.update(dailyPermitRevisions).set({ status, updatedAt: access.now }).where(revisionScope(id, revision));
+    await tx.insert(audit).values({
+      event: "daily_permit.requester_" + status, actor: access.member.authUserId ?? access.member.id,
+      target: id, occurredAt: access.now, detail: { revision: String(revision), reason, from: row.status },
+    });
+    return { status };
+  }));
 
   routes.post("/api/daily-permits/:id/:revision/intervention", {
     bodyLimit: 1550000,

@@ -176,6 +176,20 @@
       "when": 1798849500000,
       "tag": "0024_vehicle_gate_notice_receipts",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1798850000000,
+      "tag": "0025_offline_continuity",
+      "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1798850100000,
+      "tag": "0026_requester_permit_actions",
+      "breakpoints": true
     }
   ]
 }

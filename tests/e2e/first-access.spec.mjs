@@ -1,9 +1,10 @@
 import { enableTestPhone, exerciseDelivery, enableGatePhone, exerciseGateDelivery, exerciseLinkedHoldDelivery } from "./phone-alerts.mjs";
 import { spawn, spawnSync } from "node:child_process";
 import { createHmac, randomUUID, sign } from "node:crypto";
-import { readFile, rename, writeFile } from "node:fs/promises";
+import { readFile, rename } from "node:fs/promises";
 import { join } from "node:path";
-import { expect, test } from "@playwright/test";
+import { expect, test as base } from "@playwright/test";
+import { exerciseManagedOfflinePreview } from "./offline-preview.mjs";
 
 const origin = process.env.PTW_ORIGIN;
 const local = process.env.PTW_LOCAL_DIR;
@@ -102,24 +103,20 @@ async function signIn(page, secret = password, address = email) {
 
 async function waitForAuthenticatorEnrollmentLimit(response) {
   const retryAfter = Number(response.headers()["retry-after"]) || 60;
-  await waitWithTrustedFixtureClock(Math.min(retryAfter, 60) * 1000 + 1000);
+  await new Promise(resolve => setTimeout(resolve, Math.min(retryAfter, 60) * 1000 + 1000));
 }
 
-async function refreshTrustedFixtureClock() {
-  const status = join(local, "clock/status.json");
-  await writeFile(status + ".test-fixture", JSON.stringify({ observedAt: new Date().toISOString(), trusted: true }));
-  await rename(status + ".test-fixture", status);
-}
-
-async function waitWithTrustedFixtureClock(milliseconds) {
-  const deadline = Date.now() + milliseconds;
-  for (;;) {
-    await refreshTrustedFixtureClock();
-    const remaining = deadline - Date.now();
-    if (remaining <= 0) return;
-    await new Promise(resolve => setTimeout(resolve, Math.min(remaining, 15_000)));
-  }
-}
+const test = base.extend({
+  plantClock: async ({}, use) => {
+    await use(async (trusted) => {
+      compose("exec", "-T", "fixture-clock", "node", "-e", trusted
+        ? "require('node:fs').rmSync('/clock/untrusted', { force: true })"
+        : "require('node:fs').writeFileSync('/clock/untrusted', '')");
+      await expect.poll(() => JSON.parse(compose("exec", "-T", "fixture-clock", "cat", "/clock/status.json")).trusted)
+        .toBe(trusted);
+    });
+  },
+});
 
 async function enroll(page, password, testRejection = false) {
   await expect(page.getByRole("heading", { name: "Set up an authenticator" })).toBeVisible();
@@ -165,8 +162,10 @@ async function configureMfa(page, required) {
   await expect.poll(async () => (await read(page, "/api/health/ready")).status()).toBe(200);
 }
 
-test("AC-001: first access, local activation, durable settings and recovery", async ({ page, browser }) => {
-  test.setTimeout(300000);
+test("AC-001: first access, local activation, durable settings and recovery", async ({ page, browser, plantClock }) => {
+  // The whole journey includes deliberate auth rate-limit waits, the live
+  // offline drills and multiple container restarts. Individual checks stay bounded.
+  test.setTimeout(420000);
   let key;
   let binding;
   let registerExample;
@@ -1025,6 +1024,25 @@ test("AC-001: first access, local activation, durable settings and recovery", as
           { id: "gen_two_persons", value: "N/A", remark: "Crew confirmation pending" },
           { id: "cs_gas_test", value: "Yes", remark: "", gas: { oxygenPct: 19.5, lelPct: 0, toxicReading: "H₂S 0 ppm" } },
         ]));
+        await test.step("Recover a durable draft receipt after a later save", async () => {
+          const id = randomUUID();
+          const operationId = randomUUID();
+          const body = { ...saved, id, revision: 0, operationId,
+            content: { ...saved.content, description: "Receipt fixture", photos: [] } };
+          const put = (data) => member.request.put(origin + draftsPath, { data, headers });
+          const receiptPath = `/api/permit-operations/daily/${id}/${operationId}`;
+          try {
+            expect(await (await put(body)).json()).toEqual({ revision: 1 });
+            expect(await (await put({ ...body, revision: 1, operationId: randomUUID() })).json()).toEqual({ revision: 2 });
+            expect(await (await put(body)).json()).toEqual({ revision: 1 });
+            expect((await put({ ...body, content: { ...body.content, description: "Changed request" } })).status()).toBe(409);
+            expect(await (await read(member, receiptPath)).json()).toEqual({ revision: 1, action: "save" });
+            expect((await read(page, receiptPath)).status()).toBe(403);
+          } finally {
+            sql(`delete from daily_draft_receipts where draft_id = '${id}';
+              delete from daily_drafts where id = '${id}'`);
+          }
+        });
         const putDraft = (content) => member.request.put(origin + draftsPath, { data: { ...saved, content }, headers });
         const invalidPhoto = await member.evaluate(() => document.createElement("canvas").toDataURL("image/png").split(",")[1]);
         expect((await putDraft({ ...saved.content, photos: [invalidPhoto] })).status()).toBe(400);
@@ -1038,6 +1056,14 @@ test("AC-001: first access, local activation, durable settings and recovery", as
           { answers: [{ id: "gen_ppe_issued", value: "Yes", remark: "", gas: { oxygenPct: 19.5 } }] },
         ]) {
           expect((await putDraft({ ...saved.content, ...invalid })).status()).toBe(400);
+        }
+        if (process.env.PTW_TEST_OFFLINE_DEVICE_KEY_FILE) {
+          await exerciseManagedOfflinePreview({
+            browser, member, origin, sample: saved, sql, operator, plantClock,
+            deviceKey: (await readFile(process.env.PTW_TEST_OFFLINE_DEVICE_KEY_FILE, "utf8")).trim(),
+            areaName: /Default Area.*East Works/,
+            withVehicles: process.env.PTW_VEHICLE_ENTRIES_ENABLED === "true",
+          });
         }
         await member.setViewportSize({ width: 1440, height: 900 });
         await member.reload();
@@ -1363,7 +1389,9 @@ test("AC-001: first access, local activation, durable settings and recovery", as
               const submitButton = member.getByRole("button", { name: "Submit permit", exact: true });
               await expect(submitButton).toBeEnabled();
               const testPhone = process.env.PTW_TEST_PUSH ? await enableTestPhone(reviewer, post) : undefined;
+              let submissionWrites = 0;
               const dropSubmission = async route => {
+                if (++submissionWrites > 1) return route.continue();
                 const response = await route.fetch();
                 expect(response.status()).toBe(200);
                 await route.abort();
@@ -1371,9 +1399,10 @@ test("AC-001: first access, local activation, durable settings and recovery", as
               await member.route(`**${permitPath}`, dropSubmission);
               await submitButton.click();
               await expect(member.getByRole("button", { name: "Retry submission" })).toBeVisible();
-              await member.unroute(`**${permitPath}`, dropSubmission);
               await member.getByRole("button", { name: "Retry submission" }).click();
               await expect(member.getByText("Permit submitted to the Area Owner.")).toBeVisible();
+              expect(submissionWrites).toBe(1);
+              await member.unroute(`**${permitPath}`, dropSubmission);
               await expect(member.getByRole("button", { name: /Approve pump inspection.*Awaiting Area Owner/ })).toBeVisible();
               await expect(member.getByRole("region", { name: "In progress", exact: true })).toContainText("Approve pump inspection");
               expect((await read(member, `${draftsPath}/${request.id}`)).status()).toBe(409);
@@ -1762,16 +1791,35 @@ test("AC-001: first access, local activation, durable settings and recovery", as
               await expect(recordedApprovals).toContainText("Safety approved");
               await expect(recordedApprovals).toContainText(owner.name);
               await expect(member.getByRole("navigation", { name: "Permit sections" })).toHaveCount(0);
+              const documentMenu = member.getByRole("button", { name: "Document", exact: true });
+              await documentMenu.click();
               const pendingPdf = member.waitForEvent("download");
-              const pdfButton = member.getByRole("button", { name: "Download PDF", exact: true });
-              await expect(pdfButton).toHaveText("PDF", { useInnerText: true });
-              await expect(pdfButton.locator("..").getByRole("heading", { level: 1 })).toBeVisible();
-              await pdfButton.click();
+              await member.getByRole("menuitem", { name: "Download PDF", exact: true }).click();
               const pdf = await pendingPdf;
               expect(pdf.suggestedFilename()).toBe(`${initial.number}.pdf`);
               expect((await readFile(await pdf.path())).subarray(0, 5).toString()).toBe("%PDF-");
               expect(sql(`select count(*) from audit_events where event = 'daily_permit.pdf_requested' and target = '${request.id}'`)).toBe("1");
               if (process.env.PTW_REVIEW_DIR) await pdf.saveAs(join(process.env.PTW_REVIEW_DIR, "submitted-permit.pdf"));
+              await member.evaluate(() => {
+                const open = window.open;
+                window.open = (...args) => {
+                  const preview = open.apply(window, args);
+                  if (preview) preview.print = () => { preview.document.body.dataset.printInvoked = "true"; };
+                  window.open = open;
+                  return preview;
+                };
+              });
+              await documentMenu.click();
+              const printWindow = member.waitForEvent("popup");
+              await member.getByRole("menuitem", { name: "Print", exact: true }).click();
+              const printPreview = await printWindow;
+              await expect(printPreview.getByRole("heading", { name: "Daily Work Permit", exact: true, level: 1 })).toBeVisible();
+              await expect(printPreview.getByRole("heading", { name: "Approval history" })).toHaveCSS("color", "rgb(0, 95, 89)");
+              await expect(printPreview.locator("main")).toContainText("Approval history");
+              await expect(printPreview.locator("main")).toContainText("Issued");
+              await expect(printPreview.locator("body")).toHaveAttribute("data-print-invoked", "true");
+              expect(sql(`select count(*) from audit_events where event = 'daily_permit.print_requested' and target = '${request.id}'`)).toBe("1");
+              await printPreview.close();
               await expect(member.getByRole("img", { name: "Safety approval photo 1" })).toBeVisible();
               expect(await member.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
               await member.getByText("Other submissions", { exact: true }).click();
@@ -1798,15 +1846,20 @@ test("AC-001: first access, local activation, durable settings and recovery", as
                 await attachment.setInputFiles({ name: "completed.jpg", mimeType: "image/jpeg", buffer: Buffer.from(safetyPhoto, "base64") });
                 await expect(member.getByRole("img", { name: "Selected completion photo" })).toBeVisible();
                 let closeBody;
-                await member.route("**" + closePath, async route => {
+                let closureWrites = 0;
+                const dropClosure = async route => {
+                  if (++closureWrites > 1) return route.continue();
                   closeBody = route.request().postDataJSON();
                   const result = await route.fetch();
                   expect(result.status()).toBe(200);
                   await route.abort();
-                }, { times: 1 });
+                };
+                await member.route("**" + closePath, dropClosure);
                 await member.getByRole("button", { name: "Confirm closure" }).click();
                 await member.getByRole("button", { name: "Retry closure" }).click();
                 await expect(member.getByRole("heading", { name: "Closed", exact: true })).toBeVisible();
+                expect(closureWrites).toBe(1);
+                await member.unroute("**" + closePath, dropClosure);
                 await expect(member.locator(".permit-detail-state")).toHaveAttribute("data-permit-tone", "closed");
                 await expect(member.getByRole("region", { name: "Recorded approvals", exact: true })).toContainText("Safety approved");
                 await expect(member.getByRole("region", { name: "Closure details" })).toContainText("Closed by");
@@ -1829,6 +1882,12 @@ test("AC-001: first access, local activation, durable settings and recovery", as
                 const noPhotoPath = `${permitPath}/${noPhotoId}/1/close`;
                 expect((await post(member, noPhotoPath, command())).status()).toBe(409);
                 expect((await decide(reviewer, noPhotoId, 1, { ...approve, operationId: randomUUID() })).status()).toBe(200);
+                expect(await (await readPermit(member, noPhotoId, 1)).json()).toMatchObject({ requesterActions: [] });
+                for (const action of ["recall", "cancel"]) {
+                  expect((await post(member, `${permitPath}/${noPhotoId}/1/requester-action`, {
+                    action, operationId: randomUUID(), reason: "Area Owner already approved",
+                  })).status()).toBe(409);
+                }
                 expect((await post(member, noPhotoPath, command())).status()).toBe(409);
                 expect((await decide(other, noPhotoId, 1, { ...safetyDecision, operationId: randomUUID(), photos: [safetyPhoto] })).status()).toBe(200);
                 expect((await post(page, grantPath + "/" + approvalRequesterGrant + "/revoke", { reason: "Verify closure requires current area access" })).status()).toBe(200);
@@ -1874,6 +1933,51 @@ test("AC-001: first access, local activation, durable settings and recovery", as
 
               const pending = { ...request, id: randomUUID(), content: { ...request.content, description: "Pending company oversight" } };
               expect((await submit(pending)).status()).toBe(200);
+              await test.step("Requester recalls, revises and cancels a Daily Work Permit", async () => {
+                const id = randomUUID();
+                const original = { ...request, id, content: { ...request.content, description: "Recall workflow fixture" } };
+                const actionPath = revision => `${permitPath}/${id}/${revision}/requester-action`;
+                expect((await submit(original)).status()).toBe(200);
+                const before = await (await readPermit(member, id, 1)).json();
+                expect(before.requesterActions).toEqual(["recall", "cancel"]);
+                expect((await post(reviewer, actionPath(1), {
+                  operationId: randomUUID(), action: "recall", reason: "",
+                })).status()).toBe(404);
+                await member.goto(`/workspace?permit=${id}&revision=1#my-requests`);
+                await member.getByRole("button", { name: "More actions" }).click();
+                await member.getByRole("menuitem", { name: "Recall Permit" }).click();
+                const dialog = member.getByRole("dialog", { name: "Recall permit?" });
+                await dialog.getByLabel("Recall note (optional)").fill("Revise work details");
+                const sent = member.waitForRequest(req => req.url().endsWith(actionPath(1)));
+                await dialog.getByRole("button", { name: "Recall and edit" }).click();
+                const body = (await sent).postDataJSON();
+                await expect(member.getByRole("heading", { name: "Review draft" })).toBeVisible();
+                const recalled = await (await readPermit(member, id, 1)).json();
+                expect(recalled).toMatchObject({ number: before.number, status: "recalled", requesterActions: ["cancel"],
+                  requesterHistory: [{ action: "recall", reason: "Revise work details" }] });
+                expect((await decide(reviewer, id, 1, { ...approve, operationId: randomUUID() })).status()).toBe(409);
+                expect((await post(member, actionPath(1), body)).status()).toBe(200);
+                const editable = await (await read(member, `${draftsPath}/${id}`)).json();
+                expect(editable.content.description).toBe(original.content.description);
+                const revised = { ...original, revision: editable.revision, content: { ...original.content, description: "Revised recall workflow fixture" } };
+                expect((await submit(revised)).status()).toBe(200);
+                expect((await post(member, actionPath(1), body)).status()).toBe(200);
+                const next = await (await readPermit(member, id, 2)).json();
+                expect(next).toMatchObject({ number: before.number, status: "area_owner",
+                  description: revised.content.description, history: [{ revision: 2 }, { revision: 1, status: "recalled" }] });
+                await member.goto(`/workspace?permit=${id}&revision=2#my-requests`);
+                await member.getByRole("button", { name: "More actions" }).click();
+                await member.getByRole("menuitem", { name: "Cancel Permit" }).click();
+                const cancelDialog = member.getByRole("dialog", { name: "Cancel permit?" });
+                await expect(cancelDialog.getByRole("button", { name: "Confirm cancellation" })).toBeDisabled();
+                await cancelDialog.getByLabel("Reason for cancellation").fill("Work deferred");
+                await cancelDialog.getByRole("button", { name: "Confirm cancellation" }).click();
+                await expect(member.getByRole("heading", { name: "Cancelled", exact: true })).toBeVisible();
+                expect(await (await readPermit(member, id, 2)).json()).toMatchObject({
+                  requesterActions: [], requesterHistory: [{ action: "cancel", reason: "Work deferred" }],
+                });
+                expect((await submit({ ...revised, revision: 2 })).status()).toBe(409);
+              });
               const employeeRegister = await (await read(member, permitPath + "?queue=register")).json();
               expect(employeeRegister.permits.map(permit => permit.id).sort()).toEqual([request.id, noPhotoId].sort());
               expect(employeeRegister.permits.every(permit => permit.status === "closed")).toBe(true);
@@ -1957,7 +2061,6 @@ test("AC-001: first access, local activation, durable settings and recovery", as
               });
 
               if (process.env.PTW_VEHICLE_ENTRIES_ENABLED === "true") await test.step("Select two areas and six work permits before the gate handoff", async () => {
-                await refreshTrustedFixtureClock();
                 await expect.poll(async () => (await read(member, "/api/notifications")).status()).toBe(200);
                 const vehicleApi = "/api/vehicle-permits";
                 const gateRole = { id: randomUUID(), name: "Gate Security", revision: 0, permissions: ["permit.view", "permit.vehicle_gate", "permit.intervene_plant"] };
@@ -1976,6 +2079,12 @@ test("AC-001: first access, local activation, durable settings and recovery", as
                 const blockedVehicleId = randomUUID();
                 const replacementVehicleId = randomUUID();
                 const cancelledVehicleId = randomUUID();
+                const recalledVehicleId = randomUUID();
+                const recalledWorkId = randomUUID();
+                const eastReviewWorkId = randomUUID();
+                const reviewedCancellationId = randomUUID();
+                const blockedAdmissionId = randomUUID();
+                const eastGateGrant = randomUUID();
                 let vehicleId;
                 let extraAreaGrant;
                 let vehicleSafetyGrant;
@@ -2110,6 +2219,178 @@ test("AC-001: first access, local activation, durable settings and recovery", as
                   expect(gateHistory.history).toEqual(expect.arrayContaining([
                     expect.objectContaining({ id: cancelledVehicleId, status: "cancelled" }),
                   ]));
+                  const actAt = (id, user, version, action, fields = {}) => post(user, vehicleApi + "/" + id + "/actions", {
+                    operationId: randomUUID(), version, action, ...fields,
+                  });
+                  const recalledPath = vehicleApi + "/" + recalledVehicleId;
+                  const recalledWork = { ...request, id: recalledWorkId, content: {
+                    ...request.content, externalVehicleRequired: true, description: "Recall linked work fixture",
+                  } };
+                  const westDraft = {
+                    ...vehicleDraft, workIds: [recalledWorkId], purpose: "Recall vehicle fixture", securityId: relief.id,
+                    arrival: { ...vehicleDraft.arrival, registration: "REQUESTED 001" },
+                  };
+                  const verifiedArrival = {
+                    ...vehicleDraft.arrival, registration: "VERIFIED 002", driver: "Temporary Driver",
+                    licence: "TEST-LIC", licenceUntil: today.add({ days: 2 }).toString(), registrationRecord: "TEST-REG",
+                    insurance: "TEST-INS", insuranceUntil: today.add({ days: 2 }).toString(),
+                    checks: { identity: true, documents: true, condition: true, lifting: false, capacity: false },
+                  };
+                  const recallWork = (revision) => post(member, `${permitPath}/${recalledWorkId}/${revision}/requester-action`, {
+                    operationId: randomUUID(), action: "recall", reason: "Replace work details",
+                  });
+                  expect((await submit(recalledWork)).status()).toBe(200);
+                  expect((await actAt(recalledVehicleId, member, 0, "submit", { draft: westDraft })).status()).toBe(200);
+                  expect((await actAt(recalledVehicleId, reviewer, 1, "recall")).status()).toBe(404);
+                  const beforeRecall = await (await read(member, recalledPath)).json();
+                  expect(beforeRecall.requesterActions).toEqual(["recall", "cancel"]);
+                  const gateDetail = await (await read(gate, recalledPath)).json();
+                  expect(gateDetail).toMatchObject({ action: "verify", works: [{ id: recalledWorkId, canOpen: false }] });
+                  for (const purpose of ["pdf", "print"]) {
+                    const exported = await (await read(gate, recalledPath + "?purpose=" + purpose)).json();
+                    expect(exported.works).toEqual(gateDetail.works);
+                    expect(exported.action).toBeUndefined();
+                    expect(exported.content).toBeUndefined();
+                  }
+                  expect((await actAt(recalledVehicleId, gate, 1, "verify", { arrival: verifiedArrival })).status()).toBe(200);
+                  expect((await recallWork(1)).status()).toBe(200);
+                  expect(await (await read(member, recalledPath)).json()).toMatchObject({
+                    linkedWorkChanged: true, works: [{ id: recalledWorkId, changed: true, status: "recalled" }],
+                  });
+                  expect((await actAt(recalledVehicleId, other, 2, "approve")).status()).toBe(409);
+                  expect((await actAt(recalledVehicleId, member, 2, "recall")).status()).toBe(200);
+                  const editable = await (await read(member, recalledPath)).json();
+                  expect(editable).toMatchObject({ status: "recalled", number: beforeRecall.number, registration: "VERIFIED 002",
+                    content: { arrival: { driver: westDraft.arrival.driver, registration: "REQUESTED 001" } },
+                    decisions: [{ action: "verify" }, { action: "recall" }] });
+                  expect((await actAt(recalledVehicleId, other, 2, "approve")).status()).toBe(409);
+
+                  const editorTab = await visitor.newPage();
+                  try {
+                    await editorTab.goto("/workspace?vehicle=" + recalledVehicleId + "#my-requests");
+                    await editorTab.getByRole("button", { name: "Edit and resubmit" }).click();
+                    const editorNav = editorTab.getByRole("navigation", { name: "Draft sections" });
+                    await editorNav.getByRole("button", { name: "Vehicle", exact: true }).click();
+                    const registration = editorTab.getByLabel("Vehicle registration (if known)", { exact: true });
+                    await expect(registration).toHaveValue("REQUESTED 001");
+                    await registration.fill("UNSAVED 003");
+                    await editorNav.getByRole("button", { name: "Work", exact: true }).click();
+                    const backToPermit = editorTab.getByRole("button", { name: "Vehicle Entry Permit", exact: true });
+                    const confirmation = editorTab.waitForEvent("dialog");
+                    const backAttempt = backToPermit.click();
+                    const dialog = await confirmation;
+                    expect(dialog.message()).toBe("Leave without saving changes?");
+                    await dialog.dismiss();
+                    await backAttempt;
+                    await editorNav.getByRole("button", { name: "Vehicle", exact: true }).click();
+                    await expect(registration).toHaveValue("UNSAVED 003");
+                    await editorNav.getByRole("button", { name: "Work", exact: true }).click();
+                    editorTab.once("dialog", dialog => dialog.accept());
+                    await backToPermit.click();
+                    await expect(editorTab.getByRole("button", { name: "Edit and resubmit" })).toBeVisible();
+                  } finally {
+                    await editorTab.close();
+                  }
+
+                  expect((await assign(gateRole.id, eastGateGrant, owner.id, east.id)).status()).toBe(200);
+                  // The east work fixture isolates Vehicle Entry's unchanged DWP prerequisites from area onboarding.
+                  sql(`begin;
+                    insert into daily_drafts (id, requester_id, area_id, revision, updated_at, content)
+                    select '${eastReviewWorkId}', requester_id, '${east.id}', 1, updated_at, content
+                    from daily_drafts where id = '${recalledWorkId}';
+                    insert into daily_permit_revisions
+                      (permit_id, revision, submission_id, submission_digest, area_id, owner_id, safety_id, status, submitted_at, updated_at, starts_at, finishes_at, snapshot)
+                    select '${eastReviewWorkId}', 1, '${randomUUID()}', submission_digest, '${east.id}', owner_id, safety_id, 'area_owner',
+                      submitted_at, updated_at, starts_at, finishes_at, snapshot || '{"plantName":"East Works","areaName":"Default Area"}'
+                    from daily_permit_revisions where permit_id = '${recalledWorkId}' and revision = 1;
+                    insert into daily_permit_numbers (permit_id) values ('${eastReviewWorkId}');
+                    commit`);
+                  const eastDraft = {
+                    ...editable.content, plantId: east.id, areaIds: [east.id], workIds: [eastReviewWorkId],
+                    securityId: owner.id, purpose: "Unsubmitted East Works visit",
+                    arrival: { ...editable.content.arrival, registration: "DRAFT 004" },
+                  };
+                  expect((await actAt(recalledVehicleId, member, 3, "save", { draft: eastDraft })).status()).toBe(200);
+                  const reviewedQueue = "/api/permit-queues?queue=my-work&view=reviewed&permitType=vehicle";
+                  const reviewedWest = async () => (await (await read(gate, reviewedQueue)).json()).records
+                    .find(entry => entry.vehicle.id === recalledVehicleId)?.vehicle;
+                  expect(await reviewedWest()).toMatchObject({
+                    status: "recalled", title: westDraft.purpose, registration: "VERIFIED 002", reviewedSubmission: 1, plant: "West Works",
+                  });
+                  const changedDraft = { ...eastDraft, purpose: "Resubmitted East Works visit" };
+                  expect((await actAt(recalledVehicleId, member, 4, "submit", { draft: changedDraft })).status()).toBe(200);
+                  const fresh = await (await read(member, recalledPath)).json();
+                  expect(fresh).toMatchObject({ status: "security", number: beforeRecall.number,
+                    history: [{ version: 5 }, { version: 1, status: "recalled" }], decisions: [] });
+                  expect((await read(gate, recalledPath)).status()).toBe(404);
+                  expect((await read(gate, recalledPath + "?submission=5")).status()).toBe(404);
+                  const earlier = await (await read(gate, recalledPath + "?submission=1&purpose=pdf")).json();
+                  expect(earlier).toMatchObject({
+                    status: "recalled", isCurrentSubmission: false, canReadCurrentSubmission: false, title: westDraft.purpose,
+                    registration: "VERIFIED 002", history: [{ version: 1 }], works: [{ id: recalledWorkId }],
+                  });
+                  expect(earlier.content).toBeUndefined();
+                  expect(await reviewedWest()).toMatchObject({ reviewedSubmission: 1, title: westDraft.purpose });
+                  await gate.goto("/workspace#my-work");
+                  await gate.getByRole("button", { name: /^Review history/ }).click();
+                  await gate.getByRole("button", { name: /Recall vehicle fixture.*Recalled/ }).click();
+                  await expect(gate).toHaveURL(/vehicleSubmission=1/);
+                  await expect(gate.getByText(beforeRecall.number + " · Earlier submission", { exact: true })).toBeVisible();
+                  expect((await actAt(recalledVehicleId, member, 5, "requester_cancel", { reason: "Visit deferred" })).status()).toBe(200);
+
+                  expect((await submit({ ...recalledWork, revision: 1 })).status()).toBe(200);
+                  expect((await actAt(reviewedCancellationId, member, 0, "submit", { draft: westDraft })).status()).toBe(200);
+                  expect((await actAt(reviewedCancellationId, gate, 1, "verify", { arrival: verifiedArrival })).status()).toBe(200);
+                  expect((await actAt(reviewedCancellationId, member, 2, "requester_cancel", { reason: "Visit deferred" })).status()).toBe(200);
+                  expect(await (await read(member, vehicleApi + "/" + reviewedCancellationId + "?purpose=pdf")).json()).toMatchObject({
+                    status: "cancelled", registration: "VERIFIED 002", requesterActions: [], decisions: [{ action: "verify" }, { action: "requester_cancel" }],
+                  });
+
+                  expect((await actAt(blockedAdmissionId, member, 0, "submit", { draft: westDraft })).status()).toBe(200);
+                  expect((await actAt(blockedAdmissionId, gate, 1, "verify", { arrival: verifiedArrival })).status()).toBe(200);
+                  expect((await actAt(blockedAdmissionId, other, 2, "approve")).status()).toBe(200);
+                  expect((await recallWork(2)).status()).toBe(200);
+                  expect((await actAt(blockedAdmissionId, gate, 3, "admit")).status()).toBe(409);
+                  const admissionDocumentPath = vehicleApi + "/" + blockedAdmissionId;
+                  expect(await (await read(member, admissionDocumentPath + "?purpose=pdf")).json()).toMatchObject({
+                    status: "ready", admission: "blocked", linkedWorkChanged: true,
+                    works: [{ id: recalledWorkId, status: "recalled", changed: true }],
+                  });
+                  const documentTab = await visitor.newPage();
+                  try {
+                    await documentTab.goto("/workspace?vehicle=" + blockedAdmissionId + "#my-requests");
+                    await documentTab.getByRole("button", { name: "Document", exact: true }).click();
+                    const pendingDownload = documentTab.waitForEvent("download");
+                    await documentTab.getByRole("menuitem", { name: "Download PDF", exact: true }).click();
+                    const exported = await pendingDownload;
+                    expect((await readFile(await exported.path())).subarray(0, 5).toString()).toBe("%PDF-");
+                    await documentTab.evaluate(() => {
+                      const open = window.open;
+                      window.open = (...args) => {
+                        const preview = open.apply(window, args);
+                        if (preview) preview.print = () => { preview.document.body.dataset.printInvoked = "true"; };
+                        window.open = open;
+                        return preview;
+                      };
+                    });
+                    await documentTab.getByRole("button", { name: "Document", exact: true }).click();
+                    const pendingPrint = documentTab.waitForEvent("popup");
+                    await documentTab.getByRole("menuitem", { name: "Print", exact: true }).click();
+                    const print = await pendingPrint;
+                    await expect(print.locator("body")).toHaveAttribute("data-print-invoked", "true");
+                    await expect(print.getByText("Admission blocked", { exact: true })).toBeVisible();
+                    await expect(print.getByText(/Recalled.*Linked work changed/)).toBeVisible();
+                    await expect(print.getByText("Ready for entry", { exact: true })).toHaveCount(0);
+                    await print.close();
+                  } finally {
+                    await documentTab.close();
+                  }
+                  for (const id of [recalledVehicleId, reviewedCancellationId, blockedAdmissionId]) {
+                    sql(`delete from vehicle_events where vehicle_id = '${id}';
+                      delete from vehicle_work_links where vehicle_id = '${id}';
+                      delete from vehicle_permits where id = '${id}'`);
+                  }
+
                   await member.getByRole("button", { name: /Synthetic forklift visit.*Draft/ }).click();
                   await expect(member.getByRole("button", { name: "Areas, 2 selected" })).toBeVisible();
                   await expect(member.getByRole("button", { name: "6 permits selected", exact: true })).toBeVisible();
@@ -2216,6 +2497,8 @@ test("AC-001: first access, local activation, durable settings and recovery", as
                   } finally {
                     sql(`update permit_area_assignments set valid_from='${today}' where id='${reliefShiftId}'`);
                   }
+                  expect(await vehicleDetail(member)).toMatchObject({ status: "ready", requesterActions: [] });
+                  expect((await command(member, 4, "requester_cancel", { reason: "Already approved" })).status()).toBe(409);
                   expect((await command(member, 4, "admit")).status()).toBe(403);
                   expect(await vehicleTasks(other)).toEqual([]);
                   for (const officer of [gate, reviewer])
@@ -2515,7 +2798,7 @@ test("AC-001: first access, local activation, durable settings and recovery", as
                   expect(await (await post(other, linkedNoticePath, {})).json()).toMatchObject({ current: false, requester: true });
                   // Let the extra fixture enrollment leave the shared rate-limit window.
                   if (!waitedForEnrollment)
-                    await waitWithTrustedFixtureClock(Math.max(0, enrolledAt + 61_000 - Date.now()));
+                    await new Promise(resolve => setTimeout(resolve, Math.max(0, enrolledAt + 61_000 - Date.now())));
                 } finally {
                   if (extraAreaGrant) sql(`delete from permit_area_assignments where id = '${extraAreaGrant}'`);
                   if (vehicleSafetyGrant) sql(`delete from permit_area_assignments where id = '${vehicleSafetyGrant}'`);
@@ -2529,10 +2812,16 @@ test("AC-001: first access, local activation, durable settings and recovery", as
                   sql(`delete from vehicle_events where vehicle_id = '${cancelledVehicleId}';
                     delete from vehicle_work_links where vehicle_id = '${cancelledVehicleId}';
                     delete from vehicle_permits where id = '${cancelledVehicleId}'`);
+                  sql(`delete from permit_area_assignments where id = '${eastGateGrant}'`);
+                  for (const id of [recalledVehicleId, reviewedCancellationId, blockedAdmissionId]) {
+                    sql(`delete from vehicle_events where vehicle_id = '${id}';
+                      delete from vehicle_work_links where vehicle_id = '${id}';
+                      delete from vehicle_permits where id = '${id}'`);
+                  }
                   if (vehicleId) sql(`delete from vehicle_events where vehicle_id = '${vehicleId}';
                     delete from vehicle_work_links where vehicle_id = '${vehicleId}';
                     delete from vehicle_permits where id = '${vehicleId}'`);
-                  const workSelection = [...workIds, blockedWorkId].map(id => "'"+id+"'").join(",");
+                  const workSelection = [...workIds, blockedWorkId, recalledWorkId, eastReviewWorkId].map(id => "'"+id+"'").join(",");
                   sql(`delete from daily_permit_decisions where permit_id in (${workSelection});
                     delete from daily_permit_revisions where permit_id in (${workSelection});
                     delete from daily_permit_numbers where permit_id in (${workSelection});
@@ -2875,15 +3164,11 @@ test("AC-001: first access, local activation, durable settings and recovery", as
   });
 
   await test.step("Edit an existing area mapping and preserve its employee roster", async () => {
-    await refreshTrustedFixtureClock();
     const button = name => page.getByRole("button", { name, exact: true });
     const nav = page.getByRole("navigation", { name: "Company setup" });
     const areasPath = "/api/company-settings/areas";
-    let plantsResponse;
-    await expect.poll(async () => {
-      plantsResponse = await read(page, areasPath);
-      return plantsResponse.status();
-    }).toBe(200);
+    const plantsResponse = await read(page, areasPath);
+    await expect(plantsResponse).toBeOK();
     const { plants } = await plantsResponse.json();
     const east = plants.find(plant => plant.name === "East Works");
     const west = plants.find(plant => plant.name === "West Works");
@@ -3088,9 +3373,22 @@ test("AC-001: first access, local activation, durable settings and recovery", as
     }
   });
 
+  await test.step("The local preview recovers after the plant API stops", async () => {
+    const companyDetails = page.getByRole("heading", { name: "Company details" });
+    await expect(companyDetails).toBeVisible({ timeout: 15000 });
+    compose("stop", "api");
+    try {
+      await page.reload();
+      await expect(page.getByRole("heading", { name: "Plant server unreachable" })).toBeVisible();
+      await expect(page.getByText("Utilities North Plant")).toHaveCount(0);
+    } finally {
+      compose("start", "api");
+    }
+    await expect(companyDetails).toBeVisible({ timeout: 25000 });
+  });
+
   await test.step("Recreate containers; settings, license and IDs reopen", async () => {
     compose("down");
-    await refreshTrustedFixtureClock();
     compose("up", "-d", "--wait", "--wait-timeout", "45");
     await page.goto("/");
     await expect(page.getByLabel("Company display name")).toHaveValue("Utilities North Plant");
@@ -3119,19 +3417,13 @@ test("AC-001: first access, local activation, durable settings and recovery", as
       sql(`delete from "user" where id = 'fixture-no-role'`);
     }
 
-    const clockFile = join(local, "clock/status.json");
-    const setClock = async (trusted) => {
-      const pending = `${clockFile}.test`;
-      await writeFile(pending, JSON.stringify({ observedAt: new Date().toISOString(), trusted }));
-      await rename(pending, clockFile);
-    };
-    await setClock(false);
+    await plantClock(false);
     try {
       const state = await (await read(page, "/api/setup")).json();
       expect(state).toMatchObject({ stage: "restricted", license: { status: "clock-untrusted" } });
       expect((await read(page, "/api/company-settings")).status()).toBe(403);
     } finally {
-      await setClock(true);
+      await plantClock(true);
     }
   });
 

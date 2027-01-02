@@ -25,6 +25,8 @@ export const installations = pgTable("installations", {
   singleton: boolean().primaryKey().default(true),
   id: uuid().unique().notNull(),
   companyId: uuid("company_id").unique().notNull().references(() => companies.id),
+  permitPause: text("permit_pause"),
+  permitEpoch: uuid("permit_epoch").notNull().defaultRandom(),
 }, (row) => [check("one_installation", sql`${row.singleton} = true`)]);
 
 export const authenticationPolicy = pgTable("authentication_policy", {
@@ -189,6 +191,14 @@ export const dailyDrafts = pgTable("daily_drafts", {
   content: jsonb().$type<import("../daily-draft-content.js").DraftContent>().notNull(),
 }, row => [index("daily_drafts_requester").on(row.requesterId, row.updatedAt)]);
 
+export const dailyDraftReceipts = pgTable("daily_draft_receipts", {
+  actorId: uuid("actor_id").notNull().references(() => companyUsers.id),
+  operationId: uuid("operation_id").notNull(),
+  draftId: uuid("draft_id").notNull().references(() => dailyDrafts.id),
+  revision: integer().notNull(),
+  digest: text().notNull(),
+}, (row) => [primaryKey({ columns: [row.actorId, row.operationId] })]);
+
 export const dailyPermitRevisions = pgTable("daily_permit_revisions", {
   permitId: uuid("permit_id").notNull().references(() => dailyDrafts.id),
   revision: integer().notNull(),
@@ -244,12 +254,26 @@ export const vehiclePermits = pgTable("vehicle_permits", {
   number: integer().generatedAlwaysAsIdentity().notNull().unique(),
   version: integer().notNull(),
   status: text().$type<import("../vehicle-entry.js").VehicleStatus>().notNull(),
+  restoredHold: boolean("restored_hold").notNull().default(false),
   content: jsonb().$type<import("../vehicle-entry.js").VehicleDraft>().notNull(),
   snapshot: jsonb().$type<import("../vehicle-entry.js").VehicleSnapshot>(),
   securityId: uuid("security_id").references(() => companyUsers.id),
   safetyId: uuid("safety_id").references(() => companyUsers.id),
   updatedAt: instant("updated_at").notNull(),
 }, (row) => [index("vehicle_permits_plant").on(row.plantId, row.updatedAt)]);
+
+export const vehiclePermitSubmissions = pgTable("vehicle_permit_submissions", {
+  vehicleId: uuid("vehicle_id").notNull().references(() => vehiclePermits.id, { onDelete: "cascade" }),
+  version: integer().notNull(),
+  plantId: uuid("plant_id").notNull().references(() => organizationUnits.id),
+  securityId: uuid("security_id").references(() => companyUsers.id),
+  safetyId: uuid("safety_id").references(() => companyUsers.id),
+  submittedAt: instant("submitted_at").notNull(),
+  status: text().$type<import("../vehicle-entry.js").VehicleStatus>().notNull(),
+  content: jsonb().$type<import("../vehicle-entry.js").VehicleDraft>().notNull(),
+  snapshot: jsonb().$type<import("../vehicle-entry.js").VehicleSnapshot>().notNull(),
+  verification: jsonb().$type<import("../vehicle-entry.js").VehicleDraft["arrival"]>(),
+}, (row) => [primaryKey({ columns: [row.vehicleId, row.version] })]);
 
 export const vehicleWorkLinks = pgTable("vehicle_work_links", {
   vehicleId: uuid("vehicle_id").notNull().references(() => vehiclePermits.id),

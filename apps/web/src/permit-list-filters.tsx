@@ -64,6 +64,7 @@ export function PermitListFilters({
               ["pending", "All pending"] as [Status, string],
               ...approvals,
               ["returned", "Returned for changes"] as [Status, string],
+              ["recalled", "Recalled"] as [Status, string],
             ]
           : []),
       ];

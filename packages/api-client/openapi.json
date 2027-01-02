@@ -4054,6 +4054,28 @@
                       }
                     },
                     "additionalProperties": false
+                  },
+                  "operationId": {
+                    "type": "string",
+                    "pattern": "^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$"
+                  },
+                  "draftCheckpoint": {
+                    "type": "object",
+                    "required": [
+                      "requesterId",
+                      "storageScope"
+                    ],
+                    "properties": {
+                      "requesterId": {
+                        "type": "string",
+                        "pattern": "^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$"
+                      },
+                      "storageScope": {
+                        "type": "string",
+                        "pattern": "^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$"
+                      }
+                    },
+                    "additionalProperties": false
                   }
                 },
                 "additionalProperties": false
@@ -5809,6 +5831,12 @@
                 {
                   "type": "string",
                   "enum": [
+                    "recalled"
+                  ]
+                },
+                {
+                  "type": "string",
+                  "enum": [
                     "rejected"
                   ]
                 },
@@ -6034,6 +6062,12 @@
                                 "type": "string",
                                 "enum": [
                                   "returned"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "recalled"
                                 ]
                               },
                               {
@@ -6312,6 +6346,12 @@
                                     "type": "string",
                                     "enum": [
                                       "returned"
+                                    ]
+                                  },
+                                  {
+                                    "type": "string",
+                                    "enum": [
+                                      "recalled"
                                     ]
                                   },
                                   {
@@ -6856,6 +6896,12 @@
                                           {
                                             "type": "string",
                                             "enum": [
+                                              "recalled"
+                                            ]
+                                          },
+                                          {
+                                            "type": "string",
+                                            "enum": [
                                               "rejected"
                                             ]
                                           },
@@ -7141,6 +7187,12 @@
                                   {
                                     "type": "string",
                                     "enum": [
+                                      "recalled"
+                                    ]
+                                  },
+                                  {
+                                    "type": "string",
+                                    "enum": [
                                       "rejected"
                                     ]
                                   },
@@ -7361,6 +7413,12 @@
                                     "type": "string",
                                     "enum": [
                                       "returned"
+                                    ]
+                                  },
+                                  {
+                                    "type": "string",
+                                    "enum": [
+                                      "recalled"
                                     ]
                                   },
                                   {
@@ -8314,6 +8372,12 @@
                                       {
                                         "type": "string",
                                         "enum": [
+                                          "recalled"
+                                        ]
+                                      },
+                                      {
+                                        "type": "string",
+                                        "enum": [
                                           "rejected"
                                         ]
                                       },
@@ -8617,6 +8681,12 @@
                                         "type": "string",
                                         "enum": [
                                           "draft"
+                                        ]
+                                      },
+                                      {
+                                        "type": "string",
+                                        "enum": [
+                                          "recalled"
                                         ]
                                       },
                                       {
@@ -9051,6 +9121,12 @@
                 {
                   "type": "string",
                   "enum": [
+                    "recalled"
+                  ]
+                },
+                {
+                  "type": "string",
+                  "enum": [
                     "rejected"
                   ]
                 },
@@ -9474,6 +9550,12 @@
                                       {
                                         "type": "string",
                                         "enum": [
+                                          "recalled"
+                                        ]
+                                      },
+                                      {
+                                        "type": "string",
+                                        "enum": [
                                           "rejected"
                                         ]
                                       },
@@ -9723,6 +9805,12 @@
                                       {
                                         "type": "string",
                                         "enum": [
+                                          "recalled"
+                                        ]
+                                      },
+                                      {
+                                        "type": "string",
+                                        "enum": [
                                           "security"
                                         ]
                                       },
@@ -9865,6 +9953,9 @@
                                   },
                                   "gateDispositionPending": {
                                     "type": "boolean"
+                                  },
+                                  "reviewedSubmission": {
+                                    "type": "integer"
                                   },
                                   "contractor": {
                                     "type": "string"
@@ -10117,9 +10208,19 @@
           },
           {
             "schema": {
-              "type": "string",
-              "enum": [
-                "pdf"
+              "anyOf": [
+                {
+                  "type": "string",
+                  "enum": [
+                    "pdf"
+                  ]
+                },
+                {
+                  "type": "string",
+                  "enum": [
+                    "print"
+                  ]
+                }
               ]
             },
             "in": "query",
@@ -10176,6 +10277,8 @@
                     "isCurrentRevision",
                     "submittedAt",
                     "snapshot",
+                    "requesterActions",
+                    "requesterHistory",
                     "evidenceUnavailable",
                     "actions",
                     "interventionActions",
@@ -10206,6 +10309,12 @@
                               "type": "string",
                               "enum": [
                                 "draft"
+                              ]
+                            },
+                            {
+                              "type": "string",
+                              "enum": [
+                                "recalled"
                               ]
                             },
                             {
@@ -10289,6 +10398,12 @@
                           "type": "string",
                           "enum": [
                             "returned"
+                          ]
+                        },
+                        {
+                          "type": "string",
+                          "enum": [
+                            "recalled"
                           ]
                         },
                         {
@@ -10979,6 +11094,64 @@
                         }
                       }
                     },
+                    "requesterActions": {
+                      "type": "array",
+                      "items": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "enum": [
+                              "recall"
+                            ]
+                          },
+                          {
+                            "type": "string",
+                            "enum": [
+                              "cancel"
+                            ]
+                          }
+                        ]
+                      }
+                    },
+                    "requesterHistory": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "action",
+                          "actorName",
+                          "decidedAt",
+                          "reason"
+                        ],
+                        "properties": {
+                          "action": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "recall"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "cancel"
+                                ]
+                              }
+                            ]
+                          },
+                          "actorName": {
+                            "type": "string"
+                          },
+                          "decidedAt": {
+                            "type": "string"
+                          },
+                          "reason": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    },
                     "evidenceUnavailable": {
                       "type": "boolean"
                     },
@@ -11087,6 +11260,12 @@
                                 "type": "string",
                                 "enum": [
                                   "returned"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "recalled"
                                 ]
                               },
                               {
@@ -11498,6 +11677,370 @@
         }
       }
     },
+    "/api/daily-permits/{id}/{revision}/requester-action": {
+      "post": {
+        "operationId": "actOnDailyRequest",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "action",
+                  "operationId",
+                  "reason"
+                ],
+                "properties": {
+                  "action": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          "recall"
+                        ]
+                      },
+                      {
+                        "type": "string",
+                        "enum": [
+                          "cancel"
+                        ]
+                      }
+                    ]
+                  },
+                  "operationId": {
+                    "type": "string",
+                    "pattern": "^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$"
+                  },
+                  "reason": {
+                    "type": "string",
+                    "maxLength": 1500
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          },
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[1-9][0-9]{0,8}$"
+            },
+            "in": "path",
+            "name": "revision",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "status"
+                  ],
+                  "properties": {
+                    "status": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "enum": [
+                            "area_owner"
+                          ]
+                        },
+                        {
+                          "type": "string",
+                          "enum": [
+                            "safety"
+                          ]
+                        },
+                        {
+                          "type": "string",
+                          "enum": [
+                            "returned"
+                          ]
+                        },
+                        {
+                          "type": "string",
+                          "enum": [
+                            "recalled"
+                          ]
+                        },
+                        {
+                          "type": "string",
+                          "enum": [
+                            "rejected"
+                          ]
+                        },
+                        {
+                          "type": "string",
+                          "enum": [
+                            "approved"
+                          ]
+                        },
+                        {
+                          "type": "string",
+                          "enum": [
+                            "legacy_hold"
+                          ]
+                        },
+                        {
+                          "type": "string",
+                          "enum": [
+                            "closed"
+                          ]
+                        },
+                        {
+                          "type": "string",
+                          "enum": [
+                            "held"
+                          ]
+                        },
+                        {
+                          "type": "string",
+                          "enum": [
+                            "revoked"
+                          ]
+                        },
+                        {
+                          "type": "string",
+                          "enum": [
+                            "cancelled"
+                          ]
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "code"
+                  ],
+                  "properties": {
+                    "type": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "integer"
+                    },
+                    "code": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "code"
+                  ],
+                  "properties": {
+                    "type": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "integer"
+                    },
+                    "code": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Default Response",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "code"
+                  ],
+                  "properties": {
+                    "type": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "integer"
+                    },
+                    "code": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "code"
+                  ],
+                  "properties": {
+                    "type": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "integer"
+                    },
+                    "code": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Default Response",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "code"
+                  ],
+                  "properties": {
+                    "type": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "integer"
+                    },
+                    "code": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Default Response",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "code"
+                  ],
+                  "properties": {
+                    "type": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "integer"
+                    },
+                    "code": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Default Response",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "code"
+                  ],
+                  "properties": {
+                    "type": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "integer"
+                    },
+                    "code": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/daily-permits/{id}/{revision}/intervention": {
       "post": {
         "operationId": "interveneDailyPermit",
@@ -11602,6 +12145,12 @@
                           "type": "string",
                           "enum": [
                             "returned"
+                          ]
+                        },
+                        {
+                          "type": "string",
+                          "enum": [
+                            "recalled"
                           ]
                         },
                         {
@@ -11994,6 +12543,12 @@
                           "type": "string",
                           "enum": [
                             "returned"
+                          ]
+                        },
+                        {
+                          "type": "string",
+                          "enum": [
+                            "recalled"
                           ]
                         },
                         {
@@ -12726,6 +13281,12 @@
                               {
                                 "type": "string",
                                 "enum": [
+                                  "recalled"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
                                   "rejected"
                                 ]
                               },
@@ -13159,6 +13720,12 @@
                               {
                                 "type": "string",
                                 "enum": [
+                                  "recalled"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
                                   "security"
                                 ]
                               },
@@ -13301,6 +13868,9 @@
                           },
                           "gateDispositionPending": {
                             "type": "boolean"
+                          },
+                          "reviewedSubmission": {
+                            "type": "integer"
                           }
                         }
                       }
@@ -13342,6 +13912,12 @@
                               {
                                 "type": "string",
                                 "enum": [
+                                  "recalled"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
                                   "security"
                                 ]
                               },
@@ -13484,6 +14060,9 @@
                           },
                           "gateDispositionPending": {
                             "type": "boolean"
+                          },
+                          "reviewedSubmission": {
+                            "type": "integer"
                           }
                         }
                       }
@@ -13727,6 +14306,36 @@
           {
             "schema": {
               "type": "string",
+              "pattern": "^[1-9][0-9]{0,8}$"
+            },
+            "in": "query",
+            "name": "submission",
+            "required": false
+          },
+          {
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "enum": [
+                    "pdf"
+                  ]
+                },
+                {
+                  "type": "string",
+                  "enum": [
+                    "print"
+                  ]
+                }
+              ]
+            },
+            "in": "query",
+            "name": "purpose",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "string",
               "pattern": "^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$"
             },
             "in": "path",
@@ -13756,14 +14365,21 @@
                     "version",
                     "requester",
                     "employeeId",
+                    "requesterActions",
+                    "isCurrentSubmission",
+                    "canReadCurrentSubmission",
+                    "history",
                     "works",
                     "contractor",
                     "security",
                     "safety",
+                    "vehicleType",
+                    "requesterName",
                     "decisions",
                     "elapsed",
                     "liftingRequired",
-                    "workInterrupted"
+                    "workInterrupted",
+                    "linkedWorkChanged"
                   ],
                   "properties": {
                     "id": {
@@ -13780,6 +14396,12 @@
                           "type": "string",
                           "enum": [
                             "draft"
+                          ]
+                        },
+                        {
+                          "type": "string",
+                          "enum": [
+                            "recalled"
                           ]
                         },
                         {
@@ -13927,6 +14549,9 @@
                     },
                     "gateDispositionPending": {
                       "type": "boolean"
+                    },
+                    "reviewedSubmission": {
+                      "type": "integer"
                     },
                     "version": {
                       "type": "integer"
@@ -14107,6 +14732,139 @@
                       },
                       "additionalProperties": false
                     },
+                    "requesterActions": {
+                      "type": "array",
+                      "items": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "enum": [
+                              "recall"
+                            ]
+                          },
+                          {
+                            "type": "string",
+                            "enum": [
+                              "cancel"
+                            ]
+                          }
+                        ]
+                      }
+                    },
+                    "submission": {
+                      "type": "integer"
+                    },
+                    "isCurrentSubmission": {
+                      "type": "boolean"
+                    },
+                    "canReadCurrentSubmission": {
+                      "type": "boolean"
+                    },
+                    "admission": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "enum": [
+                            "available"
+                          ]
+                        },
+                        {
+                          "type": "string",
+                          "enum": [
+                            "blocked"
+                          ]
+                        },
+                        {
+                          "type": "string",
+                          "enum": [
+                            "future"
+                          ]
+                        }
+                      ]
+                    },
+                    "history": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "version",
+                          "status",
+                          "submittedAt"
+                        ],
+                        "properties": {
+                          "version": {
+                            "type": "integer"
+                          },
+                          "status": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "draft"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "recalled"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "security"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "safety"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "ready"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "admitted"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "rejected"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "cancelled"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "held"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "revoked"
+                                ]
+                              }
+                            ]
+                          },
+                          "submittedAt": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    },
                     "works": {
                       "type": "array",
                       "items": {
@@ -14121,7 +14879,8 @@
                           "status",
                           "start",
                           "finish",
-                          "canOpen"
+                          "canOpen",
+                          "changed"
                         ],
                         "properties": {
                           "id": {
@@ -14165,6 +14924,12 @@
                                 "type": "string",
                                 "enum": [
                                   "returned"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "recalled"
                                 ]
                               },
                               {
@@ -14219,6 +14984,9 @@
                           },
                           "canOpen": {
                             "type": "boolean"
+                          },
+                          "changed": {
+                            "type": "boolean"
                           }
                         }
                       }
@@ -14232,6 +15000,14 @@
                       "maxLength": 200
                     },
                     "safety": {
+                      "type": "string",
+                      "maxLength": 200
+                    },
+                    "vehicleType": {
+                      "type": "string",
+                      "maxLength": 200
+                    },
+                    "requesterName": {
                       "type": "string",
                       "maxLength": 200
                     },
@@ -14276,6 +15052,18 @@
                                 "type": "string",
                                 "enum": [
                                   "admit"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "recall"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "requester_cancel"
                                 ]
                               },
                               {
@@ -14345,6 +15133,9 @@
                       "type": "boolean"
                     },
                     "workInterrupted": {
+                      "type": "boolean"
+                    },
+                    "linkedWorkChanged": {
                       "type": "boolean"
                     }
                   }
@@ -14618,6 +15409,18 @@
                         "type": "string",
                         "enum": [
                           "admit"
+                        ]
+                      },
+                      {
+                        "type": "string",
+                        "enum": [
+                          "recall"
+                        ]
+                      },
+                      {
+                        "type": "string",
+                        "enum": [
+                          "requester_cancel"
                         ]
                       },
                       {
@@ -14920,6 +15723,51 @@
                     "type": "string",
                     "minLength": 1,
                     "maxLength": 1500000
+                  },
+                  "draftCheckpoint": {
+                    "type": "object",
+                    "required": [
+                      "requesterId",
+                      "storageScope"
+                    ],
+                    "properties": {
+                      "requesterId": {
+                        "type": "string",
+                        "pattern": "^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$"
+                      },
+                      "storageScope": {
+                        "type": "string",
+                        "pattern": "^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$"
+                      }
+                    },
+                    "additionalProperties": false
+                  },
+                  "preserveArrival": {
+                    "type": "boolean",
+                    "enum": [
+                      true
+                    ]
+                  },
+                  "linkedRevisions": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "required": [
+                        "id",
+                        "revision"
+                      ],
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "pattern": "^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$"
+                        },
+                        "revision": {
+                          "type": "integer",
+                          "minimum": 1
+                        }
+                      }
+                    },
+                    "maxItems": 30
                   }
                 },
                 "additionalProperties": false
@@ -14964,6 +15812,12 @@
                           "type": "string",
                           "enum": [
                             "draft"
+                          ]
+                        },
+                        {
+                          "type": "string",
+                          "enum": [
+                            "recalled"
                           ]
                         },
                         {
@@ -15172,6 +16026,196 @@
             }
           },
           "413": {
+            "description": "Default Response",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "code"
+                  ],
+                  "properties": {
+                    "type": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "integer"
+                    },
+                    "code": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Default Response",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "code"
+                  ],
+                  "properties": {
+                    "type": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "integer"
+                    },
+                    "code": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/permit-operations/{kind}/{id}/{operationId}": {
+      "get": {
+        "operationId": "readPermitOperation",
+        "parameters": [
+          {
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "enum": [
+                    "daily"
+                  ]
+                },
+                {
+                  "type": "string",
+                  "enum": [
+                    "vehicle"
+                  ]
+                }
+              ]
+            },
+            "in": "path",
+            "name": "kind",
+            "required": true
+          },
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          },
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$"
+            },
+            "in": "path",
+            "name": "operationId",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "revision",
+                    "action"
+                  ],
+                  "properties": {
+                    "revision": {
+                      "type": "integer"
+                    },
+                    "action": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "code"
+                  ],
+                  "properties": {
+                    "type": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "integer"
+                    },
+                    "code": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Default Response",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "code"
+                  ],
+                  "properties": {
+                    "type": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "integer"
+                    },
+                    "code": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
             "description": "Default Response",
             "content": {
               "application/problem+json": {
@@ -22053,6 +23097,385 @@
         }
       }
     },
+    "/api/setup/managed-drafts": {
+      "post": {
+        "operationId": "enrollOfflineDraftDevice",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "code"
+                ],
+                "properties": {
+                  "code": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 256
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "enrolled"
+                  ],
+                  "properties": {
+                    "enrolled": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "code"
+                  ],
+                  "properties": {
+                    "type": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "integer"
+                    },
+                    "code": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "code"
+                  ],
+                  "properties": {
+                    "type": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "integer"
+                    },
+                    "code": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Default Response",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "code"
+                  ],
+                  "properties": {
+                    "type": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "integer"
+                    },
+                    "code": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "code"
+                  ],
+                  "properties": {
+                    "type": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "integer"
+                    },
+                    "code": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Default Response",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "code"
+                  ],
+                  "properties": {
+                    "type": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "integer"
+                    },
+                    "code": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Default Response",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "code"
+                  ],
+                  "properties": {
+                    "type": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "integer"
+                    },
+                    "code": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Default Response",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "code"
+                  ],
+                  "properties": {
+                    "type": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "integer"
+                    },
+                    "code": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Default Response",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "code"
+                  ],
+                  "properties": {
+                    "type": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "integer"
+                    },
+                    "code": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Default Response",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "code"
+                  ],
+                  "properties": {
+                    "type": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "integer"
+                    },
+                    "code": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Default Response",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "code"
+                  ],
+                  "properties": {
+                    "type": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "integer"
+                    },
+                    "code": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Default Response",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "code"
+                  ],
+                  "properties": {
+                    "type": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "integer"
+                    },
+                    "code": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/setup": {
       "get": {
         "operationId": "readSetup",
@@ -22174,7 +23597,8 @@
                         "employeeId",
                         "draftAreaIds",
                         "canCreate",
-                        "canReview"
+                        "canReview",
+                        "storageScope"
                       ],
                       "properties": {
                         "companyName": {
@@ -22199,8 +23623,35 @@
                         },
                         "vehicleEntry": {
                           "type": "boolean"
+                        },
+                        "storageScope": {
+                          "type": "string",
+                          "pattern": "^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$"
+                        },
+                        "offlineDrafts": {
+                          "type": "object",
+                          "required": [
+                            "installationId",
+                            "enrolled",
+                            "editForMs"
+                          ],
+                          "properties": {
+                            "installationId": {
+                              "type": "string",
+                              "pattern": "^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$"
+                            },
+                            "enrolled": {
+                              "type": "boolean"
+                            },
+                            "editForMs": {
+                              "type": "integer"
+                            }
+                          }
                         }
                       }
+                    },
+                    "permitPause": {
+                      "type": "boolean"
                     },
                     "onboardingComplete": {
                       "type": "boolean",

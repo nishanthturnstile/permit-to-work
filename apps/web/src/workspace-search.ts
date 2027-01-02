@@ -18,6 +18,14 @@ export function validateWorkspaceSearch(search: Record<string, unknown>) {
     typeof search.fromVehicle === "string" && id.test(search.fromVehicle)
       ? search.fromVehicle
       : undefined;
+  const submission = Number(search.vehicleSubmission);
+  const vehicleSubmission =
+    (vehicle || fromVehicle) &&
+    Number.isInteger(submission) &&
+    submission > 0 &&
+    submission <= 999999999
+      ? submission
+      : undefined;
   const requestView =
     search.requestView === "drafts" || search.requestView === "progress"
       ? search.requestView
@@ -33,6 +41,7 @@ export function validateWorkspaceSearch(search: Record<string, unknown>) {
   return {
     ...work,
     vehicle,
+    vehicleSubmission,
     fromVehicle,
     requestView,
     returnedDraft,

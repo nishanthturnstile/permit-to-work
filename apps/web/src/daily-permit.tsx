@@ -6,6 +6,7 @@ import { Plus } from "lucide-react";
 import {
   listDailyDrafts,
   readDailyDraft,
+  readVehicleEntry,
   type ReadSetup200EmployeeWorkspace as WorkspaceAccess,
   type ReadDailyDraft200,
   type SaveDailyDraftBody as Draft,
@@ -21,6 +22,15 @@ import {
 } from "./daily-permit-records";
 import { permitCacheKey, permitCacheOptions, permitSnapshot } from "./permit-cache";
 import type { AlertLaunch } from "./notifications";
+import { ManagedDraftEnrollment, useOfflineWork } from "./offline-work";
+import {
+  changeLocal,
+  dailyPayload,
+  draftKey,
+  readLocalDraft,
+  resolveLocalConflict,
+  type LocalDraft,
+} from "./offline-store";
 
 const loadDailyPermitEditor = () => import("./daily-permit-editor");
 const DailyPermitEditor = lazy(() =>
@@ -46,10 +56,117 @@ function draftDirectoryOptions(employeeId: string) {
   });
 }
 
-type OpenDraft = { draft: Draft; origin?: { id: string; top: number } } & Pick<
-  ReadDailyDraft200,
-  "sampleChecksReplaced" | "unitNeedsSelection"
->;
+type OpenDraft = {
+  draft: Draft;
+  origin?: { id: string; top: number };
+  restoredEdit?: string;
+} & Pick<ReadDailyDraft200, "sampleChecksReplaced" | "unitNeedsSelection">;
+
+function draftLabel(draft: LocalDraft) {
+  const data = draft.data;
+  if (data?.kind === "daily") return data.content.description.trim() || data.content.spot.trim();
+  return data?.content.purpose.trim() ?? "";
+}
+
+function DraftConflict({
+  draft,
+  connected,
+  canResolve,
+}: {
+  draft: LocalDraft;
+  connected: boolean;
+  canResolve: boolean;
+}) {
+  const [plant, setPlant] = useState<{
+    revision?: number;
+    description: string;
+    details: string;
+    copy?: boolean;
+  }>();
+  const [error, setError] = useState("");
+  const [resolving, setResolving] = useState(false);
+  if (!draft.problem || !draft.conflict) return null;
+  return (
+    <details
+      onToggle={(event) => {
+        if (!event.currentTarget.open || !connected) return;
+        setPlant(undefined);
+        setError("");
+        void (draft.kind === "daily" ? readDailyDraft(draft.id) : readVehicleEntry(draft.id))
+          .then((result) => {
+            if (result.status !== 200) {
+              if (result.status === 409 && result.data.code === "ALREADY_SUBMITTED")
+                setPlant({
+                  description: "Already submitted",
+                  details: result.data.title,
+                  copy: true,
+                });
+              else setError(result.data.title);
+              return;
+            }
+            const data = result.data;
+            if ("revision" in data)
+              setPlant({
+                revision: data.revision,
+                description: data.content.description || data.content.spot,
+                details: `Work window ${data.content.start} to ${data.content.finish}. ${data.content.photos?.length ?? 0} worksite photos.`,
+              });
+            else {
+              const editable = data.status === "draft" || data.status === "recalled";
+              setPlant({
+                revision: data.requester && editable ? data.version : undefined,
+                description: data.title || data.content?.purpose || "",
+                details: `Status ${data.status}. ${data.workCount} linked Daily Work permits.`,
+                copy: data.requester && !editable,
+              });
+            }
+          })
+          .catch(() => setError("Could not open the plant version."));
+      }}
+    >
+      <summary>Compare with plant version</summary>
+      <p>
+        Device version {draft.revision || "new"} · {draftLabel(draft) || "Untitled"}
+      </p>
+      {plant && (
+        <>
+          <p>
+            Plant {plant.revision !== undefined ? `version ${plant.revision} · ` : "· "}
+            {plant.description || "Untitled"}
+          </p>
+          <p>{plant.details}</p>
+          {canResolve && (plant.copy || plant.revision !== undefined) && (
+            <Button
+              variant="outline"
+              disabled={resolving}
+              onClick={() => {
+                if (
+                  !window.confirm(
+                    plant.copy
+                      ? "Keep these device edits in a new draft? Any submitted record will stay available."
+                      : "Use the device version to replace the plant draft version shown above?",
+                  )
+                )
+                  return;
+                setResolving(true);
+                void resolveLocalConflict(draft, plant.revision)
+                  .then((saved) => {
+                    if (!saved) setError("This device draft changed. Reopen the comparison.");
+                  })
+                  .catch(() => setError("Could not save the resolution on this device."))
+                  .finally(() => setResolving(false));
+              }}
+            >
+              {plant.copy ? "Copy device edits into a new draft" : "Use device version"}
+            </Button>
+          )}
+        </>
+      )}
+      {error && <Message kind="warning">{error}</Message>}
+      {!connected && <p>Connect to the plant server to view the current version.</p>}
+    </details>
+  );
+}
 
 export function DailyPermitWorkspace({
   queue,
@@ -57,6 +174,7 @@ export function DailyPermitWorkspace({
   empty,
   alertLaunch,
   reachable,
+  permitPaused,
   access,
 }: {
   queue: "my-requests" | "my-work" | "register";
@@ -64,6 +182,7 @@ export function DailyPermitWorkspace({
   empty: ReactNode;
   alertLaunch?: AlertLaunch;
   reachable: boolean;
+  permitPaused?: boolean;
   access: WorkspaceAccess;
 }) {
   const requests = queue === "my-requests";
@@ -81,13 +200,19 @@ export function DailyPermitWorkspace({
     new Map<Parameters<typeof DailyPermitRecords>[0]["queue"], QueueViewPosition>(),
   );
   const queryClient = useQueryClient();
+  const offline = useOfflineWork();
+  const localScope = offline?.managed ? offline.scope : undefined;
+  const workingOffline = !!offline?.workingOffline;
   const [openDraft, setOpenDraft] = useState<OpenDraft>();
   const directoryOptions = draftDirectoryOptions(access.employeeId);
   const directoryQuery = useQuery({
     ...directoryOptions,
     enabled: reachable && (requests || !!openDraft),
   });
-  const directory = directoryQuery.isError ? undefined : directoryQuery.data?.result;
+  const directory =
+    directoryQuery.isError && !workingOffline && !openDraft
+      ? undefined
+      : directoryQuery.data?.result;
   const loadedAt = directoryQuery.dataUpdatedAt;
   const directoryError = directoryQuery.error?.message;
   const [error, setError] = useState("");
@@ -105,7 +230,10 @@ export function DailyPermitWorkspace({
     openDraft?.draft.areaId &&
     (!access.draftAreaIds.includes(openDraft.draft.areaId) ||
       (directory && !directory.areas.some((area) => area.id === openDraft.draft.areaId)));
-  if (openAreaLost) setOpenDraft(undefined);
+  if (openAreaLost) {
+    setOpenDraft(undefined);
+    setError("Your assignment to this work area changed. This draft is no longer available here.");
+  }
   const open = useCallback(
     async (id: string, source?: HTMLButtonElement) => {
       const position = source ? { id: source.id, top: window.scrollY } : undefined;
@@ -115,18 +243,41 @@ export function DailyPermitWorkspace({
       setLoading(true);
       setError("");
       void loadDailyPermitEditor().catch(() => {});
-      await readDailyDraft(id, { signal: controller.signal })
-        .then((response) => {
-          if (controller.signal.aborted) return;
-          if (response.status === 200 && response.data.requesterId === access.employeeId) {
-            const { sampleChecksReplaced, unitNeedsSelection, ...draft } = response.data;
-            setOpenDraft({ draft, origin: position, sampleChecksReplaced, unitNeedsSelection });
-          } else if (response.status === 200 || response.status === 403) {
-            void queryClient.invalidateQueries({
-              queryKey: [...permitCacheKey, access.employeeId],
+      await (async () => {
+        const local = localScope
+          ? await readLocalDraft(draftKey(localScope, "daily", id)).catch(() => undefined)
+          : undefined;
+        if (
+          local?.data?.kind === "daily" &&
+          (!local.data.areaId || access.draftAreaIds.includes(local.data.areaId))
+        ) {
+          const draft = await dailyPayload(local.data, {
+            id,
+            revision: local.revision,
+            requesterId: access.employeeId,
+          });
+          if (!controller.signal.aborted)
+            setOpenDraft({
+              draft,
+              origin: position,
+              restoredEdit: local.edit,
+              sampleChecksReplaced: false,
+              unitNeedsSelection: false,
             });
-          } else setError(response.data.title);
-        })
+          return;
+        }
+        if (!reachable) throw new Error("Connect to the plant server to reopen this draft.");
+        const response = await readDailyDraft(id, { signal: controller.signal });
+        if (controller.signal.aborted) return;
+        if (response.status === 200 && response.data.requesterId === access.employeeId) {
+          const { sampleChecksReplaced, unitNeedsSelection, ...draft } = response.data;
+          setOpenDraft({ draft, origin: position, sampleChecksReplaced, unitNeedsSelection });
+        } else if (response.status === 200 || response.status === 403) {
+          void queryClient.invalidateQueries({
+            queryKey: [...permitCacheKey, access.employeeId],
+          });
+        } else setError(response.data.title);
+      })()
         .catch(() => {
           if (!controller.signal.aborted) setError("Could not reopen the draft. Try again.");
         })
@@ -137,7 +288,7 @@ export function DailyPermitWorkspace({
           }
         });
     },
-    [access.employeeId, queryClient],
+    [access.draftAreaIds, access.employeeId, localScope, queryClient, reachable],
   );
   const returnedDraft = (search as { returnedDraft?: string }).returnedDraft;
   useEffect(() => {
@@ -156,14 +307,19 @@ export function DailyPermitWorkspace({
     directory && openDraft && !openAreaLost ? (
       <Suspense fallback={<p role="status">Loading Daily Work form…</p>}>
         <DailyPermitEditor
+          key={openDraft.draft.id}
           returnLabel={requests ? "My Requests" : queue === "my-work" ? "My Work" : "Register"}
           directory={{ ...directory, areas: scopedAreas }}
           directoryLoadedAt={loadedAt}
           vehicleEntry={access.vehicleEntry}
           initial={openDraft.draft}
+          restoredEdit={openDraft.restoredEdit}
+          connected={reachable && !permitPaused}
           sampleChecksReplaced={openDraft.sampleChecksReplaced}
           unitNeedsSelection={openDraft.unitNeedsSelection}
-          connectionFallback={reachable ? undefined : frame(null, null)}
+          connectionFallback={
+            (reachable && !permitPaused) || workingOffline ? undefined : frame(null, null)
+          }
           close={(message, submitted) => {
             const view = submitted
               ? "progress"
@@ -178,6 +334,18 @@ export function DailyPermitWorkspace({
     ) : undefined;
   function beginWork() {
     const origin = { id: "permit-create-draft", top: window.scrollY };
+    if (workingOffline && directory && scopedAreas.length) {
+      setOpenDraft({
+        draft: blankDailyDraft(
+          { ...directory, areas: scopedAreas },
+          new Date(Date.parse(directory.now) + Date.now() - loadedAt).toISOString(),
+        ),
+        origin,
+        sampleChecksReplaced: false,
+        unitNeedsSelection: false,
+      });
+      return;
+    }
     draftRead.current?.abort();
     const controller = new AbortController();
     draftRead.current = controller;
@@ -215,7 +383,12 @@ export function DailyPermitWorkspace({
   }
   const createAction = !access.canCreate ? null : access.vehicleEntry ? (
     <PermitTypePicker
-      disabled={!reachable || !access.draftAreaIds.length || loading}
+      disabled={
+        permitPaused ||
+        (!reachable && !(workingOffline && directory)) ||
+        !access.draftAreaIds.length ||
+        loading
+      }
       work={beginWork}
       vehicle={() => void navigate({ search: { ...search, vehicle: "new" }, hash: queue })}
     />
@@ -223,13 +396,78 @@ export function DailyPermitWorkspace({
     <Button
       className="permit-new-request"
       id="permit-create-draft"
-      disabled={!reachable || !access.draftAreaIds.length || loading}
+      disabled={
+        permitPaused ||
+        (!reachable && !(workingOffline && directory)) ||
+        !access.draftAreaIds.length ||
+        loading
+      }
       onClick={beginWork}
     >
       <Plus data-icon="inline-start" />
       New Permit
     </Button>
   );
+  useEffect(() => {
+    if (!localScope || !reachable) return;
+    void loadDailyPermitEditor().catch(() => {});
+    if (access.vehicleEntry) {
+      void import("./vehicle-entry").catch(() => {});
+      void import("./vehicle-request").catch(() => {});
+    }
+  }, [access.vehicleEntry, localScope, reachable]);
+
+  const localDrafts =
+    requests && localScope && (reachable || workingOffline) ? (
+      <div className="grid gap-2">
+        <ManagedDraftEnrollment />
+        {offline?.drafts
+          .filter((record) => record.kind === "daily" || access.vehicleEntry)
+          .map((record) => (
+            <div className="flex flex-wrap items-center gap-2" key={record.key}>
+              <Button
+                variant="outline"
+                disabled={permitPaused}
+                onClick={() => {
+                  if (record.kind === "daily") void open(record.id);
+                  else void navigate({ search: { vehicle: record.id }, hash: queue });
+                }}
+              >
+                {record.kind === "daily" ? "Daily Work draft" : "Vehicle Entry draft"}
+                {draftLabel(record) ? ` · ${draftLabel(record)}` : ""} ·{" "}
+                {record.problem ? "Needs review" : "Saved on this device"}
+              </Button>
+              {record.problem && <span>{record.problem}</span>}
+              <DraftConflict
+                key={record.revision}
+                draft={record}
+                connected={reachable}
+                canResolve={reachable && !permitPaused}
+              />
+              {record.problem && !permitPaused && (
+                <Button
+                  variant="ghost"
+                  onClick={() => {
+                    if (
+                      window.confirm(
+                        "Discard the local edits? Any version already saved at the plant will still be available.",
+                      )
+                    ) {
+                      void changeLocal("drafts", record.key, (previous) =>
+                        previous?.edit === record.edit ? undefined : previous,
+                      ).catch(() => setError("Could not remove this device copy."));
+                    }
+                  }}
+                >
+                  Use plant version
+                </Button>
+              )}
+            </div>
+          ))}
+      </div>
+    ) : requests && reachable ? (
+      <ManagedDraftEnrollment />
+    ) : null;
   return (
     <DailyPermitRecords
       key={notificationQueue ?? queue}
@@ -240,14 +478,18 @@ export function DailyPermitWorkspace({
       vehicleEntry={access.vehicleEntry}
       employeeId={access.employeeId}
       reachable={reachable}
+      permitPaused={permitPaused}
       frame={frame}
       alertLaunch={alertLaunch}
       headingAction={createAction}
+      offlineIntro={localDrafts}
       editor={editor}
       editorOrigin={openDraft?.origin}
       editorResult={saved?.view}
       openDraft={
-        requests && directory && !loading ? (id, source) => void open(id, source) : undefined
+        requests && directory && !loading && !permitPaused
+          ? (id, source) => void open(id, source)
+          : undefined
       }
       empty={!requests || (directory && scopedAreas.length > 0) ? empty : undefined}
       intro={

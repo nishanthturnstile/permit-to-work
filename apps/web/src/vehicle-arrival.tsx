@@ -12,6 +12,7 @@ import {
 import {
   EntryWindow,
   useVehicleForm,
+  useVehicleFormBlocker,
   VehicleDocuments,
   VehicleDocumentSummary,
   VehicleFacts,
@@ -148,6 +149,7 @@ export function ArrivalVerification({
   backLabel,
   back,
   warnings,
+  document,
   linkedWork,
   verify,
   decline,
@@ -160,6 +162,7 @@ export function ArrivalVerification({
   backLabel: string;
   back: () => void;
   warnings: ReactNode;
+  document?: ReactNode;
   linkedWork: ReactNode;
   verify: (arrival: VehicleArrival) => void;
   decline: (action: Decline, reason: string) => void;
@@ -168,7 +171,8 @@ export function ArrivalVerification({
     record.liftingRequired ? { ...initial, checks: { ...initial.checks, lifting: true } } : initial,
   );
   const [original] = useState(arrival);
-  const form = useVehicleForm(arrival !== original, busy);
+  const form = useVehicleForm();
+  useVehicleFormBlocker(arrival !== original, busy);
   const { step, go, returnTarget, heading: headingRef } = form;
   const issues = arrivalIssues(arrival, record.window, record.zone);
   const [verifying, setVerifying] = useState(false);
@@ -221,7 +225,13 @@ export function ArrivalVerification({
       }
       primary={
         <Button
-          disabled={busy || verifyingRecord || record.workInterrupted || !!issues.length}
+          disabled={
+            busy ||
+            verifyingRecord ||
+            record.workInterrupted ||
+            record.linkedWorkChanged ||
+            !!issues.length
+          }
           pending={busy && verifying}
           busyLabel="Verifying…"
           onClick={() => {
@@ -234,6 +244,7 @@ export function ArrivalVerification({
       }
     >
       {warnings}
+      {step === 0 && document && <div className="permit-detail-tools">{document}</div>}
       {(step === 0 || step === 3) && (
         <div className="vehicle-panel">
           <p className="font-semibold whitespace-pre-wrap">{record.title}</p>

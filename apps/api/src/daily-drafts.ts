@@ -1,8 +1,9 @@
-import { and, desc, eq, isNull, or, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, isNull, or, sql } from "drizzle-orm";
 import type { FastifyInstance, FastifyRequest } from "fastify";
 import type { TypeBoxTypeProvider } from "@fastify/type-provider-typebox";
 import { Type, type Static } from "typebox";
 import { loadPhoto, storePhoto, storedPrefix } from "./daily-evidence.js";
+import { draftCheckpointSchema, requireDraftCheckpoint } from "./offline-device.js";
 import { createHash, randomUUID } from "node:crypto";
 import { contractorReferenceMatch } from "./contractors.js";
 import { content, type DraftContent } from "./daily-draft-content.js";
@@ -23,11 +24,12 @@ import {
   companyUsers,
   contractors,
   dailyDrafts,
+  dailyDraftReceipts,
   dailyPermitRevisions,
   organizationUnits,
 } from "./db/schema.js";
 import { uuidSchema } from "./license.js";
-import { activePermitGrants, requesterCanRead, type PermitAccess, type AuthorizePermitAccess } from "./daily-permit-access.js";
+import { activePermitGrants, editableSubmissionStatuses, requesterCanRead, type PermitAccess, type AuthorizePermitAccess } from "./daily-permit-access.js";
 import { readPlant } from "./permit-areas.js";
 import { Problem, problemResponse } from "./problems.js";
 
@@ -264,7 +266,7 @@ export function registerDailyDrafts(
         })
         .from(dailyDrafts)
         .leftJoinLateral(latest, sql`true`)
-        .where(and(eq(dailyDrafts.requesterId, member.id), or(isNull(latest.status), eq(latest.status, "returned"))))
+        .where(and(eq(dailyDrafts.requesterId, member.id), or(isNull(latest.status), inArray(latest.status, editableSubmissionStatuses))))
         .orderBy(desc(dailyDrafts.updatedAt));
       const visible = rows.filter((row) => areas.some((a) => a.id === row.areaId));
       const readableAreas = new Set(grants.filter((grant) => grant.employee.id === member.id && requesterCanRead([grant]))
@@ -352,7 +354,7 @@ export function registerDailyDrafts(
       const area = (await availableAreas(db, access)).find((a) => a.id === row.areaId);
       if (!area) throw denied();
       const submitted = await latestSubmission(db, row.id);
-      if (submitted && submitted.status !== "returned")
+      if (submitted && submitted.status !== "returned" && submitted.status !== "recalled")
         throw new Problem(409, "ALREADY_SUBMITTED", "Open the submitted permit from My Requests");
       const content = upgradeSampleSafety(row.content);
       const unitNeedsSelection =
@@ -390,8 +392,13 @@ export function registerDailyDrafts(
   const receipt = Type.Object({ revision: Type.Integer() });
   routes.put("/api/daily-drafts", {
     bodyLimit: 6500000,
-    schema: { operationId: "saveDailyDraft", body: draft, response: { 200: receipt, ...failure } },
-  }, (request) => persist(request, request.body));
+    schema: { operationId: "saveDailyDraft", body: Type.Object({
+      ...draft.properties, operationId: Type.Optional(uuidSchema), draftCheckpoint: Type.Optional(draftCheckpointSchema),
+    }, { additionalProperties: false }), response: { 200: receipt, ...failure } },
+  }, (request) => {
+    const { operationId, draftCheckpoint, ...incoming } = request.body;
+    return persist(request, incoming, undefined, operationId, draftCheckpoint);
+  });
 
   routes.post("/api/daily-permits", {
     bodyLimit: 6500000,
@@ -402,10 +409,12 @@ export function registerDailyDrafts(
     },
   }, (request) => persist(request, request.body.draft, request.body.submissionId));
 
-  function persist(request: FastifyRequest, incoming: Static<typeof draft>, submissionId?: string) {
+  function persist(request: FastifyRequest, incoming: Static<typeof draft>, submissionId?: string, operationId?: string,
+    checkpoint?: Static<typeof draftCheckpointSchema>) {
     return db.transaction(async (tx) => {
       await lockInstallation(tx);
       const access = await authorize(tx, request);
+      if (checkpoint) requireDraftCheckpoint(access, checkpoint);
       const { member, company } = access;
       const { id, areaId, revision, content: received, requesterId } = incoming;
       const adHocEmployeeName = received.adHocEmployeeName?.trim().replace(/\s+/g, " ") || undefined;
@@ -420,6 +429,16 @@ export function registerDailyDrafts(
       const [old] = await tx.select().from(dailyDrafts).where(eq(dailyDrafts.id, id));
       const previousArea = old && areas.find((area) => area.id === old.areaId);
       if (old && (old.requesterId !== member.id || !previousArea)) throw denied();
+      const draftDigest = operationId && createHash("sha256").update(JSON.stringify(incoming)).digest("hex");
+      if (operationId) {
+        const [previous] = await tx.select().from(dailyDraftReceipts).where(and(
+          eq(dailyDraftReceipts.actorId, member.id), eq(dailyDraftReceipts.operationId, operationId),
+        ));
+        if (previous) {
+          if (previous.draftId === id && previous.digest === draftDigest) return { revision: previous.revision };
+          throw new Problem(409, "OPERATION_CONFLICT", "This operation was used for a different draft save");
+        }
+      }
       const submissionDigest = submissionId && createHash("sha256").update(JSON.stringify(incoming)).digest("hex");
       if (submissionId) {
         const [previous] = await tx.select().from(dailyPermitRevisions)
@@ -431,11 +450,11 @@ export function registerDailyDrafts(
         }
       }
       const submitted = old && await latestSubmission(tx, id);
-      if (submitted && submitted.status !== "returned")
+      if (submitted && submitted.status !== "returned" && submitted.status !== "recalled")
         throw new Problem(409, "ALREADY_SUBMITTED", "Open the submitted permit from My Requests");
       if ((old?.revision ?? 0) !== revision) {
         if (
-          !submissionId &&
+          !submissionId && !operationId &&
           old?.revision === revision + 1 &&
           old.areaId === areaId &&
           (
@@ -519,6 +538,9 @@ export function registerDailyDrafts(
       };
       if (old) await tx.update(dailyDrafts).set(values).where(eq(dailyDrafts.id, id));
       else await tx.insert(dailyDrafts).values(values);
+      if (operationId && draftDigest) await tx.insert(dailyDraftReceipts).values({
+        actorId: member.id, operationId, draftId: id, revision: values.revision, digest: draftDigest,
+      });
       if (submissionId && submissionDigest && routing) {
         await recordSubmission(tx, submitAccess, {
           ...routing, permitId: id, areaId, submissionId, submissionDigest, revision: values.revision,

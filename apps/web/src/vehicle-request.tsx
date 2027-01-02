@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { permitCacheKey, permitCacheOptions, permitSnapshot } from "./permit-cache";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { vehicleEntryOptions } from "@ptw/api-client";
 import { Message } from "@/components/message";
 import { Button } from "@/components/ui/button";
@@ -10,6 +10,7 @@ import {
   EntryWindow,
   RequiredMark,
   useVehicleForm,
+  useVehicleFormBlocker,
   VehicleDocuments,
   VehicleDocumentSummary,
   VehicleFacts,
@@ -22,6 +23,9 @@ import {
   type VehicleIssue,
 } from "./vehicle-form";
 import { VehicleAreasPicker, VehicleWorkPicker } from "./vehicle-work-picker";
+import { useDraftCheckpoint } from "./offline-work";
+import { localVehicle } from "./offline-store";
+import { PermitPauseNotice } from "./permit-frame";
 
 const sections = ["Work", "Vehicle", "Security", "Review"];
 const headings = [
@@ -50,41 +54,73 @@ function vehicleOptionsQuery(employeeId: string, plantId: string) {
 
 export function VehicleRequest({
   initial,
+  initialStep,
+  verifiedArrival,
+  restoredEdit,
+  restoredLinks,
+  id,
+  revision,
+  connected,
+  permitPaused,
   employeeId,
   verifying,
   busy,
   error,
   backLabel,
   back,
+  backToPermit,
   send,
 }: {
   initial: VehicleDraft;
+  initialStep?: number;
+  verifiedArrival?: VehicleDraft["arrival"];
+  restoredEdit?: string;
+  restoredLinks?: { id: string; revision: number }[];
+  id: string;
+  revision: number;
+  connected: boolean;
+  permitPaused?: boolean;
   employeeId: string;
   verifying: boolean;
   busy: boolean;
   error: string;
   backLabel: string;
   back: () => void;
-  send: (action: "save" | "submit", draft: VehicleDraft) => void;
+  backToPermit?: () => void;
+  send: (
+    action: "save" | "submit",
+    draft: VehicleDraft,
+    version?: number,
+    preserveArrival?: true,
+  ) => Promise<boolean>;
 }) {
-  const [draft, setDraft] = useState(initial);
+  const [request, setRequest] = useState(initial);
+  const [original] = useState(initial);
+  const arrivalChanged = request.arrival !== original.arrival;
+  const draft = useMemo(
+    () => (verifiedArrival && !arrivalChanged ? { ...request, arrival: verifiedArrival } : request),
+    [request, verifiedArrival, arrivalChanged],
+  );
+  const [knownLinks, setKnownLinks] = useState(restoredLinks);
   const [pending, setPending] = useState<"save" | "submit">();
-  const form = useVehicleForm(draft !== initial, busy);
+  const [localBusy, setLocalBusy] = useState(false);
+  const [syncError, setSyncError] = useState("");
+  const form = useVehicleForm(initialStep);
   const { step, go, returnTarget, heading: headingRef } = form;
   const plantId = draft.plantId;
   const plantQuery = useQuery({
     ...vehicleOptionsQuery(employeeId, plantId),
-    enabled: !!plantId,
+    enabled: connected && !!plantId,
   });
   const plantMissing = !!plantId && plantQuery.data?.result === null;
   const directory = useQuery({
     ...vehicleOptionsQuery(employeeId, ""),
-    enabled: !plantId || plantMissing,
+    enabled: connected && (!plantId || plantMissing),
   });
   const loadError = plantMissing
     ? "The saved plant is no longer available. Select areas in an available plant."
     : (plantId ? plantQuery.error : directory.error)?.message;
-  const patch = (fields: Partial<VehicleDraft>) => setDraft((value) => ({ ...value, ...fields }));
+  const patch = (fields: Partial<VehicleDraft>) => setRequest((value) => ({ ...value, ...fields }));
   const plantOptions =
     plantQuery.isError || !plantId ? undefined : (plantQuery.data?.result ?? undefined);
   const options = plantOptions ?? (directory.isError ? undefined : directory.data?.result);
@@ -95,6 +131,29 @@ export function VehicleRequest({
   ];
   const eligible = works.filter(({ areaId }) => areaIds.includes(areaId));
   const selected = eligible.filter(({ id }) => draft.workIds.includes(id));
+  const value = useMemo(() => ({ draft, step }), [draft, step]);
+  const storage = useDraftCheckpoint({
+    id,
+    kind: "vehicle",
+    revision,
+    restoredEdit,
+    value,
+    serialize: ({ draft, step }) =>
+      localVehicle(
+        { ...draft, areaIds },
+        step,
+        (knownLinks ?? selected)
+          .filter((link) => draft.workIds.includes(link.id))
+          .map(({ id, revision }) => ({ id, revision })),
+      ),
+    immediate: step,
+    enabled: !permitPaused,
+    dirty: request !== original || step !== (initialStep ?? 0),
+  });
+  const canLeave = useVehicleFormBlocker(
+    request !== original && (!storage.locallySaved || arrivalChanged),
+    busy || localBusy,
+  );
   const lockedAreas = new Set(selected.map(({ areaId }) => areaId));
   const activeAreas = areas.filter(({ id }) => areaIds.includes(id));
   const plant = options?.plants.find(({ id }) => id === draft.plantId);
@@ -161,9 +220,39 @@ export function VehicleRequest({
     });
   }
 
-  function write(action: "save" | "submit") {
+  async function write(action: "save" | "submit") {
+    if (permitPaused) return;
     setPending(action);
-    send(action, { ...draft, areaIds });
+    setSyncError("");
+    if (!connected) {
+      if (action === "save") await storage.checkpoint().catch(() => {});
+      return;
+    }
+    setLocalBusy(true);
+    try {
+      let version: number | undefined;
+      if (storage.available) {
+        const result = await storage.sync();
+        if (result && "storageUnavailable" in result) {
+          version = result.revision;
+        } else if (!result || result.problem || result.data) {
+          setSyncError(
+            result?.problem ?? "Draft saved on this device. Sync to the plant is still pending.",
+          );
+          return;
+        } else version = result.revision;
+      }
+      if (await send(action, { ...draft, areaIds }, version, !arrivalChanged || undefined))
+        await storage.committed().catch(() => {});
+    } catch (failure) {
+      setSyncError(
+        failure instanceof Error
+          ? failure.message
+          : "Could not sync this draft. Check the plant connection and try again.",
+      );
+    } finally {
+      setLocalBusy(false);
+    }
   }
 
   return (
@@ -177,31 +266,61 @@ export function VehicleRequest({
       stage="Draft"
       context={plant?.name}
       backLabel={backLabel}
-      back={back}
-      busy={busy}
-      error={error}
+      back={
+        backToPermit
+          ? () => {
+              if (canLeave()) backToPermit();
+            }
+          : back
+      }
+      busy={busy || localBusy}
+      error={error || syncError}
       secondary={
         <Button
           variant="outline"
-          disabled={busy || !readyToSave}
-          pending={busy && pending === "save"}
+          disabled={
+            busy ||
+            localBusy ||
+            permitPaused ||
+            (connected ? !readyToSave && !storage.available : !storage.available)
+          }
+          pending={(busy || localBusy) && pending === "save"}
           busyLabel="Saving…"
-          onClick={() => write("save")}
+          onClick={() => void write("save")}
         >
           Save draft
         </Button>
       }
       primary={
         <Button
-          disabled={busy || !readyToSave || !!issues.length}
-          pending={busy && pending === "submit"}
+          disabled={
+            busy ||
+            localBusy ||
+            permitPaused ||
+            !connected ||
+            !!storage.problem ||
+            !readyToSave ||
+            !!issues.length
+          }
+          pending={(busy || localBusy) && pending === "submit"}
           busyLabel="Submitting…"
-          onClick={() => write("submit")}
+          onClick={() => void write("submit")}
         >
           Submit to Security
         </Button>
       }
     >
+      {permitPaused && <PermitPauseNotice />}
+      {!connected && (
+        <Message kind="warning">Plant server unreachable. You can keep editing this draft.</Message>
+      )}
+      {storage.available && <p role="status">{storage.status}</p>}
+      {storage.available && arrivalChanged && (
+        <p className="dw-caption">Save online to retain the driver and document details.</p>
+      )}
+      {(storage.problem || storage.error) && (
+        <Message kind="warning">{storage.problem ?? storage.error}</Message>
+      )}
       {loadError && (
         <div className="vehicle-panel">
           <Message kind="error">{loadError}</Message>
@@ -255,7 +374,10 @@ export function VehicleRequest({
                 works={eligible}
                 selected={selected.map(({ id }) => id)}
                 disabled={busy || !plantOptions || workUnavailable}
-                change={(workIds) => patch({ workIds })}
+                change={(workIds) => {
+                  setKnownLinks(eligible.filter(({ id }) => workIds.includes(id)));
+                  patch({ workIds });
+                }}
               />
               {!plantOptions && !loadError && <p role="status">Loading plant options…</p>}
               {plantOptions && !eligible.length && (
@@ -336,27 +458,31 @@ export function VehicleRequest({
               </FieldDescription>
             )}
           </Field>
-          <VehicleSection title="Vehicle and driver">
-            <p className="dw-caption">
-              Enter the details you have. Security can complete them at arrival.
-            </p>
-            <div className="vehicle-pair">
-              <VehicleField
-                label="Vehicle registration (if known)"
-                value={draft.arrival.registration}
-                onChange={(registration) => patch({ arrival: { ...draft.arrival, registration } })}
-              />
-              <VehicleField
-                label="Driver name (if known)"
-                value={draft.arrival.driver}
-                onChange={(driver) => patch({ arrival: { ...draft.arrival, driver } })}
-              />
-            </div>
-          </VehicleSection>
-          <details className="vehicle-docs-disclosure">
-            <summary>Document details (if known)</summary>
-            <VehicleDocuments arrival={draft.arrival} change={(arrival) => patch({ arrival })} />
-          </details>
+          <fieldset disabled={!connected || permitPaused || verifying}>
+            <VehicleSection title="Vehicle and driver">
+              <p className="dw-caption">
+                Enter the details you have. Security can complete them at arrival.
+              </p>
+              <div className="vehicle-pair">
+                <VehicleField
+                  label="Vehicle registration (if known)"
+                  value={draft.arrival.registration}
+                  onChange={(registration) =>
+                    patch({ arrival: { ...draft.arrival, registration } })
+                  }
+                />
+                <VehicleField
+                  label="Driver name (if known)"
+                  value={draft.arrival.driver}
+                  onChange={(driver) => patch({ arrival: { ...draft.arrival, driver } })}
+                />
+              </div>
+            </VehicleSection>
+            <details className="vehicle-docs-disclosure">
+              <summary>Document details (if known)</summary>
+              <VehicleDocuments arrival={draft.arrival} change={(arrival) => patch({ arrival })} />
+            </details>
+          </fieldset>
         </div>
       )}
       {step === 2 && (

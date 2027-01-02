@@ -121,25 +121,25 @@ export async function listPermitQueue(
     const vehicles = vehiclePilotEnabled() && query.permitType !== "daily"
       ? await listVehicleQueue(tx, viewer, grants, query)
       : undefined;
-    const vehicleRecords = new Map(vehicles?.rows.map((row) => [row.entry.id, row]));
+    const vehicleRecords = new Map<string, VehicleRow>();
     const vehicleKeys = vehicles ? [
-      ...vehicles.rows.map((row) => ({
-        id: row.entry.id, view: vehicleView(row, work), event_at: row.updatedAt, due_at: row.entry.window?.finish,
-      })),
-      ...vehicles.history.map((row) => {
-        vehicleRecords.set(row.entry.id, row);
-        return { id: row.entry.id, view: "reviewed", event_at: row.reviewedAt ?? row.updatedAt };
-      }),
-    ] : [];
+      ...vehicles.rows.map((row) => ({ row, view: vehicleView(row, work) })),
+      ...vehicles.history.map((row) => ({ row, view: "reviewed" as const })),
+    ].map(({ row, view }) => {
+      const revision = row.entry.reviewedSubmission ?? 0;
+      vehicleRecords.set(row.entry.id + ":" + revision, row);
+      return { id: row.entry.id, revision, view, event_at: row.reviewedAt ?? row.updatedAt,
+        due_at: view === "reviewed" ? undefined : row.entry.window?.finish };
+    }) : [];
     if (vehicleKeys.length) daily.unionAll(tx.select({
       id: sql<string>`vehicle_key.id`.as("id"),
-      revision: sql<number>`0`.as("revision"),
+      revision: sql<number>`vehicle_key.revision`.as("revision"),
       kind: sql<"permit" | "vehicle">`'vehicle'::text`.as("kind"),
       view: sql<View>`vehicle_key.view`.as("view"),
       eventAt: sql`vehicle_key.event_at`.as("event_at"),
       dueAt: sql`vehicle_key.due_at`.as("due_at"),
     }).from(sql`jsonb_to_recordset(${JSON.stringify(vehicleKeys)}::jsonb)
-      as vehicle_key(id uuid, view text, event_at timestamptz, due_at timestamptz)`));
+      as vehicle_key(id uuid, revision integer, view text, event_at timestamptz, due_at timestamptz)`));
     const keys = daily.as("queue_keys");
     const counts: Record<View, number> = {
       assigned: 0, attention: 0, reviewed: 0, open: 0, held: 0, history: 0, pending: 0, all: 0,
@@ -196,7 +196,7 @@ export async function listPermitQueue(
     const pastById = new Map(past.map((row) => [row.permitId, row]));
     const records = keysOnPage.map((key): QueueRecord => {
       if (key.kind === "vehicle") {
-        const { entry, contractor, elapsed, reviewedAt } = vehicleRecords.get(key.id)!;
+        const { entry, contractor, elapsed, reviewedAt } = vehicleRecords.get(key.id + ":" + key.revision)!;
         return {
           kind: "vehicle", view: key.view,
           vehicle: { ...entry, contractor, elapsed, reviewedAt: reviewedAt?.toISOString() },

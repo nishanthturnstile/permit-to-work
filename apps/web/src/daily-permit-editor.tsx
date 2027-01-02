@@ -25,6 +25,8 @@ import { WorksiteCamera } from "./worksite-camera";
 import { dailySafety, SafetyEditor, SafetyReview } from "./daily-safety";
 import { DailyReview, type MissingField } from "./daily-review";
 import { permitWriteConfirmed } from "./permit-cache";
+import { localDaily } from "./offline-store";
+import { useDraftCheckpoint, useTrackedPermitAction } from "./offline-work";
 import { RequiredLabel } from "./daily-required-label";
 import "./daily-permit.css";
 
@@ -251,6 +253,8 @@ export function DailyPermitEditor({
   directory,
   directoryLoadedAt,
   initial,
+  restoredEdit,
+  connected,
   sampleChecksReplaced,
   unitNeedsSelection,
   close,
@@ -261,6 +265,8 @@ export function DailyPermitEditor({
   directory: Directory;
   directoryLoadedAt: number;
   initial: Draft;
+  restoredEdit?: string;
+  connected: boolean;
   sampleChecksReplaced: boolean;
   unitNeedsSelection: boolean;
   close: (message: string, submitted?: boolean) => void;
@@ -296,6 +302,19 @@ export function DailyPermitEditor({
     (!!initial.content.finish &&
       initial.content.finish !==
         suggestFinish(initial.content.start, [initial.content.finish.slice(0, 10)]));
+  const track = useTrackedPermitAction();
+  const storage = useDraftCheckpoint({
+    id: draft.id,
+    kind: "daily",
+    revision: initial.revision,
+    restoredEdit,
+    value: draft,
+    serialize: (value) =>
+      localDaily({ ...value, content: { ...value.content, finishOverridden: manualFinish } }),
+    immediate: `${step}/${(c.photos ?? []).length}/${!!c.photo}`,
+    enabled: !readOnly && (connected || connectionFallback === undefined),
+    dirty: draft !== initial,
+  });
   const catalog = directory.safetyCatalog;
   const safety = dailySafety(catalog, c);
   const validWindow =
@@ -406,7 +425,7 @@ export function DailyPermitEditor({
     else patch({ step: index });
   }
   const unitUnavailable = !!area && !!c.unitId && !unit;
-  if (unitUnavailable) {
+  if (unitUnavailable && !storage.available) {
     setUnitMoved(true);
     setDraft((prev) => ({
       ...prev,
@@ -470,11 +489,15 @@ export function DailyPermitEditor({
     document.getElementById("dw-title")?.focus({ preventScroll: true });
   }, [step, connectionInterrupted, targetId]);
   useBlocker({
-    disabled: !busy && draft === initial,
+    disabled: !busy && (draft === initial || storage.locallySaved),
     shouldBlockFn: () => !!busy || !window.confirm("Leave without saving this draft?"),
   });
   async function write(submit = false) {
     if (busy || (readOnly && !pendingWrite)) return;
+    if (!connected) {
+      if (!submit && storage.available) await storage.checkpoint().catch(() => {});
+      return;
+    }
     if (!pendingWrite && !area) {
       setError("Choose an area before saving.");
       patch({ step: 0 });
@@ -485,8 +508,39 @@ export function DailyPermitEditor({
       patch({ step: 0 });
       return;
     }
+    let revision = draft.revision;
+    if (storage.available && !pendingWrite) {
+      setBusy(submit ? "submit" : "save");
+      setError("");
+      try {
+        const result = await storage.sync();
+        if (result && "storageUnavailable" in result) {
+          revision = result.revision;
+        } else if (!result || result.data || result.problem) {
+          setError(
+            result?.problem ?? "Draft saved on this device. Sync to the plant is still pending.",
+          );
+          return;
+        } else {
+          revision = result.revision;
+          if (!submit) {
+            close("Draft saved");
+            return;
+          }
+        }
+      } catch (failure) {
+        setError(
+          failure instanceof Error
+            ? failure.message
+            : "Could not sync this draft. Your device copy is available for retry.",
+        );
+        return;
+      } finally {
+        setBusy(undefined);
+      }
+    }
     const request = pendingWrite ?? {
-      draft: { ...draft, content: { ...c, finishOverridden: manualFinish } },
+      draft: { ...draft, revision, content: { ...c, finishOverridden: manualFinish } },
       submissionId: submit ? crypto.randomUUID() : undefined,
     };
     const submissionId = request.submissionId;
@@ -496,12 +550,16 @@ export function DailyPermitEditor({
     setBusy(submissionId ? "submit" : "save");
     setError("");
     const send = submissionId
-      ? submitDailyPermit({ submissionId, draft: request.draft })
+      ? track(
+          { kind: "daily", id: draft.id, operationId: submissionId, action: "submit", revision },
+          () => submitDailyPermit({ submissionId, draft: request.draft }),
+        )
       : saveDailyDraft(request.draft);
     await send
-      .then((response) => {
-        if (response.status === 200) {
-          permitWriteConfirmed(response.headers);
+      .then(async (response) => {
+        if (!response || response.status === 200) {
+          if (response) permitWriteConfirmed(response.headers);
+          if (submissionId) await storage.committed().catch(() => {});
           close(
             submissionId ? "Permit submitted to the Area Owner." : "Draft saved",
             !!submissionId,
@@ -588,7 +646,12 @@ export function DailyPermitEditor({
     } else if (step) {
       if (readOnly) setViewStep(step - 1);
       else patch({ step: step - 1 });
-    } else if (draft === initial || confirm("Leave without saving your changes?")) close("");
+    } else if (
+      draft === initial ||
+      storage.locallySaved ||
+      confirm("Leave without saving your changes?")
+    )
+      close("");
   }
   if (connectionInterrupted) return connectionFallback;
   if (areaId && !area) {
@@ -608,6 +671,13 @@ export function DailyPermitEditor({
   }
   return (
     <main className="dw dw-editor">
+      {!connected && (
+        <Message kind="warning">Plant server unreachable. You can keep editing this draft.</Message>
+      )}
+      {storage.available && <p role="status">{storage.status}</p>}
+      {(storage.problem || storage.error) && (
+        <Message kind="warning">{storage.problem ?? storage.error}</Message>
+      )}
       <header>
         <div className="dw-row">
           <Button variant="ghost" onClick={back} disabled={!!busy}>
@@ -954,7 +1024,7 @@ export function DailyPermitEditor({
           {(!readOnly || pendingWrite) && !pendingWrite?.submissionId && (
             <Button
               pending={busy === "save"}
-              disabled={busy === "submit"}
+              disabled={busy === "submit" || (!connected && !storage.available)}
               busyLabel="Saving…"
               variant={step === 3 && !showSubmit ? "default" : "outline"}
               onClick={() => void write()}
@@ -966,7 +1036,12 @@ export function DailyPermitEditor({
             <Button
               pending={busy === "submit"}
               busyLabel="Submitting…"
-              disabled={busy === "save" || (!pendingWrite && (!ownerReady || !safetyReady))}
+              disabled={
+                !connected ||
+                !!storage.problem ||
+                busy === "save" ||
+                (!pendingWrite && (!ownerReady || !safetyReady))
+              }
               onClick={() => void write(true)}
             >
               {pendingWrite?.submissionId ? "Retry submission" : "Submit permit"}

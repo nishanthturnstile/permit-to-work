@@ -1,6 +1,6 @@
-import { and, asc, count, desc, eq, exists, getTableColumns, inArray, isNull, lte, notInArray, or, sql, type SQLWrapper } from "drizzle-orm";
+import { and, asc, count, desc, eq, exists, getTableColumns, inArray, isNull, lte, notExists, notInArray, or, sql, type SQLWrapper } from "drizzle-orm";
 import { Type, type Static } from "typebox";
-import { activePermitGrants, approvalCoverage, approvalPermissions, closablePermitStatuses, hasPermitPermission, interventionCoverage, issuedPermitStatuses, missingApprovalCoverage, requesterCanEdit, requesterCanRead,
+import { activePermitGrants, approvalCoverage, approvalPermissions, closablePermitStatuses, editableSubmissionStatuses, hasPermitPermission, interventionCoverage, issuedPermitStatuses, missingApprovalCoverage, requesterCanEdit, requesterCanRead,
   type CompanyPermitAccess, type PermitAccess } from "./daily-permit-access.js";
 import type { Database, Reader } from "./db/database.js";
 import { dailyDrafts, dailyPermitDecisions, dailyPermitNumbers, dailyPermitRevisions, organizationUnits, permitAreas, vehiclePermits } from "./db/schema.js";
@@ -11,7 +11,7 @@ import { vehiclePermitNumber, vehiclePermitStatus, vehiclePilotEnabled, type Veh
 
 export const approvalStage = Type.Union([Type.Literal("area_owner"), Type.Literal("safety")]);
 export const permitStatus = Type.Union([
-  ...approvalStage.anyOf, Type.Literal("returned"), Type.Literal("rejected"), Type.Literal("approved"),
+  ...approvalStage.anyOf, Type.Literal("returned"), Type.Literal("recalled"), Type.Literal("rejected"), Type.Literal("approved"),
   Type.Literal("legacy_hold"), Type.Literal("closed"),
   Type.Literal("held"), Type.Literal("revoked"), Type.Literal("cancelled"),
 ]);
@@ -227,6 +227,12 @@ export function scopedPermits(db: Reader, viewer: PermitAccess | CompanyPermitAc
     inArray(latest.areaId, intervention.area.map(({ assignment }) => assignment.areaId)),
     inArray(permitAreas.plantId, intervention.plant.map(({ plantId }) => plantId)),
   );
+  const issued = and(inArray(latest.status, issuedPermitStatuses), notExists(
+    db.select({ id: dailyPermitDecisions.operationId }).from(dailyPermitDecisions).where(and(
+      eq(dailyPermitDecisions.permitId, latest.permitId), eq(dailyPermitDecisions.revision, latest.revision),
+      eq(dailyPermitDecisions.stage, "requester_cancel"),
+    )),
+  ));
   const scope = {
     "my-requests": and(eq(dailyDrafts.requesterId, employeeId), inArray(latest.areaId, areaIdsWith(requesterCanRead))),
     "my-work": reviewed ? undefined : or(
@@ -234,7 +240,7 @@ export function scopedPermits(db: Reader, viewer: PermitAccess | CompanyPermitAc
       and(eq(latest.status, "safety"), eq(latest.safetyId, employeeId), inArray(latest.areaId, safetyAreas)),
       and(eq(latest.status, "held"), canIntervene),
     ),
-    register: and(inArray(latest.status, issuedPermitStatuses),
+    register: and(issued,
       or(canIntervene, inArray(latest.areaId, areaIdsWith((scoped) => hasPermitPermission(scoped, "permit.view"))))),
     "company-register": undefined,
   };
@@ -254,9 +260,10 @@ export function scopedPermits(db: Reader, viewer: PermitAccess | CompanyPermitAc
     finishesAt: latest.finishesAt,
     updatedAt: latest.updatedAt,
     reviewDecision: sql<Static<typeof reviewDecision> | null>`${latest.reviewDecision}`.as("last_review_decision"),
-    canEditReturned: sql<boolean>`(${eq(latest.status, "returned")} and ${inArray(dailyDrafts.areaId, areaIdsWith(requesterCanEdit))})`.as("can_edit_returned"),
+    canEditReturned: sql<boolean>`(${inArray(latest.status, editableSubmissionStatuses)} and ${inArray(dailyDrafts.areaId, areaIdsWith(requesterCanEdit))})`.as("can_edit_returned"),
     canClose: sql<boolean>`(${inArray(latest.status, closablePermitStatuses)} and not ${vehicleBlocked})`.as("can_close"),
     vehicleWorkBlocked: vehicleBlocked.as("vehicle_work_blocked"),
+    wasIssued: sql<boolean>`(${issued})`.as("was_issued"),
     approvalsComplete: sql<boolean>`case when ${inArray(latest.status, issuedPermitStatuses)} then
       (${db.select({ total: count() }).from(dailyPermitDecisions).where(and(
         eq(dailyPermitDecisions.permitId, latest.permitId), eq(dailyPermitDecisions.revision, latest.revision),
@@ -329,7 +336,7 @@ export function scopedRequestDrafts(
       eq(dailyDrafts.requesterId, employeeId),
       inArray(dailyDrafts.areaId, areaIdsWith((scoped) => hasPermitPermission(scoped, "permit.create"))),
       or(isNull(latest.status), and(
-        eq(latest.status, "returned"),
+        inArray(latest.status, editableSubmissionStatuses),
         notInArray(latest.areaId, areaIdsWith(requesterCanRead)),
       )),
     )).as("inbox_drafts");
@@ -450,7 +457,8 @@ export async function listPermitRequests(db: Database, viewer: PermitAccess, que
     const vehicles = tx.select({
       id: sql<string>`${vehiclePermits.id}`.as("id"),
       kind: sql<RequestKind>`'vehicle'::text`.as("kind"),
-      view: sql<RequestView>`case when ${eq(vehiclePermits.status, "draft")} then 'drafts'
+      view: sql<RequestView>`case when ${eq(vehiclePermits.status, "recalled")} then 'action'
+        when ${eq(vehiclePermits.status, "draft")} then 'drafts'
         when ${inArray(vehiclePermits.status, vehicleHistory)} and not ${pendingDisposition}
           then 'history' else 'progress' end`.as("view"),
       updatedAt: sql`${vehiclePermits.updatedAt}`.as("updated_at"),
@@ -582,7 +590,7 @@ export function permitPageFilters(
       statusFilter = inArray(scoped.status, [...closablePermitStatuses, "held"]);
       break;
     case "issued":
-      statusFilter = inArray(scoped.status, issuedPermitStatuses);
+      statusFilter = sql`${scoped.wasIssued}`;
       break;
     case "elapsed":
       statusFilter = and(inArray(scoped.status, closablePermitStatuses), lte(scoped.finishesAt, now));

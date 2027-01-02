@@ -21,6 +21,7 @@ export function privateScope(state?: SetupState) {
     state.companyAdminId,
     state.vehicleEntry,
     access?.employeeId,
+    access?.storageScope,
     access?.canReview,
     access?.canCreate,
     access?.vehicleEntry,
@@ -67,18 +68,22 @@ export const setupQueryOptions = queryOptions({
   queryKey: setupKey,
   queryFn: async ({ signal }) => {
     const startedAt = Date.now();
-    const result = await readSetup({ signal });
+    const verifiedSince = performance.now();
+    const result = await readSetup({
+      signal: AbortSignal.any([signal, AbortSignal.timeout(6000)]),
+    });
     if (result.status === 503) throw new Error("The plant server is not ready.");
     if (result.status !== 200)
       throw rejected(result.data, "The setup status could not be confirmed");
     const duration = Number(result.headers.get("x-ptw-access-recheck-in"));
     return {
       ...result.data,
+      verifiedSince,
       accessDeadline: duration > 0 ? startedAt + duration : undefined,
     };
   },
   refetchOnMount: false,
   refetchOnWindowFocus: "always",
-  refetchOnReconnect: "always",
+  refetchOnReconnect: false,
   refetchInterval: 15000,
 });
