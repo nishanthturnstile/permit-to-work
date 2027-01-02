@@ -7,7 +7,8 @@ import { hasAdminRole, verifyAccessSession } from "./identity.js";
 import { mfaRequired } from "./config.js";
 import type { Clock } from "./license.js";
 import { resolveNotice, type NoticeKind } from "./daily-notifications.js";
-import { scheduleVehicleGateNotices, vehicleDutyIds, vehicleGateCutoff } from "./vehicle-notifications.js";
+import { scheduleVehicleGateNotices, vehicleDutyIds } from "./vehicle-notifications.js";
+import { vehicleGateCutoff } from "./vehicle-entry.js";
 import { vehiclePilotEnabled } from "./vehicle-permit-status.js";
 import { allowedEndpoint } from "./phone-alerts.js";
 
@@ -27,6 +28,13 @@ export type PushMessage = { title: string; notice?: string; tag: string; urgent:
 export type Sender = (device: Device, message: PushMessage) => Promise<number>;
 const lifetime = 30 * 60 * 1000;
 const testLifetime = 120000;
+
+async function deviceMember(db: Reader, device: Device, companyId: string) {
+  const [member] = await db.select().from(companyUsers).where(and(eq(companyUsers.id, device.employeeId),
+    eq(companyUsers.companyId, companyId), isNull(companyUsers.disabledAt)));
+  if (member?.authUserId && !await hasAdminRole(db, member.authUserId, companyId) &&
+    await verifyAccessSession(db, { sessionId: device.sessionId, id: member.authUserId })) return member;
+}
 
 async function installation(db: Reader, clock: Clock) {
   const { now, trusted } = await clock();
@@ -94,10 +102,8 @@ export async function deliverNext(db: Database, clock: Clock, send: Sender) {
         deliveries.nextAttempt, deliveries.id).limit(1).for("update", { of: devices, skipLocked: true });
     if (!first) return;
     const { device } = first;
-    const [member] = await tx.select().from(companyUsers).where(and(eq(companyUsers.id, device.employeeId),
-      eq(companyUsers.companyId, active.company.id), isNull(companyUsers.disabledAt)));
-    if (!member?.authUserId || !allowedEndpoint(device.endpoint) || await hasAdminRole(tx, member.authUserId, member.companyId) ||
-        !await verifyAccessSession(tx, { sessionId: device.sessionId, id: member.authUserId })) {
+    const member = await deviceMember(tx, device, active.company.id);
+    if (!member || !allowedEndpoint(device.endpoint)) {
       await tx.delete(devices).where(eq(devices.id, device.id));
       return { claimed: true } as const;
     }
@@ -168,11 +174,11 @@ export async function deliverNext(db: Database, clock: Clock, send: Sender) {
     await tx.update(deliveries).set({ nextAttempt: lease, attempts: sql`${deliveries.attempts} + 1`,
       readyAt: sql`coalesce(${deliveries.readyAt}, ${now.toISOString()}::timestamptz)` })
       .where(inArray(deliveries.id, valid.map(r => r.id)));
-    return { claimed: true, device, member, valid, group, expiry, lease } as const;
+    return { claimed: true, device, valid, group, expiry, lease } as const;
   });
   if (!batch?.device) return !!batch;
 
-  const { device, member, valid, group, expiry, lease } = batch;
+  const { device, valid, group, expiry, lease } = batch;
   const sent: typeof valid = [];
   const client = await db.$client.connect();
   let locked = false;
@@ -187,8 +193,13 @@ export async function deliverNext(db: Database, clock: Clock, send: Sender) {
     if (!fresh || fresh.now.getTime() >= expiry) return true;
     const [stillBound] = await db.select({ id: devices.id }).from(devices).where(eq(devices.id, device.id));
     if (!stillBound) return true;
+    const member = await deviceMember(db, device, fresh.company.id);
+    if (!member) {
+      await db.delete(devices).where(eq(devices.id, device.id));
+      return true;
+    }
     for (const row of valid) {
-      if (row.notice?.vehicleId) {
+      if (row.notice) {
         const target = await resolveNotice(db, { ...fresh, member, sessionId: device.sessionId }, row.notice.id);
         if (!target?.actionable || target.notice.seenAt) {
           const obsolete = target?.notice.seenAt || (target && !target.current);

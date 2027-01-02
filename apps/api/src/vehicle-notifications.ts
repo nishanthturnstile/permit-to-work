@@ -1,6 +1,6 @@
-import { and, desc, eq, gt, inArray, isNotNull, isNull, lte, ne, notExists, or, sql } from "drizzle-orm";
+import { and, desc, eq, gt, inArray, isNull, lte, ne, notExists, notInArray, or, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
-import { activePermitGrants, approvalCoverage, approvalCoverageKey, requesterCanRead, type PermitAccess } from "./daily-permit-access.js";
+import { activePermitGrants, approvalCoverage, approvalCoverageKey, type PermitAccess } from "./daily-permit-access.js";
 import { permitNumber, scopedPermits } from "./daily-permit-list.js";
 import type { Reader, Transaction } from "./db/database.js";
 import {
@@ -8,7 +8,8 @@ import {
   vehicleEvents, vehiclePermits as vehicles, vehicleWorkLinks,
 } from "./db/schema.js";
 import { admissionState, admissionWork, canCancelArrival, canRead, currentWork, findVehicle, interventionActions,
-  nextAction, officers, vehicleInterventionGrants, type VehicleAction, type VehicleRecord, type VehicleSnapshot } from "./vehicle-entry.js";
+  nextAction, officers, vehicleAdmissionRecheckAt, vehicleGateCutoff, vehicleInterventionGrants,
+  type VehicleAction, type VehicleRecord } from "./vehicle-entry.js";
 import { vehiclePermitNumber, vehiclePilotEnabled } from "./vehicle-permit-status.js";
 import { gateDispositionPending, matchesLinkedRevision, wasVehicleInterrupted } from "./vehicle-work-interruption.js";
 
@@ -41,10 +42,6 @@ function safetyAudience(row: Vehicle, id: string, grants: Grants) {
 
 function gateOfficer(row: Vehicle, id: string, grants: Grants) {
   return officers(grants, row.plantId, row.requesterId).some(o => o.id === id);
-}
-
-export function vehicleGateCutoff(snapshot: VehicleSnapshot) {
-  return Math.min(Date.parse(snapshot.window.finish), ...snapshot.works.map(work => Date.parse(work.finish)));
 }
 
 // One notice per employee for each decision. The independent gate reminder is
@@ -80,14 +77,9 @@ export async function notifyVehicle(tx: Transaction, access: PermitAccess, row: 
         }
       }
       if (action === "hold") {
-        const areas = new Map(row.snapshot.works.map(work => [work.id, work.areaId]));
-        const linked = await tx.select({ id: dailyDrafts.id, employee: dailyDrafts.requesterId })
-          .from(dailyDrafts).where(inArray(dailyDrafts.id, [...areas.keys()]));
-        for (const { id, employee } of linked) {
-          const scoped = (groups.get(employee) ?? []).filter(g => g.assignment.areaId === areas.get(id));
-          if (!recipients.has(employee) || requesterCanRead(scoped))
-            add(employee, "vehicle_linked_hold");
-        }
+        const linked = await tx.selectDistinct({ employee: dailyDrafts.requesterId })
+          .from(dailyDrafts).where(inArray(dailyDrafts.id, row.snapshot.works.map(work => work.id)));
+        for (const { employee } of linked) add(employee, "vehicle_linked_hold");
       }
     }
     add(row.requesterId, event, action !== "disposition" && action !== "admit");
@@ -174,7 +166,7 @@ function recipient(row: VehicleRecord, notice: Notice, access: PermitAccess, gra
 }
 
 async function affectedWork(db: Reader, access: PermitAccess, grants: Grants, ids: string[]) {
-  const results = new Map<string, { permit: string; revision: number; number: number; area: string; zone: string; ongoing: boolean }>();
+  const results = new Map<string, { permit: string; revision: number; number: number; area: string; zone: string; ongoing: boolean; pending: boolean }>();
   if (!ids.length) return results;
   const { scoped } = scopedPermits(db, access, "my-requests", grants);
   const replaced = db.select({ eventId: vehicleEvents.operationId }).from(vehicleEvents)
@@ -182,17 +174,18 @@ async function affectedWork(db: Reader, access: PermitAccess, grants: Grants, id
     .innerJoin(vehicleWorkLinks, and(eq(vehicleWorkLinks.vehicleId, vehicles.id), eq(vehicleWorkLinks.workId, scoped.permitId)))
     .where(and(eq(vehicleEvents.action, "admit"), ne(vehicles.id, notices.vehicleId),
       gt(vehicleEvents.occurredAt, notices.dueAt), matchesLinkedRevision(scoped.permitId, scoped.revision)));
-  const ongoing = sql<boolean>`(${scoped.vehicleWorkBlocked} and
-    ${inArray(scoped.status, ["approved", "held", "legacy_hold"])} and ${notExists(replaced)})`;
+  const blocked = and(scoped.vehicleWorkBlocked, notExists(replaced));
+  const ongoing = sql<boolean>`(${blocked} and ${inArray(scoped.status, ["approved", "held", "legacy_hold"])})`;
+  const pending = sql<boolean>`(${blocked} and ${inArray(scoped.status, ["area_owner", "safety"])})`;
   const rows = await db.selectDistinctOn([notices.id], {
     id: notices.id, permit: scoped.permitId, revision: scoped.revision, number: scoped.number,
-    area: scoped.area, zone: scoped.zone, ongoing,
+    area: scoped.area, zone: scoped.zone, ongoing, pending,
   }).from(notices)
     .innerJoin(vehicles, eq(vehicles.id, notices.vehicleId))
     .innerJoin(vehicleWorkLinks, eq(vehicleWorkLinks.vehicleId, vehicles.id))
     .innerJoin(scoped, and(eq(vehicleWorkLinks.workId, scoped.permitId), matchesLinkedRevision(scoped.permitId, scoped.revision)))
     .where(and(inArray(notices.id, ids), eq(notices.kind, "vehicle_linked_hold"), eq(notices.employeeId, access.member.id)))
-    .orderBy(notices.id, desc(ongoing), scoped.number);
+    .orderBy(notices.id, desc(ongoing), desc(pending), scoped.number);
   for (const { id, ...work } of rows) results.set(id, work);
   return results;
 }
@@ -205,8 +198,14 @@ export async function resolveVehicleNotice(db: Reader, access: PermitAccess, not
   const grants = await activePermitGrants(db, access, id);
   if (notice.kind === "vehicle_linked_hold") {
     const work = (await affectedWork(db, access, grants, [notice.id])).get(notice.id);
+    const held = row.version === notice.revision && row.status === "held";
+    // A responder can act on the hold even while their linked work awaits issue.
+    if (!work?.ongoing && (held || !work) &&
+      vehicleInterventionGrants(row, grants).length && canRead(row, access, grants))
+      return { notice, vehicle: true, permit: row.id, revision: row.version, requester: false,
+        current: held, actionable: held && vehicleDutyIds().includes(id) };
     if (!work) return;
-    return { notice, permit: work.permit, revision: work.revision, requester: true, current: work.ongoing, actionable: work.ongoing };
+    return { notice, permit: work.permit, revision: work.revision, requester: true, current: work.ongoing || work.pending, actionable: work.ongoing };
   }
   if (!recipient(row, notice, access, grants)) return;
   const requester = row.requesterId === id;
@@ -227,51 +226,76 @@ export async function resolveVehicleNotice(db: Reader, access: PermitAccess, not
 }
 
 const retainedUpdates = ["vehicle_ready", "vehicle_admitted", "vehicle_linked_hold", "vehicle_revoked", "vehicle_cancelled"] as const;
-const taskNotices = ["vehicle_verify", "vehicle_safety", "vehicle_gate", "vehicle_disposition"];
+const taskNotices = ["vehicle_verify", "vehicle_safety", "vehicle_gate", "vehicle_disposition"] as const;
 
-export async function vehicleInbox(db: Reader, access: PermitAccess, grants: Grants, expanded: boolean) {
+async function vehicleUpdates(db: Reader, access: PermitAccess, grants: Grants, heldTasks: Set<string>, limit: number, unread = false) {
+  const updates: { id: string; dueAt: Date; orderAt: string; seenAt: Date | null; number: string; area: string; zone: string; kind: string }[] = [];
+  const batchSize = Math.max(32, Math.min(100, limit));
+  const id = access.member.id;
+  const plantIds = [...new Set(grants.map(g => g.plantId))];
+  let cursor: { at: string; id: string } | undefined;
+  while (updates.length < limit) {
+    const rows = await db.select({ row: vehicles, notice: notices, at: sql<string>`${notices.dueAt}::text`,
+      orderAt: sql<string>`(extract(epoch from ${notices.dueAt}) * 1000000)::bigint::text`,
+      gateDispositionPending: gateDispositionPending(db),
+      wasInterrupted: wasVehicleInterrupted(db) }).from(notices)
+      .innerJoin(vehicles, eq(vehicles.id, notices.vehicleId))
+      .innerJoin(organizationUnits, eq(organizationUnits.id, vehicles.plantId))
+      .where(and(eq(organizationUnits.companyId, access.company.id), inArray(vehicles.plantId, plantIds),
+        eq(notices.employeeId, id), lte(notices.dueAt, access.now), notInArray(notices.kind, [...taskNotices]),
+        or(eq(notices.revision, vehicles.version), inArray(notices.kind, [...retainedUpdates])),
+        unread ? isNull(notices.seenAt) : undefined,
+        cursor ? sql`(${notices.dueAt} < ${cursor.at}::timestamptz or
+          (${notices.dueAt} = ${cursor.at}::timestamptz and ${notices.id} > ${cursor.id}::uuid))` : undefined))
+      .orderBy(desc(notices.dueAt), notices.id).limit(batchSize);
+    const affected = await affectedWork(db, access, grants, rows.filter(({ notice }) =>
+      notice.kind === "vehicle_linked_hold").map(({ notice }) => notice.id));
+    for (const { row, notice, orderAt, gateDispositionPending, wasInterrupted } of rows) {
+      if (!row.snapshot || (notice.kind === "vehicle_held" && heldTasks.has(row.id))) continue;
+      const linked = affected.get(notice.id);
+      if (notice.kind === "vehicle_linked_hold" ? !linked?.ongoing :
+        !recipient({ ...row, gateDispositionPending, wasInterrupted }, notice, access, grants)) continue;
+      updates.push({ id: notice.id, dueAt: notice.dueAt, orderAt, seenAt: notice.seenAt, kind: notice.kind,
+        number: linked ? permitNumber(linked.number) : vehiclePermitNumber(row.number),
+        area: linked?.area ?? row.snapshot.plantName, zone: linked?.zone ?? row.snapshot.zone });
+      if (updates.length === limit) break;
+    }
+    if (rows.length < batchSize) break;
+    const last = rows[rows.length - 1]!;
+    cursor = { at: last.at, id: last.notice.id };
+  }
+  return updates;
+}
+
+export async function vehicleInbox(db: Reader, access: PermitAccess, grants: Grants, limit: number) {
   const tasks: NonNullable<ReturnType<typeof taskFor>>[] = [];
-  const updates: { id: string; dueAt: Date; seenAt: Date | null; number: string; area: string; zone: string; kind: string }[] = [];
   const cutoffs: string[] = [];
-  if (!vehiclePilotEnabled() || !grants.length) return { tasks, updates, cutoffs };
+  if (!vehiclePilotEnabled() || !grants.length) return { tasks, updates: [], cutoffs, unseen: false };
   const id = access.member.id;
   const gatePlants = grants.filter(g => g.assignment.areaId === g.plantId && g.role.permissions.includes("permit.vehicle_gate"))
     .map(g => g.plantId);
-  const rows = await db.select({ row: vehicles, notice: notices, gateDispositionPending: gateDispositionPending(db),
+  const rows = await db.select({ row: vehicles, gateDispositionPending: gateDispositionPending(db),
     wasInterrupted: wasVehicleInterrupted(db) }).from(vehicles)
     .innerJoin(organizationUnits, eq(organizationUnits.id, vehicles.plantId))
-    .leftJoin(notices, and(eq(notices.vehicleId, vehicles.id), eq(notices.employeeId, id), lte(notices.dueAt, access.now),
-      or(eq(notices.revision, vehicles.version), inArray(notices.kind, [...retainedUpdates])),
-      expanded ? undefined : isNull(notices.seenAt)))
     .where(and(eq(organizationUnits.companyId, access.company.id),
       inArray(vehicles.plantId, [...new Set(grants.map(g => g.plantId))]),
-      or(isNotNull(notices.id), and(eq(vehicles.status, "security"), eq(vehicles.securityId, id)),
+      or(and(eq(vehicles.status, "security"), eq(vehicles.securityId, id)),
         and(eq(vehicles.status, "safety"), eq(vehicles.safetyId, id)),
         eq(vehicles.status, "held"), and(inArray(vehicles.plantId, gatePlants),
           or(eq(vehicles.status, "ready"), gateDispositionPending(db))))))
     .orderBy(vehicles.updatedAt, vehicles.id);
-  const byVehicle = groupBy(rows, item => item.row.id);
-  const links = await admissionWork(db, [...byVehicle.values()].map(group => group[0]!.row), access, grants);
-  const affected = await affectedWork(db, access, grants, rows.flatMap(({ notice }) =>
-    notice?.kind === "vehicle_linked_hold" ? [notice.id] : []));
-  for (const [vehicleId, group] of byVehicle) {
-    const { row, gateDispositionPending, wasInterrupted } = group[0]!;
+  const links = await admissionWork(db, rows.map(({ row }) => row), access, grants);
+  const heldTasks = new Set<string>();
+  for (const { row, gateDispositionPending, wasInterrupted } of rows) {
     const record = { ...row, gateDispositionPending, wasInterrupted };
-    const snapshot = row.snapshot;
-    if (!snapshot) continue;
-    if (nextAction(row, access, grants) === "admit") {
-      cutoffs.push(snapshot.window.start, snapshot.window.finish, ...snapshot.works.map(work => work.finish));
-    }
-    const task = taskFor(record, access, grants, links.get(vehicleId));
+    const recheckAt = vehicleAdmissionRecheckAt(row, access, grants);
+    if (recheckAt) cutoffs.push(new Date(recheckAt).toISOString());
+    const task = taskFor(record, access, grants, links.get(row.id));
     if (task) tasks.push(task);
-    for (const { notice } of group) {
-      if (!notice || taskNotices.includes(notice.kind) || (task && notice.kind === "vehicle_held")) continue;
-      const linked = affected.get(notice.id);
-      if (notice.kind === "vehicle_linked_hold" ? !linked?.ongoing : !recipient(record, notice, access, grants)) continue;
-      updates.push({ id: notice.id, dueAt: notice.dueAt, seenAt: notice.seenAt, kind: notice.kind,
-        number: linked ? permitNumber(linked.number) : vehiclePermitNumber(row.number),
-        area: linked?.area ?? snapshot.plantName, zone: linked?.zone ?? snapshot.zone });
-    }
+    if (task && row.status === "held") heldTasks.add(row.id);
   }
-  return { tasks, updates, cutoffs };
+  const updates = limit ? await vehicleUpdates(db, access, grants, heldTasks, limit + 1) : [];
+  const unseen = updates.some(row => !row.seenAt) ||
+    (limit === 0 || updates.length > limit) && (await vehicleUpdates(db, access, grants, heldTasks, 1, true)).length > 0;
+  return { tasks, updates, cutoffs, unseen };
 }

@@ -79,6 +79,23 @@ export function exerciseDelivery(compose) {
         return sent.length === 1 ? 503 : 201;
       };
       assert.equal(await deliverNext(db, async () => ({ now: new Date(), trusted: false }), simulate), false);
+
+      // A decision may commit after a job is claimed and before the worker sends it.
+      const { rows: [handoff] } = await pool.query("select d.id, n.permit_id, n.revision from push_deliveries d join daily_notifications n on n.id = d.notice_id where n.kind = 'area_owner' and d.outcome is null");
+      let reads = 0;
+      try {
+        assert.equal(await deliverNext(db, async () => {
+          if (++reads === 2) await pool.query("update daily_permit_revisions set status = 'safety' where permit_id = $1 and revision = $2", [handoff.permit_id, handoff.revision]);
+          return clock();
+        }, simulate), true);
+        assert.equal(sent.length, 0);
+        const { rows: [completed] } = await pool.query("select outcome from push_deliveries where id = $1", [handoff.id]);
+        assert.equal(completed.outcome, "superseded");
+      } finally {
+        await pool.query("update daily_permit_revisions set status = 'area_owner' where permit_id = $1 and revision = $2", [handoff.permit_id, handoff.revision]);
+        await pool.query("update push_deliveries set outcome = null, attempts = 0, next_attempt = now() - interval '1 second' where id = $1", [handoff.id]);
+      }
+
       assert.equal(await deliverNext(db, clock, simulate), true);
       assert.equal(await deliverNext(db, clock, simulate), false);
       await pool.query("update push_deliveries set next_attempt = now() - interval '1 second' where outcome is null");
@@ -146,5 +163,72 @@ export function exerciseGateDelivery(compose, employeeId, heldWorkId) {
       console.log("accepted");
     } finally { await pool.end(); }
   `, employeeId, heldWorkId);
+  expect(result).toBe("accepted");
+}
+
+export function exerciseLinkedHoldDelivery(compose, employeeId, vehicleId, responderGrantIds, workIds) {
+  const result = compose("exec", "-T", "api", "node", "--input-type=module", "-e", `
+    import { eq } from "drizzle-orm";
+    import { openDatabase } from "./dist/db/database.js";
+    import { companies, companyUsers, pushDevices } from "./dist/db/schema.js";
+    import { deliverNext, enqueueDue } from "./dist/push-delivery.js";
+    import { resolveNotice } from "./dist/daily-notifications.js";
+    import { plantClock } from "./dist/license.js";
+    import assert from "node:assert/strict";
+    const { db, pool } = openDatabase();
+    const clock = plantClock(process.env.PTW_CLOCK_STATUS_FILE);
+    const sent = [];
+    const send = async (_, payload) => { sent.push(payload); return 201; };
+    const [employeeId, vehicleId, grants, jobs] = process.argv.slice(1);
+    const grantIds = JSON.parse(grants);
+    const workIds = JSON.parse(jobs);
+    let changedGrants = [];
+    try {
+      const { rows: [notice] } = await pool.query("select id from daily_notifications where vehicle_id = $1 and employee_id = $2 and kind = 'vehicle_linked_hold'", [vehicleId, employeeId]);
+      const [member] = await db.select().from(companyUsers).where(eq(companyUsers.id, employeeId));
+      const [company] = await db.select().from(companies).where(eq(companies.id, member.companyId));
+      const [device] = await db.select().from(pushDevices).where(eq(pushDevices.employeeId, employeeId));
+      await pool.query("update daily_permit_revisions set status = 'safety' where permit_id = any($1::uuid[])", [workIds]);
+      const access = { member, company, sessionId: device.sessionId, now: (await clock()).now,
+        licenseStarts: new Date(0), licenseEnds: new Date("2100-01-01") };
+
+      // A single hold notice still reaches the responder before their own job issues.
+      process.env.PTW_VEHICLE_DUTY_IDS = employeeId;
+      const responder = await resolveNotice(db, access, notice.id);
+      assert.equal(responder?.actionable, true);
+      assert.equal(responder?.vehicle, true);
+      assert.equal(responder?.permit, vehicleId);
+      delete process.env.PTW_VEHICLE_DUTY_IDS;
+      assert.equal((await resolveNotice(db, access, notice.id))?.vehicle, true);
+
+      // A linked-only requester waits for issue without losing the delivery receipt.
+      const { rows: previous } = await pool.query("select id, valid_from::text from permit_area_assignments where id = any($1::uuid[])", [grantIds]);
+      changedGrants = previous;
+      await pool.query("update permit_area_assignments set valid_from = '2100-01-01' where id = any($1::uuid[])", [grantIds]);
+      const pending = await resolveNotice(db, access, notice.id);
+      assert.equal(pending?.vehicle, undefined);
+      assert.equal(pending?.current, true);
+      assert.equal(pending?.actionable, false);
+      await enqueueDue(db, clock);
+      assert.equal(await deliverNext(db, clock, send), true);
+      assert.equal(sent.length, 0);
+      const { rows: [deferred] } = await pool.query("select outcome, attempts from push_deliveries where notice_id = $1", [notice.id]);
+      assert.deepEqual(deferred, { outcome: null, attempts: 0 });
+      await pool.query("update daily_permit_revisions set status = 'approved' where permit_id = $1", [workIds[0]]);
+      await pool.query("update push_deliveries set next_attempt = now() - interval '1 second' where notice_id = $1", [notice.id]);
+      assert.equal(await deliverNext(db, clock, send), true);
+      assert.equal(sent.length, 1);
+      assert.equal(sent[0].notice, notice.id);
+      assert.equal(sent[0].title, "Linked work on hold");
+      await enqueueDue(db, clock);
+      assert.equal(await deliverNext(db, clock, send), false);
+      console.log("accepted");
+    } finally {
+      await pool.query("update daily_permit_revisions set status = 'approved' where permit_id = any($1::uuid[])", [workIds]);
+      for (const { id, valid_from } of changedGrants)
+        await pool.query("update permit_area_assignments set valid_from = $2 where id = $1", [id, valid_from]);
+      await pool.end();
+    }
+  `, employeeId, vehicleId, JSON.stringify(responderGrantIds), JSON.stringify(workIds));
   expect(result).toBe("accepted");
 }

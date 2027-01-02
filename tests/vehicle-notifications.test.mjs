@@ -1,8 +1,8 @@
 import { randomUUID } from "node:crypto";
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { admissionState } from "../apps/api/dist/vehicle-entry.js";
-import { vehicleDutyIds, vehicleGateCutoff } from "../apps/api/dist/vehicle-notifications.js";
+import { admissionState, vehicleAdmissionRecheckAt, vehicleGateCutoff } from "../apps/api/dist/vehicle-entry.js";
+import { vehicleDutyIds } from "../apps/api/dist/vehicle-notifications.js";
 
 test("gate alerts use the earliest linked finish and require every current approval", () => {
   const early = { id: randomUUID(), revision: 1, start: "2030-01-01T08:00:00Z", finish: "2030-01-01T10:00:00Z" };
@@ -37,4 +37,28 @@ test("the gate duty list ignores invalid entries and duplicate UUIDs", t => {
   const employeeId = randomUUID();
   process.env.PTW_VEHICLE_DUTY_IDS = [employeeId.toUpperCase(), "invalid", "", employeeId].join(", ");
   assert.deepEqual(vehicleDutyIds(), [employeeId]);
+});
+
+test("only eligible gate staff recheck at opening, linked-work expiry and window close", () => {
+  const plantId = randomUUID();
+  const officer = randomUUID();
+  const requesterId = randomUUID();
+  const safetyId = randomUUID();
+  const start = "2030-01-01T08:00:00Z";
+  const linkedFinish = "2030-01-01T09:00:00Z";
+  const finish = "2030-01-01T10:00:00Z";
+  const record = { plantId, status: "ready", requesterId, safetyId,
+    snapshot: { window: { start, finish }, works: [{ finish: linkedFinish }, { finish }] } };
+  const gateGrant = employee => ({ plantId, assignment: { areaId: plantId },
+    employee: { id: employee }, role: { permissions: ["permit.vehicle_gate"] } });
+  const recheck = (time, employee = officer, grants = [gateGrant(employee)]) =>
+    vehicleAdmissionRecheckAt(record, { member: { id: employee }, now: new Date(time) }, grants);
+
+  assert.equal(recheck("2030-01-01T07:30:00Z"), Date.parse(start));
+  assert.equal(recheck(start), Date.parse(linkedFinish));
+  assert.equal(recheck(linkedFinish), Date.parse(finish));
+  assert.equal(recheck(finish), undefined);
+  assert.equal(recheck(start, requesterId), undefined);
+  assert.equal(recheck(start, safetyId), undefined);
+  assert.equal(recheck(start, officer, []), undefined);
 });

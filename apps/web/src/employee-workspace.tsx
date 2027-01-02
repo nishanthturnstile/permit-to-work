@@ -72,6 +72,7 @@ export function EmployeeWorkspace({
       queue={tab.id}
       frame={frame}
       empty={placeholder}
+      alertLaunch={props.alertLaunch}
       reachable={props.reachable}
       access={access}
       verifiedAt={verifiedAt}

@@ -55,6 +55,7 @@ import { vehicleTime } from "./vehicle-form";
 import { MyRequests, type RequestType, type RequestView } from "./my-requests";
 import { PermitQueueViews } from "./permit-queue-views";
 import { permitCacheKey, permitCacheOptions, permitWriteConfirmed } from "./permit-cache";
+import { PhoneAlertDuringWork, type AlertLaunch } from "./notifications";
 import "./daily-permit.css";
 import "./permit-detail.css";
 
@@ -246,6 +247,7 @@ export function DailyPermitRecords({
   reachable,
   verifiedAt,
   frame,
+  alertLaunch,
   headingAction,
   intro,
   editor,
@@ -263,6 +265,7 @@ export function DailyPermitRecords({
   reachable: boolean;
   verifiedAt: number;
   frame: (action: ReactNode, body: ReactNode) => ReactNode;
+  alertLaunch?: AlertLaunch;
   headingAction?: ReactNode;
   intro?: ReactNode;
   editor?: ReactNode;
@@ -963,10 +966,17 @@ export function DailyPermitRecords({
     </div>
   );
 
-  if (editor) return editor;
+  const fullScreen = (body: ReactNode) => (
+    <>
+      {body}
+      {alertLaunch && <PhoneAlertDuringWork launch={alertLaunch} />}
+    </>
+  );
+
+  if (editor) return fullScreen(editor);
   if (vehicleId) {
     if (!reachable) return frame(null, null);
-    return (
+    return fullScreen(
       <VehicleEntryScreen
         key={vehicleId}
         changed={changed}
@@ -1011,7 +1021,7 @@ export function DailyPermitRecords({
             resetScroll: false,
           });
         }}
-      />
+      />,
     );
   }
   if (selected) {
@@ -1167,7 +1177,7 @@ export function DailyPermitRecords({
         </Container>
       )
     );
-    if (!split || !reachable) return detailView;
+    if (!split || !reachable) return fullScreen(detailView);
     return frame(
       headingAction,
       <div className="permit-browse-grid">

@@ -215,6 +215,21 @@ export function admissionState(row: RecordRow, access: PermitAccess, linked: Lin
     ? "available" : "blocked";
 }
 
+export function vehicleGateCutoff(snapshot: VehicleSnapshot) {
+  return Math.min(Date.parse(snapshot.window.finish), ...snapshot.works.map(work => Date.parse(work.finish)));
+}
+
+export function vehicleAdmissionRecheckAt(row: RecordRow, access: PermitAccess, grants: Grants) {
+  if (!row.snapshot || nextAction(row, access, grants) !== "admit") return;
+  const now = access.now.getTime();
+  const start = Date.parse(row.snapshot.window.start);
+  if (start > now) return start;
+  const cutoff = vehicleGateCutoff(row.snapshot);
+  // After the earliest linked finish, the permit moves to blocked until the entry window ends.
+  const boundary = cutoff > now ? cutoff : Date.parse(row.snapshot.window.finish);
+  return boundary > now ? boundary : undefined;
+}
+
 function summarize(row: VehicleRecord, access: PermitAccess | undefined, grants: Grants, linked: Linked) {
   const action = access && nextAction(row, access, grants);
   const admission = access && action === "admit" ? admissionState(row, access, linked) : undefined;
@@ -308,11 +323,14 @@ export async function listVehicleQueue(
     const active = queue !== "my-work" || entry.action || entry.admissionBlocked || entry.canCancel ||
       (entry.status === "held" && entry.interventionActions.length) || entry.interventionActions.includes("disposition");
     const reviewedAt = reviewed.get(row.id);
-    if (!active && !reviewedAt) continue;
-    if (entry.plant) plants.set(row.plantId, entry.plant);
-    for (const work of row.snapshot?.works ?? []) {
-      if (!access || entry.action || areaGrants.has(work.areaId))
-        areas.set(work.areaId, { id: work.areaId, name: work.area, plantId: row.plantId });
+    const admissionRecheck = access && vehicleAdmissionRecheckAt(row, access, grants);
+    if (!active && !reviewedAt && !admissionRecheck) continue;
+    if (active || reviewedAt) {
+      if (entry.plant) plants.set(row.plantId, entry.plant);
+      for (const work of row.snapshot?.works ?? []) {
+        if (!access || entry.action || areaGrants.has(work.areaId))
+          areas.set(work.areaId, { id: work.areaId, name: work.area, plantId: row.plantId });
+      }
     }
     if (plantId && row.plantId !== plantId) continue;
     if (areaId && !row.snapshot?.works.some((item) => item.areaId === areaId)) continue;
@@ -340,6 +358,8 @@ export async function listVehicleQueue(
         continue;
       }
     }
+    if (admissionRecheck) recheckAt = Math.min(recheckAt, admissionRecheck);
+    if (!active && !reviewedAt) continue;
     const result = {
       entry, updatedAt: row.updatedAt, reviewedAt,
       elapsed: finish !== undefined && finish <= now.getTime(),
@@ -451,7 +471,7 @@ export function registerVehicleEntries(app: FastifyInstance, db: Database, autho
 
   routes.get("/api/vehicle-permits/:id", {
     schema: { operationId: "readVehicleEntry", params, querystring: Type.Object({ scope }), response: { 200: detail, ...failure } },
-  }, (request) => db.transaction(async (db) => {
+  }, (request, reply) => db.transaction(async (db) => {
     available();
     const company = request.query.scope ? await authorizeCompany(db, request) : undefined;
     const access = company ? undefined : await authorize(db, request);
@@ -459,6 +479,10 @@ export function registerVehicleEntries(app: FastifyInstance, db: Database, autho
     const grants = access ? await activePermitGrants(db, access, actor) : [];
     const row = await findVehicle(db, (access ?? company!).company.id, request.params.id);
     if (!row || (access ? !canRead(row, access, grants) : row.status === "draft")) throw unavailable();
+    if (access) {
+      const recheckAt = vehicleAdmissionRecheckAt(row, access, grants);
+      if (recheckAt) reply.header("x-ptw-permit-recheck-in", String(Math.ceil(recheckAt - access.now.getTime())));
+    }
     const requester = actor === row.requesterId;
     const events = await db.select().from(vehicleEvents).where(eq(vehicleEvents.vehicleId, row.id)).orderBy(vehicleEvents.version);
     const linked = row.snapshot ? await currentWork(db, row.plantId, { ids: row.content.workIds }) : [];

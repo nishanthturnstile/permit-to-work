@@ -2,7 +2,7 @@ import { and, desc, eq, exists, gt, inArray, isNull, lte, notExists, or, sql } f
 import { Type, type Static } from "typebox";
 import type { FastifyInstance } from "fastify";
 import type { TypeBoxTypeProvider } from "@fastify/type-provider-typebox";
-import { activePermitGrants, approvalCoverage, approvalCoverageKey, closablePermitStatuses, hasPermitPermission, interventionCoverage,
+import { activePermitGrants, approvalCoverage, approvalCoverageKey, closablePermitStatuses, hasPermitPermission, interventionCoverage, issuedPermitStatuses,
   missingApprovalCoverage, requesterCanEdit, requesterCanRead, type AuthorizePermitAccess, type PermitAccess } from "./daily-permit-access.js";
 import { permitNumber, scopedPermits, scopedRequestDrafts, requesterAction } from "./daily-permit-list.js";
 import { approvalProfileEnabled, canRead, latestSubmission, type PermitStatus } from "./daily-approvals.js";
@@ -121,7 +121,7 @@ const summary = Type.Object({
   firstReview: Type.Optional(task), firstRequest: Type.Optional(task),
 });
 
-// Show only the latest applicable update. Hand-offs live in the action list.
+// Hand-offs live in the action list. Keep issuance visible after later decisions.
 function visibleUpdates(db: Reader, access: PermitAccess, grants: Grants) {
   const id = access.member.id;
   const scoped = (eligible: (g: Grants) => boolean) => [...new Set(grants.map(g => g.assignment.areaId))]
@@ -135,6 +135,7 @@ function visibleUpdates(db: Reader, access: PermitAccess, grants: Grants) {
     or(eq(revisions.safetyId, id), responder, inArray(revisions.areaId, scoped(g => hasPermitPermission(g, "permit.view")))));
   return db.select({
     id: notices.id, number: dailyPermitNumbers.number, kind: notices.kind, seenAt: notices.seenAt, dueAt: notices.dueAt,
+    orderAt: sql<string>`(extract(epoch from ${notices.dueAt}) * 1000000)::bigint::text`.as("due_order"),
     area: sql<string>`${revisions.snapshot}->>'areaName'`.as("area"), zone: sql<string>`${revisions.snapshot}->>'zone'`.as("zone"),
   }).from(notices)
     .innerJoin(revisions, and(eq(notices.permitId, revisions.permitId), eq(notices.revision, revisions.revision)))
@@ -142,7 +143,8 @@ function visibleUpdates(db: Reader, access: PermitAccess, grants: Grants) {
     .innerJoin(dailyPermitNumbers, eq(dailyPermitNumbers.permitId, notices.permitId))
     .innerJoin(permitAreas, eq(permitAreas.id, revisions.areaId))
     .where(and(eq(notices.employeeId, id), lte(notices.dueAt, access.now),
-      sql`${revisions.status} = ${notices.kind}`,
+      or(sql`${revisions.status} = ${notices.kind}`,
+        and(eq(notices.kind, "approved"), inArray(revisions.status, [...issuedPermitStatuses]))),
       or(and(inArray(notices.kind, ["rejected","approved","cancelled","revoked","closed"]), requester),
         and(eq(notices.kind, "held"), requester, sql`not (${responder})`),
         safety, and(inArray(notices.kind, ["cancelled","revoked"]), responder),
@@ -205,14 +207,15 @@ export function registerNotifications(app: FastifyInstance, db: Database, author
       const access = await authorize(tx, request);
       const grants = await activePermitGrants(tx, access, access.member.id);
       const actions = await tasks(tx, access, grants);
-      const vehicle = await vehicleInbox(tx, access, grants, !!request.query.pages);
+      const limit = Number(request.query.pages ?? 0) * 10;
+      const vehicle = await vehicleInbox(tx, access, grants, limit);
       actions.unshift(...vehicle.tasks);
       const updates = visibleUpdates(tx, access, grants);
-      const limit = Number(request.query.pages ?? 0) * 10;
       const [unread] = await tx.select({ id: updates.id }).from(updates).where(isNull(updates.seenAt)).limit(1);
       const dailyRows = limit ? await tx.select().from(updates).orderBy(desc(updates.dueAt), updates.id).limit(limit + 1) : [];
       const rows = [...dailyRows.map(row => ({ ...row, number: permitNumber(row.number) })), ...vehicle.updates]
-        .sort((a,b) => b.dueAt.getTime() - a.dueAt.getTime() || a.id.localeCompare(b.id));
+        .map(row => ({ ...row, orderAt: BigInt(row.orderAt) }))
+        .sort((a,b) => a.orderAt > b.orderAt ? -1 : a.orderAt < b.orderAt ? 1 : a.id.localeCompare(b.id));
       const { scoped } = scopedPermits(tx, access, "my-requests", grants);
       const [closing] = await tx.select({ at: scoped.finishesAt }).from(scoped)
         .where(and(inArray(scoped.status, [...closablePermitStatuses]), gt(scoped.finishesAt, access.now))).orderBy(scoped.finishesAt).limit(1);
@@ -225,7 +228,7 @@ export function registerNotifications(app: FastifyInstance, db: Database, author
         employeeId: access.member.id, total: open.length,
         reviews: reviews.length, requests: requests.length, blocked: actions.length - open.length,
         firstReview: limit ? reviews[0] : undefined, firstRequest: limit ? requests[0] : undefined,
-        unseen: !!unread || vehicle.updates.some(row => !row.seenAt), serverTime: access.now.toISOString(), nextCutoff: next,
+        unseen: !!unread || vehicle.unseen, serverTime: access.now.toISOString(), nextCutoff: next,
         tasks: actions.sort((a,b) => Number(a.blocked) - Number(b.blocked) ||
           Number(!!a.cutoff || a.requester) - Number(!!b.cutoff || b.requester) ||
           (a.cutoff ?? "").localeCompare(b.cutoff ?? "")).slice(0, limit),

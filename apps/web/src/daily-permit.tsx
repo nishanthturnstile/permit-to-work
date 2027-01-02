@@ -35,6 +35,7 @@ import {
   type QueueViewPosition,
 } from "./daily-permit-records";
 import { permitCacheKey, permitCacheOptions, permitWriteConfirmed } from "./permit-cache";
+import type { AlertLaunch } from "./notifications";
 import { RequiredLabel } from "./daily-required-label";
 import "./daily-permit.css";
 
@@ -129,6 +130,7 @@ export function DailyPermitWorkspace({
   queue,
   frame,
   empty,
+  alertLaunch,
   reachable,
   access,
   verifiedAt,
@@ -136,6 +138,7 @@ export function DailyPermitWorkspace({
   queue: "my-requests" | "my-work" | "register";
   frame: (action: ReactNode, body: ReactNode) => ReactNode;
   empty: ReactNode;
+  alertLaunch?: AlertLaunch;
   reachable: boolean;
   access: WorkspaceAccess;
   verifiedAt: number;
@@ -291,6 +294,7 @@ export function DailyPermitWorkspace({
       reachable={reachable}
       verifiedAt={verifiedAt}
       frame={frame}
+      alertLaunch={alertLaunch}
       headingAction={createAction}
       editor={editor}
       editorOrigin={openDraft?.origin}

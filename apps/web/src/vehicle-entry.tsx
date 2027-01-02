@@ -445,6 +445,7 @@ export function VehicleEntryScreen({
   useEffect(() => {
     if (id === "new") return;
     const abort = new AbortController();
+    let timer: number | undefined;
     readVehicleEntry(
       id,
       { scope: queue === "company-register" ? queue : undefined },
@@ -457,6 +458,9 @@ export function VehicleEntryScreen({
           throw new Error("Your workspace access changed.");
         setRecord(response.data);
         setReadError("");
+        const recheckIn = Number(response.headers.get("x-ptw-permit-recheck-in"));
+        if (recheckIn > 0 && recheckIn <= 2147483627)
+          timer = window.setTimeout(() => setRetry((value) => value + 1), recheckIn + 20);
       })
       .catch((failure: Error) => {
         if (!abort.signal.aborted) {
@@ -464,7 +468,10 @@ export function VehicleEntryScreen({
           setReadError(failure.message);
         }
       });
-    return () => abort.abort();
+    return () => {
+      abort.abort();
+      window.clearTimeout(timer);
+    };
   }, [id, queue, employeeId, retry]);
 
   async function send(action: Action, fields: Partial<ActOnVehicleEntryBody> = {}) {

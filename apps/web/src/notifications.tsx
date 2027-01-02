@@ -3,7 +3,15 @@ import { useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { Bell, ChevronRight, Smartphone } from "lucide-react";
 import { openNotification, readNotifications, type ReadNotifications200 } from "@ptw/api-client";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { PhoneAlerts, usePhoneAlertReconciliation } from "./phone-alerts";
 
@@ -37,6 +45,41 @@ function localTime(value: string, timeZone: string) {
 
 type Task = ReadNotifications200["tasks"][number];
 export type AlertLaunch = { notice: string; automatic: boolean; clear: () => void };
+
+export function PhoneAlertDuringWork({ launch }: { launch: AlertLaunch }) {
+  const query = new URLSearchParams({ notice: launch.notice });
+  return (
+    <Dialog
+      open
+      onOpenChange={(open) => {
+        if (!open) launch.clear();
+      }}
+    >
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>Phone alert</DialogTitle>
+          <DialogDescription>
+            Open the alert separately to keep your current permit and any unsaved work open.
+          </DialogDescription>
+        </DialogHeader>
+        <DialogFooter>
+          <Button variant="outline" onClick={launch.clear}>
+            Keep working
+          </Button>
+          <a
+            className={buttonVariants()}
+            href={`/workspace#${query}`}
+            target="_blank"
+            rel="noopener"
+            onClick={launch.clear}
+          >
+            Open alert in a new tab
+          </a>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
 
 export function Notifications({
   employeeId,
