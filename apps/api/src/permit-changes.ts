@@ -18,6 +18,10 @@ const accessWrites = new Set([
   "saveCompanyUser", "disableCompanyUser", "activateCompanyUser", "createPermitArea",
   "editPermitArea", "saveOrganizationUnit", "saveHierarchyLevels", "importLicense",
 ]);
+const permitReads = new Set([
+  "listDailyDrafts", "listDailyPermits", "listPermitQueue", "listPermitRequests",
+  "readCompanyPermitActivity", "readDailyPermit", "readVehicleEntry", "vehicleEntryOptions", "readNotifications",
+]);
 
 export function createPermitChanges() {
   let revision: string = randomUUID();
@@ -35,6 +39,7 @@ export function createPermitChanges() {
   }
 
   return {
+    currentRevision: () => revision,
     receive(message: string) {
       const [kind, id] = message.split(":");
       if ((kind !== "permits" && kind !== "access") || !id) return;
@@ -73,6 +78,11 @@ export function registerPermitChanges(
   authorize: AuthorizePermitAccess, authorizeCompany: AuthorizeCompanyPermitAccess,
 ) {
   if (!db || !changes) return;
+  app.addHook("preHandler", async (request, reply) => {
+    const operation = request.routeOptions.schema?.operationId;
+    if (operation && permitReads.has(operation))
+      reply.header("x-ptw-permit-read-revision", changes.currentRevision());
+  });
   // A successful handler has committed its transaction before Fastify sends its reply.
   app.addHook("onSend", async (request, reply, payload) => {
     if (reply.statusCode < 200 || reply.statusCode >= 300) return payload;

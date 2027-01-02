@@ -57,7 +57,7 @@ export function DailyPermitClosure({
   }, [expanded]);
 
   async function submit() {
-    if (!connected || !permit.canClose || sending.current || preparing) return;
+    if (!connected || (!permit.canClose && !pending) || sending.current || preparing) return;
     sending.current = true;
     setBusy(true);
     setError("");
@@ -83,7 +83,9 @@ export function DailyPermitClosure({
   }
 
   if (!connected) return null;
-  if (permit.closure) {
+  // Another session or the change feed may confirm closure before this request's
+  // response arrives. Retain the exact operation until its caller confirms it.
+  if (permit.closure && !pending) {
     const { actorName, closedAt, photo, photoUnavailable } = permit.closure;
     const when = new Intl.DateTimeFormat("en-IN", {
       timeZone: permit.zone,
@@ -117,7 +119,7 @@ export function DailyPermitClosure({
       </section>
     );
   }
-  if (!permit.canClose) return null;
+  if (!permit.canClose && !pending) return null;
   return (
     <section aria-label="Close permit" className="dw-permit-status dw-closure permit-detail-card">
       {!expanded ? (

@@ -11,7 +11,8 @@ import {
   missingApprovalCoverage, requesterCanEdit, requesterCanRead, type AuthorizeCompanyPermitAccess, type AuthorizePermitAccess, type PermitAccess,
 } from "./daily-permit-access.js";
 import { approvalStage as stageSchema, permitStatus as statusSchema, permitSummary as summary, permitListQuery,
-  permitList, listPermits, listRequestInbox, requestInbox, requestInboxQuery, permitNumber, listPermitRequests, permitRequests, permitRequestsQuery } from "./daily-permit-list.js";
+  permitList, listPermits, listRequestInbox, requestInbox, requestInboxQuery, permitNumber, listPermitRequests, permitRequests, permitRequestsQuery,
+  permitActivity, readCompanyActivity } from "./daily-permit-list.js";
 import { listPermitQueue, permitQueue, permitQueueQuery } from "./permit-queue-list.js";
 import { dailySafetyCatalog, safetyCatalog, validateSubmissionSafety } from "./daily-safety.js";
 import { lockInstallation, type Database, type Reader, type Transaction } from "./db/database.js";
@@ -357,6 +358,13 @@ export function registerDailyApprovals(
   routes.get("/api/daily-permits/my-requests", {
     schema: { operationId: "readRequestInbox", querystring: requestInboxQuery, response: { 200: requestInbox, ...failure } },
   }, async (request) => listRequestInbox(db, await authorize(db, request), request.query));
+
+  routes.get("/api/daily-permits/activity", {
+    schema: { operationId: "readCompanyPermitActivity", response: { 200: Type.Object({ employeeId: uuidSchema, activity: permitActivity }), ...failure } },
+  }, async (request) => {
+    const access = await authorizeCompany(db, request);
+    return { employeeId: access.employeeId, activity: await readCompanyActivity(db, access) };
+  });
 
   routes.get("/api/permit-requests", {
     schema: { operationId: "listPermitRequests", querystring: permitRequestsQuery, response: { 200: permitRequests, ...failure } },

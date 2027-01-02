@@ -1,10 +1,10 @@
+import { companyReviewQuery } from "./company-queries";
 import { StepActions } from "./onboarding-navigation";
 import {
   acceptCompanyHandoff,
   cancelCompanyHandoff,
   createUserInvitation,
   offerCompanyHandoff,
-  readCompanyReview,
   readHandoffInvitation,
   type ReadCompanyReview200,
 } from "@ptw/api-client";
@@ -38,23 +38,15 @@ function accountStatus(person: Recipient, mfaRequired: boolean) {
   if (!mfaRequired) return "Account active";
   return person.authenticatorReady ? "Authenticator set up" : "Authenticator setup needed";
 }
-export const companyReviewKey = ["company", "review"] as const;
 const displayTime = (time: string) =>
   new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" }).format(
     new Date(time),
   );
 
-export async function loadCompanyReview() {
-  const response = await readCompanyReview();
-  if (response.status !== 200) throw new Error(response.data.title);
-  return response.data;
-}
-
 export function CompanyReview({ openStep, openArea, reachable }: ReviewProps) {
   const query = useQuery({
-    queryKey: companyReviewKey,
-    queryFn: loadCompanyReview,
-    refetchInterval: 15000,
+    ...companyReviewQuery,
+    enabled: reachable,
   });
   const client = useQueryClient();
   const [recipientId, setRecipientId] = useState("");
@@ -128,7 +120,7 @@ export function CompanyReview({ openStep, openArea, reachable }: ReviewProps) {
         if (response.status === 200) {
           const updated = response.data;
           client.setQueryData<ReadCompanyReview200>(
-            companyReviewKey,
+            companyReviewQuery.queryKey,
             (current) => current && { ...current, offer: updated },
           );
         } else setError(response.data.title);
@@ -137,14 +129,14 @@ export function CompanyReview({ openStep, openArea, reachable }: ReviewProps) {
         const response = await cancelCompanyHandoff({ id: offer.id });
         if (response.status === 200) {
           client.setQueryData<ReadCompanyReview200>(
-            companyReviewKey,
+            companyReviewQuery.queryKey,
             (current) => current && { ...current, offer: null },
           );
           setRecipientId("");
           setInvitation(undefined);
         } else setError(response.data.title);
       }
-      await client.invalidateQueries({ queryKey: companyReviewKey });
+      await client.invalidateQueries({ queryKey: companyReviewQuery.queryKey });
     } catch {
       setError("The change could not be confirmed. Refresh the handoff status before retrying.");
     } finally {
@@ -499,8 +491,8 @@ export function AcceptHandoff({
   const invitation = useQuery({
     queryKey: ["handoff-invitation"],
     gcTime: 0,
-    queryFn: async () => {
-      const response = await readHandoffInvitation();
+    queryFn: async ({ signal }) => {
+      const response = await readHandoffInvitation({ signal });
       if (response.status !== 200) throw new Error(response.data.title);
       return response.data;
     },

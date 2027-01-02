@@ -1,3 +1,4 @@
+import { useRefreshSetup } from "./setup-status";
 import { StepActions, StepUnavailable, SaveStep, type StepProps } from "./onboarding-navigation";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { readHierarchyLevels, saveHierarchyLevels } from "@ptw/api-client";
@@ -21,8 +22,8 @@ function initialLevels(): Hierarchy {
 export function Hierarchy({ reachable }: StepProps) {
   const query = useQuery({
     queryKey: ["company", "hierarchy"],
-    queryFn: async () => {
-      const response = await readHierarchyLevels();
+    queryFn: async ({ signal }) => {
+      const response = await readHierarchyLevels({ signal });
       if (response.status !== 200) throw new Error(response.data.title);
       return response.data.hierarchy ?? null;
     },
@@ -34,6 +35,7 @@ export function Hierarchy({ reachable }: StepProps) {
 
 function LevelEditor({ initial, reachable }: StepProps & { initial: Hierarchy | null }) {
   const cache = useQueryClient();
+  const refreshSetup = useRefreshSetup();
   const [saved, setSaved] = useState(() => initial ?? initialLevels());
   const [draft, setDraft] = useState(saved);
   const [busy, setBusy] = useState(false);
@@ -70,11 +72,12 @@ function LevelEditor({ initial, reachable }: StepProps & { initial: Hierarchy | 
         setSaved(response.data);
         setDraft(response.data);
         cache.setQueryData(["company", "hierarchy"], response.data);
+        void cache.invalidateQueries({ queryKey: ["company", "structure"] });
+        void cache.invalidateQueries({ queryKey: ["company", "area-plants"] });
       } else {
         setConflict(response.status === 409);
         setWarning(response.data.title);
-        if (response.status === 401 || response.status === 403)
-          await cache.invalidateQueries({ queryKey: ["setup"] });
+        if (response.status === 401 || response.status === 403) await refreshSetup();
       }
     } catch {
       setWarning("Save unconfirmed. Retry to check and save these levels.");

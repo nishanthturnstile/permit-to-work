@@ -3,16 +3,17 @@ import {
   createRootRoute,
   createRoute,
   createRouter,
+  lazyRouteComponent,
+  Outlet,
   RouterProvider,
-  useLocation,
 } from "@tanstack/react-router";
 import { createRoot } from "react-dom/client";
 import { useRegisterSW } from "virtual:pwa-register/react";
 import { Button } from "@/components/ui/button";
 import "@fontsource-variable/source-sans-3";
 import "@fontsource/ibm-plex-mono/latin-500.css";
-import { UserActivation } from "./user-activation";
-import { Setup } from "./setup";
+import { setupQueryOptions } from "./setup-status";
+import { validateWorkspaceSearch } from "./workspace-search";
 import "./styles.css";
 
 const queryClient = new QueryClient({
@@ -24,12 +25,9 @@ function App() {
     needRefresh: [needsUpdate],
     updateServiceWorker,
   } = useRegisterSW();
-  const activatingUser = useLocation({
-    select: (location) => location.pathname === "/user-activation",
-  });
   return (
     <div className="setup-app">
-      {activatingUser ? <UserActivation /> : <Setup />}
+      <Outlet />
       {needsUpdate && (
         <footer className="pwa-update">
           <p>A new version is ready. Save your work before updating.</p>
@@ -43,56 +41,40 @@ function App() {
 }
 
 const rootRoute = createRootRoute({ component: App });
-const onboardingRoute = createRoute({ getParentRoute: () => rootRoute, path: "/onboarding" });
-const workspaceRoute = createRoute({
+const setupRoute = createRoute({
   getParentRoute: () => rootRoute,
-  path: "/workspace",
-  validateSearch: (search: Record<string, unknown>) => {
-    const permit = search.permit;
-    const revision = Number(search.revision);
-    const id = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/;
-    const work =
-      typeof permit === "string" &&
-      id.test(permit) &&
-      Number.isInteger(revision) &&
-      revision > 0 &&
-      revision <= 999999999
-        ? { permit, revision }
-        : {};
-    const vehicle =
-      typeof search.vehicle === "string" && (id.test(search.vehicle) || search.vehicle === "new")
-        ? search.vehicle
-        : undefined;
-    const fromVehicle =
-      typeof search.fromVehicle === "string" && id.test(search.fromVehicle)
-        ? search.fromVehicle
-        : undefined;
-    const requestView =
-      search.requestView === "drafts" || search.requestView === "progress"
-        ? search.requestView
-        : undefined;
-    const returnedDraft =
-      typeof search.returnedDraft === "string" && id.test(search.returnedDraft)
-        ? search.returnedDraft
-        : undefined;
-    const notificationQueue =
-      search.notificationQueue === "reviews" || search.notificationQueue === "requests"
-        ? search.notificationQueue
-        : undefined;
-    return {
-      ...work,
-      vehicle,
-      fromVehicle,
-      requestView,
-      returnedDraft,
-      notificationQueue,
-      changed: search.changed === true || undefined,
-    };
+  id: "plant",
+  component: lazyRouteComponent(() => import("./setup"), "Setup"),
+  loader: () => {
+    void queryClient.prefetchQuery(setupQueryOptions);
   },
+  staleTime: Infinity,
+  pendingMs: 0,
+  pendingMinMs: 0,
+  pendingComponent: () => (
+    <main className="setup">
+      <p role="status">Checking the plant server…</p>
+    </main>
+  ),
 });
-const activationRoute = createRoute({ getParentRoute: () => rootRoute, path: "/user-activation" });
+const indexRoute = createRoute({ getParentRoute: () => setupRoute, path: "/" });
+const onboardingRoute = createRoute({ getParentRoute: () => setupRoute, path: "/onboarding" });
+const workspaceRoute = createRoute({
+  getParentRoute: () => setupRoute,
+  path: "/workspace",
+  validateSearch: validateWorkspaceSearch,
+});
+const activationRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/user-activation",
+  component: lazyRouteComponent(() => import("./user-activation"), "UserActivation"),
+});
 const router = createRouter({
-  routeTree: rootRoute.addChildren([onboardingRoute, workspaceRoute, activationRoute]),
+  routeTree: rootRoute.addChildren([
+    setupRoute.addChildren([indexRoute, onboardingRoute, workspaceRoute]),
+    activationRoute,
+  ]),
+  defaultPreloadStaleTime: 0,
 });
 const mount = document.getElementById("root");
 if (!mount) throw new Error("Missing app mount");

@@ -2875,10 +2875,16 @@ test("AC-001: first access, local activation, durable settings and recovery", as
   });
 
   await test.step("Edit an existing area mapping and preserve its employee roster", async () => {
+    await refreshTrustedFixtureClock();
     const button = name => page.getByRole("button", { name, exact: true });
     const nav = page.getByRole("navigation", { name: "Company setup" });
     const areasPath = "/api/company-settings/areas";
-    const plants = (await (await read(page, areasPath)).json()).plants;
+    let plantsResponse;
+    await expect.poll(async () => {
+      plantsResponse = await read(page, areasPath);
+      return plantsResponse.status();
+    }).toBe(200);
+    const { plants } = await plantsResponse.json();
     const east = plants.find(plant => plant.name === "East Works");
     const west = plants.find(plant => plant.name === "West Works");
     const path = areasPath + "/" + east.id;

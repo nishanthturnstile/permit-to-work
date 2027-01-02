@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useLocation } from "@tanstack/react-router";
 import {
-  listDailyPermits,
+  readCompanyPermitActivity,
   type ListDailyPermits200,
   type ReadCompanyReview200,
 } from "@ptw/api-client";
@@ -13,7 +13,8 @@ import { Badge } from "@/components/ui/badge";
 import { Empty, EmptyDescription, EmptyHeader } from "@/components/ui/empty";
 import { Message } from "@/components/message";
 import { PermitFrame, type WorkspaceProps } from "./permit-frame";
-import { companyReviewKey, loadCompanyReview } from "./company-handoff";
+import { companyReviewQuery, companySettingsQuery } from "./company-queries";
+import { permitCacheKey, permitCacheOptions, permitSnapshot } from "./permit-cache";
 
 const destinations = [
   { id: "", label: "Dashboard", icon: House },
@@ -172,33 +173,28 @@ export function PermitWorkspace({
   onSignOut,
   onCheckConnection,
   employeeId,
-  verifiedAt,
   vehicleEntry,
-}: WorkspaceProps & { employeeId: string; verifiedAt: number; vehicleEntry?: boolean }) {
+}: WorkspaceProps & { employeeId: string; vehicleEntry?: boolean }) {
   const hash = useLocation({ select: (location) => location.hash });
   const tab = destinations.find((item) => item.id === hash);
   const procedures = hash === "procedures";
   const title = procedures ? "Permit procedures" : (tab?.label ?? "Dashboard");
   const currentNav = procedures ? "company" : (tab?.id ?? "");
-  const review = useQuery({
-    queryKey: companyReviewKey,
-    queryFn: loadCompanyReview,
-    enabled: reachable,
-    refetchInterval: 15000,
-    staleTime: 0,
-  });
+  const dashboard = title === "Dashboard";
+  const review = useQuery({ ...companyReviewQuery, enabled: reachable && dashboard });
+  const settings = useQuery({ ...companySettingsQuery, enabled: reachable && !dashboard });
   const data = reachable && !review.isError ? review.data : undefined;
 
   const activity = useQuery({
-    queryKey: ["company-permit-activity", employeeId],
-    enabled: reachable && title === "Dashboard",
+    ...permitCacheOptions,
+    queryKey: [...permitCacheKey, employeeId, "company-activity"],
+    enabled: reachable && dashboard,
     refetchInterval: 15000,
-    gcTime: 0,
     queryFn: async ({ signal }) => {
-      const response = await listDailyPermits({ queue: "company-register" }, { signal });
+      const response = await readCompanyPermitActivity({ signal });
       if (response.status !== 200 || response.data.employeeId !== employeeId)
         throw new Error("The permit activity summary is unavailable.");
-      return response.data.activity ?? null;
+      return permitSnapshot(response.data.activity, response.headers);
     },
   });
   const frame = (action: ReactNode, body: ReactNode) => (
@@ -212,7 +208,7 @@ export function PermitWorkspace({
       destinations={destinations}
       currentNav={currentNav}
       title={title}
-      companyName={data?.companyName}
+      companyName={settings.data?.displayName ?? data?.companyName}
       accountRole="Company Admin"
       canManageCompany
       headingAction={action}
@@ -233,7 +229,6 @@ export function PermitWorkspace({
         queue="company-register"
         vehicleEntry={vehicleEntry}
         employeeId={employeeId}
-        verifiedAt={verifiedAt}
         reachable={reachable}
         frame={frame}
         empty={
@@ -247,61 +242,61 @@ export function PermitWorkspace({
       />
     );
   }
+  if (dashboard) {
+    return frame(
+      null,
+      review.isError ? (
+        <div className="grid justify-items-start gap-3">
+          <Message kind="error">The workspace could not be loaded. {review.error.message}</Message>
+          <Button variant="outline" onClick={() => void review.refetch()}>
+            Retry
+          </Button>
+        </div>
+      ) : data ? (
+        <Dashboard data={data} activity={activity.isError ? undefined : activity.data?.result} />
+      ) : (
+        <p role="status">Loading company status…</p>
+      ),
+    );
+  }
   return frame(
     null,
-    review.isError ? (
-      <div className="grid justify-items-start gap-3">
-        <Message kind="error">The workspace could not be loaded. {review.error.message}</Message>
-        <Button variant="outline" onClick={() => void review.refetch()}>
-          Retry
-        </Button>
-      </div>
-    ) : data ? (
-      <>
-        {title === "Dashboard" && (
-          <Dashboard
-            data={data}
-            activity={activity.isError ? undefined : (activity.data ?? undefined)}
-          />
-        )}
-        {title === "Company" && (
-          <section className="permit-destination" aria-labelledby="manage-company-title">
-            <h2 id="manage-company-title">Manage company</h2>
-            <p>
-              Manage company details, plant structure, area mappings, roles, users, employee
-              assignments, and contractors.
-            </p>
-            <ul className="permit-company-links">
-              <li>
-                <Link to="/workspace" hash="procedures">
-                  Permit procedures <ArrowRight size={18} aria-hidden="true" />
+    <>
+      {title === "Company" && (
+        <section className="permit-destination" aria-labelledby="manage-company-title">
+          <h2 id="manage-company-title">Manage company</h2>
+          <p>
+            Manage company details, plant structure, area mappings, roles, users, employee
+            assignments, and contractors.
+          </p>
+          <ul className="permit-company-links">
+            <li>
+              <Link to="/workspace" hash="procedures">
+                Permit procedures <ArrowRight size={18} aria-hidden="true" />
+              </Link>
+            </li>
+            {companyLinks.map(({ id, label }) => (
+              <li key={label}>
+                <Link to="/onboarding" hash={id}>
+                  {label} <ArrowRight size={18} aria-hidden="true" />
                 </Link>
               </li>
-              {companyLinks.map(({ id, label }) => (
-                <li key={label}>
-                  <Link to="/onboarding" hash={id}>
-                    {label} <ArrowRight size={18} aria-hidden="true" />
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </section>
-        )}
-        {procedures && (
-          <section className="permit-destination" aria-labelledby="procedure-editor-title">
-            <h2 id="procedure-editor-title">Daily Work Permit</h2>
-            <p>
-              The procedure editor is the next setup step. It will define the required questions,
-              review roles, and work windows for each plant.
-            </p>
-            <Link to="/onboarding" hash="review" className={buttonVariants({ variant: "outline" })}>
-              Review area coverage <ArrowRight aria-hidden="true" />
-            </Link>
-          </section>
-        )}
-      </>
-    ) : (
-      <p role="status">Loading company status…</p>
-    ),
+            ))}
+          </ul>
+        </section>
+      )}
+      {procedures && (
+        <section className="permit-destination" aria-labelledby="procedure-editor-title">
+          <h2 id="procedure-editor-title">Daily Work Permit</h2>
+          <p>
+            The procedure editor is the next setup step. It will define the required questions,
+            review roles, and work windows for each plant.
+          </p>
+          <Link to="/onboarding" hash="review" className={buttonVariants({ variant: "outline" })}>
+            Review area coverage <ArrowRight aria-hidden="true" />
+          </Link>
+        </section>
+      )}
+    </>,
   );
 }

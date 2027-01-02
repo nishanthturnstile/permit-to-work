@@ -143,6 +143,7 @@ export function ArrivalVerification({
   record,
   initial,
   busy,
+  verifyingRecord,
   error,
   backLabel,
   back,
@@ -154,6 +155,7 @@ export function ArrivalVerification({
   record: ReadVehicleEntry200;
   initial: VehicleArrival;
   busy: boolean;
+  verifyingRecord: boolean;
   error: string;
   backLabel: string;
   back: () => void;
@@ -167,7 +169,7 @@ export function ArrivalVerification({
   );
   const [original] = useState(arrival);
   const form = useVehicleForm(arrival !== original, busy);
-  const { step, go } = form;
+  const { step, go, returnTarget, heading: headingRef } = form;
   const issues = arrivalIssues(arrival, record.window, record.zone);
   const [verifying, setVerifying] = useState(false);
 
@@ -196,7 +198,10 @@ export function ArrivalVerification({
     <VehicleForm
       sections={sections}
       heading={headings[step]!}
-      form={form}
+      step={step}
+      go={go}
+      returnTarget={returnTarget}
+      headingRef={headingRef}
       stage="Arrival verification"
       context={[record.number, record.plant].filter(Boolean).join(" · ")}
       backLabel={backLabel}
@@ -205,7 +210,7 @@ export function ArrivalVerification({
       error={error}
       secondary={
         <VehicleDeclineActions
-          busy={busy}
+          busy={busy || verifyingRecord}
           canReject
           canCancel={record.canCancel}
           send={(action, reason) => {
@@ -216,7 +221,7 @@ export function ArrivalVerification({
       }
       primary={
         <Button
-          disabled={busy || record.workInterrupted || !!issues.length}
+          disabled={busy || verifyingRecord || record.workInterrupted || !!issues.length}
           pending={busy && verifying}
           busyLabel="Verifying…"
           onClick={() => {

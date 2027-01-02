@@ -2033,6 +2033,68 @@ export type ReadRequestInbox503 = {
   code: string;
 };
 
+export type ReadCompanyPermitActivity200Activity = {
+  pending: number;
+  issued: number;
+  closed: number;
+  rejected: number;
+};
+
+export type ReadCompanyPermitActivity200 = {
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  employeeId: string;
+  activity: ReadCompanyPermitActivity200Activity;
+};
+
+export type ReadCompanyPermitActivity400 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ReadCompanyPermitActivity401 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ReadCompanyPermitActivity403 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ReadCompanyPermitActivity404 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ReadCompanyPermitActivity409 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ReadCompanyPermitActivity413 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ReadCompanyPermitActivity503 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
 export type ListPermitRequestsParams = {
   view?: typeof ListPermitRequestsView[keyof typeof ListPermitRequestsView];
   /** @pattern ^[1-9][0-9]{0,5}$ */
@@ -8261,6 +8323,83 @@ export const readRequestInbox = async (params?: ReadRequestInboxParams, options?
 
   const data: readRequestInboxResponse['data'] = body ? JSON.parse(body) : {}
   return { data, status: res.status, headers: res.headers } as readRequestInboxResponse
+}
+
+
+
+export type readCompanyPermitActivityResponse200 = {
+  data: ReadCompanyPermitActivity200
+  status: 200
+}
+
+export type readCompanyPermitActivityResponse400 = {
+  data: ReadCompanyPermitActivity400
+  status: 400
+}
+
+export type readCompanyPermitActivityResponse401 = {
+  data: ReadCompanyPermitActivity401
+  status: 401
+}
+
+export type readCompanyPermitActivityResponse403 = {
+  data: ReadCompanyPermitActivity403
+  status: 403
+}
+
+export type readCompanyPermitActivityResponse404 = {
+  data: ReadCompanyPermitActivity404
+  status: 404
+}
+
+export type readCompanyPermitActivityResponse409 = {
+  data: ReadCompanyPermitActivity409
+  status: 409
+}
+
+export type readCompanyPermitActivityResponse413 = {
+  data: ReadCompanyPermitActivity413
+  status: 413
+}
+
+export type readCompanyPermitActivityResponse503 = {
+  data: ReadCompanyPermitActivity503
+  status: 503
+}
+
+export type readCompanyPermitActivityResponseSuccess = (readCompanyPermitActivityResponse200) & {
+  headers: Headers;
+};
+export type readCompanyPermitActivityResponseError = (readCompanyPermitActivityResponse400 | readCompanyPermitActivityResponse401 | readCompanyPermitActivityResponse403 | readCompanyPermitActivityResponse404 | readCompanyPermitActivityResponse409 | readCompanyPermitActivityResponse413 | readCompanyPermitActivityResponse503) & {
+  headers: Headers;
+};
+
+export type readCompanyPermitActivityResponse = (readCompanyPermitActivityResponseSuccess | readCompanyPermitActivityResponseError)
+
+export const getReadCompanyPermitActivityUrl = () => {
+
+
+
+
+  return `/api/daily-permits/activity`
+}
+
+export const readCompanyPermitActivity = async ( options?: RequestInit): Promise<readCompanyPermitActivityResponse> => {
+
+  const res = await fetch(getReadCompanyPermitActivityUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: readCompanyPermitActivityResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as readCompanyPermitActivityResponse
 }
 
 

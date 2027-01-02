@@ -1,6 +1,42 @@
 import { createECDH, randomBytes } from "node:crypto";
 import { expect } from "@playwright/test";
 
+function installTestTransport({ endpoint, keys, publicKey }) {
+  if (location.origin === "null") return;
+  const shared = Boolean(publicKey);
+  const storage = shared ? localStorage : sessionStorage;
+  if (publicKey && !storage.getItem("testPhoneInitialized")) {
+    storage.setItem("testPhoneInitialized", "true");
+    storage.setItem("testPermission", "granted");
+    storage.setItem("testSubscribed", publicKey);
+  }
+  // Headless Chromium denies notifications even after grantPermissions.
+  Object.defineProperty(Notification, "permission", {
+    configurable: true,
+    get: () => storage.getItem("testPermission") || "default",
+  });
+  Notification.requestPermission = async () => {
+    storage.setItem("testPermission", "granted");
+    return "granted";
+  };
+  ServiceWorkerRegistration.prototype.getNotifications = async () => [];
+  const subscription = {
+    endpoint,
+    get options() {
+      const value = storage.getItem("testSubscribed").replaceAll("-", "+").replaceAll("_", "/");
+      return { applicationServerKey: Uint8Array.from(atob(value), char => char.charCodeAt(0)).buffer };
+    },
+    toJSON: () => ({ endpoint, keys }),
+    unsubscribe: async () => { storage.removeItem("testSubscribed"); return true; },
+  };
+  PushManager.prototype.getSubscription = async () => storage.getItem("testSubscribed") ? subscription : null;
+  PushManager.prototype.subscribe = async ({ userVisibleOnly, applicationServerKey }) => {
+    if (!userVisibleOnly || !applicationServerKey) throw new Error("Missing subscription options");
+    storage.setItem("testSubscribed", applicationServerKey);
+    return subscription;
+  };
+}
+
 // The disposable Compose network has no external push worker. Exercise its actual
 // claims, scope checks, retry receipts and payloads using a deterministic transport.
 export async function enableTestPhone(reviewer, post) {
@@ -9,33 +45,6 @@ export async function enableTestPhone(reviewer, post) {
     auth: randomBytes(16).toString("base64url") };
   // Keep the built service worker and application. Simulate the browser's
   // permission and subscription transport so this test never contacts a vendor push service.
-  const installTestTransport = ({ endpoint, keys }) => {
-    // Headless Chromium denies notifications even after grantPermissions.
-    Object.defineProperty(Notification, "permission", {
-      configurable: true,
-      get: () => sessionStorage.getItem("testPermission") || "default",
-    });
-    Notification.requestPermission = async () => {
-      sessionStorage.setItem("testPermission", "granted");
-      return "granted";
-    };
-    ServiceWorkerRegistration.prototype.getNotifications = async () => [];
-    const subscription = {
-      endpoint,
-      get options() {
-        const value = sessionStorage.getItem("testSubscribed").replaceAll("-", "+").replaceAll("_", "/");
-        return { applicationServerKey: Uint8Array.from(atob(value), char => char.charCodeAt(0)).buffer };
-      },
-      toJSON: () => ({ endpoint, keys }),
-      unsubscribe: async () => { sessionStorage.removeItem("testSubscribed"); return true; },
-    };
-    PushManager.prototype.getSubscription = async () => sessionStorage.getItem("testSubscribed") ? subscription : null;
-    PushManager.prototype.subscribe = async ({ userVisibleOnly, applicationServerKey }) => {
-      if (!userVisibleOnly || !applicationServerKey) throw new Error("Missing subscription options");
-      sessionStorage.setItem("testSubscribed", applicationServerKey);
-      return subscription;
-    };
-  };
   await reviewer.addInitScript(installTestTransport, { endpoint, keys });
   await reviewer.evaluate(installTestTransport, { endpoint, keys });
   await expect.poll(() => reviewer.evaluate(async () => !!(await navigator.serviceWorker.getRegistration())?.active)).toBe(true);
@@ -116,9 +125,24 @@ export async function enableGatePhone(gate, post) {
   const endpoint = "https://web.push.apple.com/synthetic-gate";
   const keys = { p256dh: createECDH("prime256v1").generateKeys().toString("base64url"),
     auth: randomBytes(16).toString("base64url") };
+  const summary = await gate.request.get("/api/notifications");
+  expect(summary.status()).toBe(200);
+  const { publicKey } = await summary.json();
+  expect(publicKey).toBeTruthy();
+  const transport = { endpoint, keys, publicKey };
+  // The gate test reloads the workspace and opens a second tab in the same browser.
+  // Model a real subscription across those tabs so reconciliation keeps the device.
+  await gate.context().addInitScript(installTestTransport, transport);
+  if (gate.url() !== "about:blank") await gate.evaluate(installTestTransport, transport);
   const change = action => post(gate, "/api/notifications/device", { action, endpoint, keys });
   expect((await change("enable")).status()).toBe(200);
-  return async () => expect((await change("disable")).status()).toBe(200);
+  return async () => {
+    expect((await change("disable")).status()).toBe(200);
+    await gate.evaluate(() => {
+      localStorage.removeItem("testPermission");
+      localStorage.removeItem("testSubscribed");
+    });
+  };
 }
 
 export function exerciseGateDelivery(compose, employeeId, heldWorkId) {

@@ -8,5 +8,7 @@ https://{$PTW_HOST}:8443 {
 		Content-Security-Policy "default-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'; img-src 'self' data:"
 		-Server
 	}
+	@textAssets path /assets/*.js /assets/*.css
+	encode @textAssets zstd gzip
 	reverse_proxy api:3000
 }

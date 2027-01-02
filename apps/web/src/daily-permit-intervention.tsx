@@ -15,9 +15,11 @@ type Action = InterveneDailyPermitBody["action"];
 
 export function DailyPermitIntervention({
   permit,
+  connected,
   onRecorded,
 }: {
   permit: ReadDailyPermit200;
+  connected: boolean;
   onRecorded: (status: ReadDailyPermit200["status"]) => void;
 }) {
   const [pending, setPending] = useState<InterveneDailyPermitBody>();
@@ -35,7 +37,7 @@ export function DailyPermitIntervention({
     choice: Action,
     evidence?: Pick<InterveneDailyPermitBody, "reason" | "photo">,
   ) {
-    if (sending.current) return;
+    if (!connected || sending.current) return;
     const body = pending ?? {
       operationId: crypto.randomUUID(),
       action: choice,
@@ -64,7 +66,7 @@ export function DailyPermitIntervention({
     }
   }
 
-  if (!actions.length && !permit.interventions.length && !pending) return null;
+  if (!connected || (!actions.length && !permit.interventions.length && !pending)) return null;
   return (
     <section className="permit-detail-card grid gap-3" aria-label="Work intervention">
       <h2>Work intervention</h2>

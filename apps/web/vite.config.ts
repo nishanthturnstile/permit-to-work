@@ -1,7 +1,9 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
+import babel from "@rolldown/plugin-babel";
 import tailwindcss from "@tailwindcss/vite";
-import react from "@vitejs/plugin-react";
+import react, { reactCompilerPreset } from "@vitejs/plugin-react";
+import type { LoggerEvent } from "babel-plugin-react-compiler";
 import { defineConfig, lazyPlugins } from "vite-plus";
 import { VitePWA } from "vite-plugin-pwa";
 
@@ -15,6 +17,7 @@ function themeColor(token: "card" | "background") {
 
 export default defineConfig({
   build: {
+    manifest: true,
     rolldownOptions: {
       input: ["index.html", "offline.html"].map((name) =>
         fileURLToPath(new URL(name, import.meta.url)),
@@ -24,6 +27,20 @@ export default defineConfig({
   resolve: { alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) } },
   plugins: lazyPlugins(() => [
     react(),
+    babel({
+      presets: [
+        reactCompilerPreset({
+          logger:
+            process.env.PTW_REACT_COMPILER_REPORT === "1"
+              ? {
+                  logEvent(filename: string | null, event: LoggerEvent) {
+                    if (event.kind !== "Timing") console.info("React Compiler", filename, event);
+                  },
+                }
+              : undefined,
+        }),
+      ],
+    }),
     tailwindcss(),
     {
       name: "ptw-foundry-theme-color",
@@ -53,7 +70,13 @@ export default defineConfig({
       workbox: {
         importScripts: ["/permit-push.js"],
         // Never precache the navigation response. Online navigations visit the server.
-        globPatterns: ["assets/**/*.{js,css,woff,woff2}", "offline.html", "icon-*.png"],
+        globPatterns: [
+          "offline.html",
+          "assets/offline-*.{js,css}",
+          "assets/modulepreload-polyfill-*.js",
+          "assets/source-sans-3-latin-wght-normal-*.woff2",
+          "icon-*.png",
+        ],
         navigateFallback: null,
         inlineWorkboxRuntime: true,
         runtimeCaching: [
@@ -61,7 +84,7 @@ export default defineConfig({
             urlPattern: ({ request, sameOrigin, url }) =>
               sameOrigin &&
               request.mode === "navigate" &&
-              ["/", "/onboarding", "/workspace"].includes(url.pathname),
+              ["/", "/onboarding", "/workspace", "/user-activation"].includes(url.pathname),
             handler: "NetworkOnly",
             options: { precacheFallback: { fallbackURL: "/offline.html" } },
           },
@@ -72,6 +95,11 @@ export default defineConfig({
   lint: {
     plugins: ["react"],
     options: { typeAware: true, typeCheck: true },
-    rules: { "react/no-array-index-key": "error" },
+    rules: {
+      "react/no-array-index-key": "error",
+      "react/rules-of-hooks": "error",
+      "react/incompatible-library": "error",
+      "react/preserve-manual-memoization": "error",
+    },
   },
 });

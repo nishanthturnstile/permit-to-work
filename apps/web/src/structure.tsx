@@ -1,3 +1,4 @@
+import { useRefreshSetup } from "./setup-status";
 import { StepActions, StepUnavailable, SaveStep, type StepProps } from "./onboarding-navigation";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -26,8 +27,8 @@ const key = ["company", "structure"] as const;
 export function Structure(props: StepProps) {
   const query = useQuery({
     queryKey: key,
-    queryFn: async () => {
-      const result = await readOrganization();
+    queryFn: async ({ signal }) => {
+      const result = await readOrganization({ signal });
       if (result.status !== 200) throw new Error(result.data.title);
       return result.data;
     },
@@ -39,6 +40,7 @@ export function Structure(props: StepProps) {
 
 function Tree({ data, reachable }: StepProps & { data: Organization }) {
   const cache = useQueryClient();
+  const refreshSetup = useRefreshSetup();
   const {
     companyName,
     hierarchy: { levels, plantId, revision },
@@ -121,8 +123,7 @@ function Tree({ data, reachable }: StepProps & { data: Organization }) {
       const result = await saveOrganizationUnit(draft);
       if (result.status !== 200) {
         setError(result.data.title);
-        if (result.status === 401 || result.status === 403)
-          await cache.invalidateQueries({ queryKey: ["setup"] });
+        if (result.status === 401 || result.status === 403) await refreshSetup();
         return;
       }
       const saved = result.data;
@@ -141,7 +142,11 @@ function Tree({ data, reachable }: StepProps & { data: Organization }) {
       setSearch("");
       setCollapsed(new Set());
       setNotice(saved.name + " saved.");
-      await cache.invalidateQueries({ queryKey: key });
+      await Promise.all([
+        cache.invalidateQueries({ queryKey: key }),
+        cache.invalidateQueries({ queryKey: ["company", "area-plants"] }),
+        cache.invalidateQueries({ queryKey: ["company", "plant-areas"] }),
+      ]);
     } catch {
       setError("Save unconfirmed. Retry to check and save this unit.");
     } finally {

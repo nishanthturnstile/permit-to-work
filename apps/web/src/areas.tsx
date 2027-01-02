@@ -1,8 +1,9 @@
+import { companyPlantsQuery } from "./company-queries";
+import { useRefreshSetup } from "./setup-status";
 import { StepActions, SaveStep } from "./onboarding-navigation";
 import {
   createPermitArea,
   editPermitArea,
-  readAreaPlants,
   readPlantAreas,
   type CreatePermitAreaBody,
   type ReadPlantAreas200,
@@ -27,14 +28,8 @@ const countText = (count: number) => (count === 1 ? "1 unit" : count + " units")
 
 export function Areas({ onScopeChange, reachable }: Props) {
   const client = useQueryClient();
-  const plants = useQuery({
-    queryKey: ["company", "area-plants"],
-    queryFn: async () => {
-      const response = await readAreaPlants();
-      if (response.status !== 200) throw new Error(response.data.title);
-      return response.data.plants;
-    },
-  });
+  const refreshSetup = useRefreshSetup();
+  const plants = useQuery({ ...companyPlantsQuery, enabled: reachable });
   const [chosenPlantId, setChosenPlantId] = useState("");
   const [lastSavedArea, setLastSavedArea] = useState<string>();
   const [collapsed, setCollapsed] = useState<Set<string>>(() => new Set());
@@ -60,10 +55,10 @@ export function Areas({ onScopeChange, reachable }: Props) {
   const plantKey = ["company", "plant-areas", plantId];
   const plant = useQuery({
     queryKey: plantKey,
-    enabled: Boolean(plantId),
+    enabled: reachable && Boolean(plantId),
     refetchOnWindowFocus: false,
-    queryFn: async () => {
-      const response = await readPlantAreas(plantId);
+    queryFn: async ({ signal }) => {
+      const response = await readPlantAreas(plantId, { signal });
       if (response.status !== 200) throw new Error(response.data.title);
       return response.data;
     },
@@ -203,8 +198,7 @@ export function Areas({ onScopeChange, reachable }: Props) {
         setError(response.data.title);
         if (["AREA_MEMBERSHIP_CHANGED", "AREA_CHANGED"].includes(response.data.code))
           await plant.refetch();
-        if (response.status === 401 || response.status === 403)
-          void client.invalidateQueries({ queryKey: ["setup"] });
+        if (response.status === 401 || response.status === 403) void refreshSetup();
         return;
       }
       client.setQueryData(plantKey, response.data);

@@ -1,3 +1,4 @@
+import { useRefreshSetup } from "./setup-status";
 import { StepActions, SaveStep, type StepProps } from "./onboarding-navigation";
 import { readContractors, saveContractor, type SaveContractorBody } from "@ptw/api-client";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -31,14 +32,15 @@ function newContractor(): Contractor {
   };
 }
 
-async function loadContractors() {
-  const response = await readContractors();
+async function loadContractors({ signal }: { signal: AbortSignal }) {
+  const response = await readContractors({ signal });
   if (response.status !== 200) throw new Error(response.data.title);
   return response.data.contractors;
 }
 
 export function Contractors({ reachable }: StepProps) {
   const client = useQueryClient();
+  const refreshSetup = useRefreshSetup();
   const directory = useQuery({ queryKey: key, queryFn: loadContractors });
   const [baseline, setBaseline] = useState(newContractor);
   const [draft, setDraft] = useState(baseline);
@@ -116,8 +118,7 @@ export function Contractors({ reachable }: StepProps) {
       if (result.status !== 200) {
         setError(result.data.title);
         setConflict(result.status === 409 && result.data.code === "CONTRACTOR_CHANGED");
-        if (result.status === 401 || result.status === 403)
-          void client.invalidateQueries({ queryKey: ["setup"] });
+        if (result.status === 401 || result.status === 403) void refreshSetup();
         return;
       }
       const saved = result.data;

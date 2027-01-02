@@ -1,7 +1,14 @@
-import { permitWriteConfirmed } from "./permit-cache";
-import { useEffect, useMemo, useRef, useState } from "react";
+import {
+  permitCacheKey,
+  permitCacheOptions,
+  permitSnapshot,
+  permitWriteConfirmed,
+} from "./permit-cache";
+import { useSetupCutoff } from "./setup-status";
+import { useQuery } from "@tanstack/react-query";
+import { lazy, Suspense, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { ArrowLeft, Check, ClipboardCheck, FilePenLine, Pause, Plus, Truck, X } from "lucide-react";
+import { ArrowLeft, Check, Pause, Truck, X } from "lucide-react";
 import {
   actOnVehicleEntry,
   readVehicleEntry,
@@ -9,18 +16,9 @@ import {
   type ListVehicleEntriesParams,
   type ReadVehicleEntry200,
 } from "@ptw/api-client";
-import { Button, buttonVariants } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
 import { Message } from "@/components/message";
 import { PermitStatusTag } from "@/components/permit-inbox";
-import { permitStatus } from "./permit-status";
 import { PermitInterventionActions } from "./permit-intervention-actions";
 import { WorksitePhotoPreview } from "./worksite-camera";
 import {
@@ -28,7 +26,6 @@ import {
   VehicleDocumentSummary,
   VehicleFacts,
   VehicleLinkedWork,
-  vehicleTime,
   type VehicleArrival,
   type VehicleDraft,
 } from "./vehicle-form";
@@ -37,12 +34,21 @@ import {
   ArrivalVerification,
   VehicleDeclineActions,
 } from "./vehicle-arrival";
-import { VehicleRequest } from "./vehicle-request";
+import {
+  vehicleQueueHash as queueHash,
+  vehicleStatus,
+  vehicleTime,
+} from "./vehicle-permit-summary";
+
+import "./permit-detail.css";
+
+const VehicleRequest = lazy(() =>
+  import("./vehicle-request").then(({ VehicleRequest }) => ({ default: VehicleRequest })),
+);
 
 type Record = ReadVehicleEntry200;
 type Action = ActOnVehicleEntryBody["action"];
 type Queue = ListVehicleEntriesParams["queue"];
-type Status = Record["status"];
 const emptyArrival: VehicleArrival = {
   registration: "",
   driver: "",
@@ -67,87 +73,8 @@ const blankDraft: VehicleDraft = {
   securityId: "",
   arrival: emptyArrival,
 };
-export const vehicleActionLabel = {
-  verify: "Verify arriving vehicle",
-  approve: "Review Vehicle Entry",
-  admit: "Record admission",
-} as const;
 const queueLabel = (queue: Queue) =>
   queue === "my-requests" ? "My Requests" : queue === "my-work" ? "My Work" : "Register";
-const queueHash = (queue: Queue) => (queue === "company-register" ? "register" : queue);
-
-export function vehicleStatus(status: Status) {
-  switch (status) {
-    case "draft":
-      return permitStatus("draft");
-    case "security":
-      return { ...permitStatus("area_owner"), label: "Awaiting Security" };
-    case "safety":
-      return permitStatus("safety");
-    case "ready":
-      return { ...permitStatus("approved"), label: "Ready for entry", icon: ClipboardCheck };
-    case "admitted":
-      return { ...permitStatus("approved"), label: "Admitted", icon: Truck };
-    case "rejected":
-      return permitStatus("rejected");
-    case "cancelled":
-      return permitStatus("cancelled");
-    case "held":
-      return permitStatus("held");
-    case "revoked":
-      return permitStatus("revoked");
-  }
-}
-
-export function PermitTypePicker({
-  disabled,
-  work,
-  vehicle,
-}: {
-  disabled: boolean;
-  work: () => void;
-  vehicle: () => void;
-}) {
-  const [open, setOpen] = useState(false);
-  return (
-    <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger
-        render={
-          <Button id="permit-create-draft" className="permit-new-request" disabled={disabled} />
-        }
-      >
-        <Plus data-icon="inline-start" /> New Permit
-      </DialogTrigger>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>New Permit</DialogTitle>
-          <DialogDescription>Choose the permit you need.</DialogDescription>
-        </DialogHeader>
-        <div className="grid gap-2">
-          <Button
-            variant="outline"
-            onClick={() => {
-              setOpen(false);
-              work();
-            }}
-          >
-            <FilePenLine data-icon="inline-start" /> Daily Work Permit
-          </Button>
-          <Button
-            variant="outline"
-            onClick={() => {
-              setOpen(false);
-              vehicle();
-            }}
-          >
-            <Truck data-icon="inline-start" /> Vehicle Entry Permit
-          </Button>
-        </div>
-      </DialogContent>
-    </Dialog>
-  );
-}
-
 function VehicleWarnings({ record }: { record: Record }) {
   return (
     <>
@@ -434,48 +361,37 @@ export function VehicleEntryScreen({
   saved: (action: "save" | "submit", id: string) => void;
   onDecision?: (action: Exclude<Action, "save" | "submit">) => void;
 }) {
-  const createdId = useMemo(() => crypto.randomUUID(), []);
-  const [record, setRecord] = useState<Record>();
-  const [readError, setReadError] = useState("");
+  const [createdId] = useState(() => crypto.randomUUID());
   const [writeError, setWriteError] = useState("");
   const [notice, setNotice] = useState("");
-  const [retry, setRetry] = useState(0);
   const [busy, setBusy] = useState(false);
   const pending = useRef<{ key: string; body: ActOnVehicleEntryBody }>(undefined);
-  useEffect(() => {
-    if (id === "new") return;
-    const abort = new AbortController();
-    let timer: number | undefined;
-    readVehicleEntry(
-      id,
-      { scope: queue === "company-register" ? queue : undefined },
-      { signal: abort.signal },
-    )
-      .then((response) => {
-        if (abort.signal.aborted) return;
-        if (response.status !== 200) throw new Error(response.data.title);
-        if (response.data.employeeId !== employeeId)
-          throw new Error("Your workspace access changed.");
-        setRecord(response.data);
-        setReadError("");
-        const recheckIn = Number(response.headers.get("x-ptw-permit-recheck-in"));
-        if (recheckIn > 0 && recheckIn <= 2147483627)
-          timer = window.setTimeout(() => setRetry((value) => value + 1), recheckIn + 20);
-      })
-      .catch((failure: Error) => {
-        if (!abort.signal.aborted) {
-          setRecord(undefined);
-          setReadError(failure.message);
-        }
-      });
-    return () => {
-      abort.abort();
-      window.clearTimeout(timer);
-    };
-  }, [id, queue, employeeId, retry]);
+  const scope = queue === "company-register" ? queue : undefined;
+  const detail = useQuery({
+    ...permitCacheOptions,
+    queryKey: [...permitCacheKey, employeeId, "vehicle-detail", scope, id],
+    enabled: id !== "new",
+    refetchInterval: 15000,
+    refetchOnMount: "always",
+    refetchOnReconnect: "always",
+    refetchOnWindowFocus: "always",
+    queryFn: async ({ signal }) => {
+      const startedAt = Date.now();
+      const response = await readVehicleEntry(id, { scope }, { signal });
+      if (response.status !== 200) throw new Error(response.data.title);
+      if (response.data.employeeId !== employeeId)
+        throw new Error("Your workspace access changed.");
+      return permitSnapshot(response.data, response.headers, startedAt);
+    },
+  });
+  const record = detail.isError ? undefined : detail.data?.result;
+  const readError = detail.error?.message;
+  const cutoff = useSetupCutoff(detail.data?.expiresAt, detail.refetch);
+  const verifying =
+    id !== "new" && (!detail.isFetchedAfterMount || detail.isStale || detail.isPaused || cutoff);
 
   async function send(action: Action, fields: Partial<ActOnVehicleEntryBody> = {}) {
-    if (busy) return;
+    if (busy || verifying) return;
     const input = { version: record?.version ?? 0, action, ...fields };
     const key = JSON.stringify(input);
     const body =
@@ -485,48 +401,54 @@ export function VehicleEntryScreen({
     pending.current = { key, body };
     setBusy(true);
     setWriteError("");
-    try {
-      const response = await actOnVehicleEntry(id === "new" ? createdId : id, body);
-      if (response.status !== 200) throw new Error(response.data.title);
-      permitWriteConfirmed(response.headers);
-      pending.current = undefined;
-      if (action !== "save") window.dispatchEvent(new Event("permit-changed"));
-      if (action === "save" || action === "submit") {
-        saved(action, response.data.id);
-        return;
-      }
-      onDecision?.(action);
-      setNotice(
-        {
-          admit: "Vehicle admission recorded.",
-          approve: "Approved and sent to Security.",
-          verify: "Verified and sent to Safety.",
-          cancel: "Vehicle permit cancelled.",
-          reject: "Vehicle entry rejected.",
-          hold: "Vehicle permit placed on hold.",
-          disposition: "Gate disposition recorded.",
-        }[action],
-      );
-      setRetry((value) => value + 1);
-    } catch (failure) {
-      setWriteError(
-        failure instanceof Error ? failure.message : "Could not save the vehicle permit",
-      );
-    } finally {
-      setBusy(false);
-    }
+    await actOnVehicleEntry(id === "new" ? createdId : id, body)
+      .then((response) => {
+        if (response.status !== 200) {
+          setWriteError(response.data.title);
+          if (response.status === 409 && id !== "new") void detail.refetch();
+          return;
+        }
+        permitWriteConfirmed(response.headers);
+        pending.current = undefined;
+        if (action === "save" || action === "submit") {
+          saved(action, response.data.id);
+          return;
+        }
+        onDecision?.(action);
+        setNotice(
+          {
+            admit: "Vehicle admission recorded.",
+            approve: "Approved and sent to Security.",
+            verify: "Verified and sent to Safety.",
+            cancel: "Vehicle permit cancelled.",
+            reject: "Vehicle entry rejected.",
+            hold: "Vehicle permit placed on hold.",
+            disposition: "Gate disposition recorded.",
+          }[action],
+        );
+      })
+      .catch((failure) =>
+        setWriteError(
+          failure instanceof Error ? failure.message : "Could not save the vehicle permit",
+        ),
+      )
+      .finally(() => setBusy(false));
   }
 
   if (id === "new" || (record?.status === "draft" && record.content)) {
     return (
-      <VehicleRequest
-        initial={record?.content ?? blankDraft}
-        busy={busy}
-        error={writeError}
-        backLabel={queueLabel(queue)}
-        back={back}
-        send={(action, draft) => void send(action, { draft })}
-      />
+      <Suspense fallback={<p role="status">Loading Vehicle Entry form…</p>}>
+        <VehicleRequest
+          initial={record?.content ?? blankDraft}
+          employeeId={employeeId}
+          verifying={verifying}
+          busy={busy}
+          error={writeError}
+          backLabel={queueLabel(queue)}
+          back={back}
+          send={(action, draft) => void send(action, { draft })}
+        />
+      </Suspense>
     );
   }
 
@@ -537,6 +459,7 @@ export function VehicleEntryScreen({
         key={record.version}
         initial={record.content.arrival}
         busy={busy}
+        verifyingRecord={verifying}
         error={writeError}
         backLabel={queueLabel(queue)}
         back={back}
@@ -562,7 +485,7 @@ export function VehicleEntryScreen({
       {readError && (
         <div>
           <Message kind="error">{readError}</Message>
-          <Button variant="outline" onClick={() => setRetry(retry + 1)}>
+          <Button variant="outline" onClick={() => void detail.refetch()}>
             Retry
           </Button>
         </div>
@@ -579,50 +502,11 @@ export function VehicleEntryScreen({
           key={record.version}
           record={record}
           queue={queue}
-          busy={busy}
+          busy={busy || verifying}
           send={(action, patch) => void send(action, patch)}
         />
       )}
       {id !== "new" && !record && !readError && <p role="status">Loading Vehicle Entry Permit…</p>}
     </main>
-  );
-}
-
-export function VehicleWorkStatus({
-  vehicle,
-  queue,
-  work,
-}: {
-  vehicle: NonNullable<import("@ptw/api-client").ReadDailyPermit200["vehicle"]> | undefined;
-  queue: Queue;
-  work: { id: string; revision: number; vehicleWorkBlocked?: boolean };
-}) {
-  return (
-    <section className="permit-detail-card grid gap-2" aria-label="Vehicle entry">
-      <h2>Vehicle entry</h2>
-      {work.vehicleWorkBlocked && (
-        <Message kind="warning">
-          Vehicle intervention has put this work on hold. Work can proceed once a replacement
-          vehicle is admitted and the work permit is still valid.
-        </Message>
-      )}
-      {vehicle ? (
-        <>
-          <div>
-            <PermitStatusTag status={vehicleStatus(vehicle.status)} />
-          </div>
-          <Link
-            to="/workspace"
-            hash={queueHash(queue)}
-            search={{ vehicle: vehicle.id, permit: work.id, revision: work.revision }}
-            className={buttonVariants({ variant: "outline", className: "justify-self-start" })}
-          >
-            <Truck data-icon="inline-start" /> Open {vehicle.number}
-          </Link>
-        </>
-      ) : (
-        <p>Vehicle permit needed</p>
-      )}
-    </section>
   );
 }

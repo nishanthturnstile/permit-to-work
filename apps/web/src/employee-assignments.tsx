@@ -1,8 +1,9 @@
+import { companyPlantsQuery } from "./company-queries";
+import { useRefreshSetup } from "./setup-status";
 import { StepActions, SaveStep, type StepProps } from "./onboarding-navigation";
 import {
   createAreaAssignment,
   readAreaAssignments,
-  readAreaPlants,
   revokeAreaAssignment,
   type CreateAreaAssignmentBody,
   type ReadAreaAssignments200,
@@ -36,14 +37,8 @@ const dateLabel = (day: string) => dateFormatter.format(new Date(day + "T00:00:0
 
 export function EmployeeAssignments({ reachable, initial }: Props) {
   const cache = useQueryClient();
-  const plants = useQuery({
-    queryKey: ["company", "area-plants"],
-    queryFn: async () => {
-      const response = await readAreaPlants();
-      if (response.status !== 200) throw new Error(response.data.title);
-      return response.data.plants;
-    },
-  });
+  const refreshSetup = useRefreshSetup();
+  const plants = useQuery({ ...companyPlantsQuery, enabled: reachable });
   const [scope, setScope] = useState(initial);
   const [editor, setEditor] = useState<Editor>();
   const [employeeSearch, setEmployeeSearch] = useState("");
@@ -60,10 +55,10 @@ export function EmployeeAssignments({ reachable, initial }: Props) {
   const key = ["company", "area-assignments", plantId, areaId];
   const roster = useQuery({
     queryKey: key,
-    enabled: Boolean(plantId),
+    enabled: reachable && Boolean(plantId),
     refetchInterval: 30000,
-    queryFn: async () => {
-      const response = await readAreaAssignments(plantId, { areaId });
+    queryFn: async ({ signal }) => {
+      const response = await readAreaAssignments(plantId, { areaId }, { signal });
       if (response.status !== 200) throw new Error(response.data.title);
       return response.data;
     },
@@ -149,8 +144,7 @@ export function EmployeeAssignments({ reachable, initial }: Props) {
         heading.current?.focus();
       } else {
         setError(result.data.title);
-        if (result.status === 401 || result.status === 403)
-          void cache.invalidateQueries({ queryKey: ["setup"] });
+        if (result.status === 401 || result.status === 403) void refreshSetup();
       }
     } catch {
       setError("Change unconfirmed. Retry with the same details to check the result.");

@@ -23,23 +23,23 @@ export function UserActivation() {
     }
     setBusy(true);
     setError("");
-    try {
-      const response = await activateCompanyUser({ token, password });
-      if (response.status === 200) {
+    await activateCompanyUser({ token, password })
+      .then((response) => {
+        if (response.status !== 200) {
+          setError(response.data.title);
+          return;
+        }
         setDone(true);
         setPassword("");
         setConfirm("");
         window.history.replaceState(window.history.state, "", "/user-activation");
-      } else {
-        setError(response.data.title);
-      }
-    } catch {
-      setError(
-        "Activation could not be confirmed. If you already completed setup, try signing in.",
-      );
-    } finally {
-      setBusy(false);
-    }
+      })
+      .catch(() => {
+        setError(
+          "Activation could not be confirmed. If you already completed setup, try signing in.",
+        );
+      })
+      .finally(() => setBusy(false));
   }
   return (
     <>

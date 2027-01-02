@@ -71,6 +71,29 @@ export const permitListQuery = Type.Object({
 });
 
 const choice = Type.Object({ id: uuidSchema, name: Type.String() });
+export const permitActivity = Type.Object({
+  pending: Type.Integer(),
+  issued: Type.Integer(),
+  closed: Type.Integer(),
+  rejected: Type.Integer(),
+});
+
+function activityCounts(counts: { status: string; total: number }[]) {
+  const levels = new Map(counts.map(({ status, total }) => [status, total]));
+  return {
+    pending: (levels.get("area_owner") ?? 0) + (levels.get("safety") ?? 0),
+    issued: (levels.get("approved") ?? 0) + (levels.get("legacy_hold") ?? 0),
+    closed: levels.get("closed") ?? 0,
+    rejected: (levels.get("rejected") ?? 0) + (levels.get("revoked") ?? 0),
+  };
+}
+
+export async function readCompanyActivity(db: Database, viewer: CompanyPermitAccess) {
+  const { scoped } = scopedPermits(db, viewer, "company-register", []);
+  const counts = await db.select({ status: scoped.status, total: count() }).from(scoped).groupBy(scoped.status);
+  return activityCounts(counts);
+}
+
 export const permitList = Type.Object({
   employeeId: uuidSchema,
   permits: Type.Array(permitSummary),
@@ -83,12 +106,7 @@ export const permitList = Type.Object({
   reviewHistory: Type.Optional(Type.Object({
     page: Type.Integer({ minimum: 1 }), total: Type.Integer({ minimum: 0 }), permits: Type.Array(permitSummary), hasMore: Type.Boolean(),
   })),
-  activity: Type.Optional(Type.Object({
-    pending: Type.Integer(),
-    issued: Type.Integer(),
-    closed: Type.Integer(),
-    rejected: Type.Integer(),
-  })),
+  activity: Type.Optional(permitActivity),
 });
 
 export const requestInboxQuery = Type.Object({
@@ -664,17 +682,11 @@ async function listPermitPage(
     canClose: myRequests ? row.canClose : undefined,
     coverageNeeded: coverage ? missingApprovalCoverage(row, coverage) : undefined,
   }, viewer.now));
-  const levels = new Map(counts.map(({ status, total }) => [status, total]));
   return {
     employeeId, permits, hasMore: results.length > take, total: workCount?.total ?? totals[0]?.total,
     page: compactWork ? shownPage : undefined, pageSize: compactWork ? take : undefined,
     plants: [...new Map(facets.map(({ plantId, plant }) => [plantId, { id: plantId, name: plant }])).values()],
     areas: facets.map(({ areaId, area, plantId }) => ({ id: areaId, name: area, plantId })),
-    activity: companyRegister ? {
-      pending: (levels.get("area_owner") ?? 0) + (levels.get("safety") ?? 0),
-      issued: (levels.get("approved") ?? 0) + (levels.get("legacy_hold") ?? 0),
-      closed: levels.get("closed") ?? 0,
-      rejected: (levels.get("rejected") ?? 0) + (levels.get("revoked") ?? 0),
-    } : undefined,
+    activity: companyRegister ? activityCounts(counts) : undefined,
   };
 }

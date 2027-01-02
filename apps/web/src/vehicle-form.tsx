@@ -1,4 +1,5 @@
-import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { vehicleTime } from "./vehicle-permit-summary";
+import { useEffect, useId, useRef, useState, type ReactNode, type Ref } from "react";
 import { useBlocker } from "@tanstack/react-router";
 import { ArrowLeft, ArrowRight, CalendarClock } from "lucide-react";
 import type { ActOnVehicleEntryBody, VehicleEntryOptions200 } from "@ptw/api-client";
@@ -14,14 +15,6 @@ import "./vehicle-form.css";
 export type VehicleDraft = NonNullable<ActOnVehicleEntryBody["draft"]>;
 export type VehicleArrival = VehicleDraft["arrival"];
 export type VehicleIssue = { label: string; step: number; target: string };
-
-export function vehicleTime(value: string, zone?: string) {
-  return new Intl.DateTimeFormat("en-IN", {
-    timeZone: zone || undefined,
-    dateStyle: "medium",
-    timeStyle: "short",
-  }).format(new Date(value));
-}
 
 export function useVehicleForm(dirty: boolean, busy: boolean) {
   const [location, setLocation] = useState({ step: 0, target: "" });
@@ -62,7 +55,10 @@ export function useVehicleForm(dirty: boolean, busy: boolean) {
 
 export function VehicleForm({
   sections,
-  form,
+  step,
+  go,
+  returnTarget,
+  headingRef,
   heading,
   stage,
   context,
@@ -75,7 +71,10 @@ export function VehicleForm({
   children,
 }: {
   sections: readonly string[];
-  form: ReturnType<typeof useVehicleForm>;
+  step: number;
+  go: ReturnType<typeof useVehicleForm>["go"];
+  returnTarget: string;
+  headingRef: Ref<HTMLHeadingElement>;
   heading: string;
   stage: string;
   context?: string;
@@ -87,7 +86,6 @@ export function VehicleForm({
   primary: ReactNode;
   children: ReactNode;
 }) {
-  const { step, returnTarget, go } = form;
   const review = sections.length - 1;
   const continueTo = returnTarget ? review : step + 1;
   const root = useRef<HTMLElement>(null);
@@ -160,7 +158,7 @@ export function VehicleForm({
         ))}
       </nav>
       <fieldset disabled={busy} className="dw-fields vehicle-form-body">
-        <h2 ref={form.heading} tabIndex={-1}>
+        <h2 ref={headingRef} tabIndex={-1}>
           {heading}
         </h2>
         {children}

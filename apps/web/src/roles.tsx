@@ -1,3 +1,4 @@
+import { useRefreshSetup } from "./setup-status";
 import { StepActions, StepUnavailable, SaveStep, type StepProps } from "./onboarding-navigation";
 import {
   deletePermitRole,
@@ -30,8 +31,8 @@ function emptyRole(): Role {
   return { id: crypto.randomUUID(), revision: 0, name: "", permissions: [] };
 }
 
-async function loadRoles() {
-  const response = await readPermitRoles();
+async function loadRoles({ signal }: { signal: AbortSignal }) {
+  const response = await readPermitRoles({ signal });
   if (response.status !== 200) throw new Error(response.data.title);
   return response.data;
 }
@@ -46,6 +47,7 @@ export function Roles(props: StepProps) {
 
 function RoleEditor({ data, reachable }: StepProps & { data: ReadPermitRoles200 }) {
   const cache = useQueryClient();
+  const refreshSetup = useRefreshSetup();
   const [baseline, setBaseline] = useState(emptyRole);
   const [draft, setDraft] = useState(baseline);
   const [busy, setBusy] = useState(false);
@@ -117,8 +119,7 @@ function RoleEditor({ data, reachable }: StepProps & { data: ReadPermitRoles200 
       if (response.status !== 200) {
         setConflict(response.status === 409 && response.data.code === "ROLE_CHANGED");
         setError(response.data.title);
-        if (response.status === 401 || response.status === 403)
-          await cache.invalidateQueries({ queryKey: ["setup"] });
+        if (response.status === 401 || response.status === 403) await refreshSetup();
         return;
       }
       const role = response.data;
@@ -159,8 +160,7 @@ function RoleEditor({ data, reachable }: StepProps & { data: ReadPermitRoles200 
         } else {
           setDeleteError(response.data.title);
         }
-        if (response.status === 401 || response.status === 403)
-          await cache.invalidateQueries({ queryKey: ["setup"] });
+        if (response.status === 401 || response.status === 403) await refreshSetup();
         return;
       }
       cache.setQueryData<ReadPermitRoles200>(

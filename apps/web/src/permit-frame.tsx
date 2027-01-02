@@ -9,6 +9,7 @@ import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Message } from "@/components/message";
 import { Wordmark } from "@/components/wordmark";
+import "./permit-workspace.css";
 
 export type WorkspaceProps = {
   alertLaunch?: AlertLaunch;

@@ -1,5 +1,7 @@
-import { useEffect, useState } from "react";
-import { vehicleEntryOptions, type VehicleEntryOptions200 } from "@ptw/api-client";
+import { useQuery } from "@tanstack/react-query";
+import { permitCacheKey, permitCacheOptions, permitSnapshot } from "./permit-cache";
+import { useState } from "react";
+import { vehicleEntryOptions } from "@ptw/api-client";
 import { Message } from "@/components/message";
 import { Button } from "@/components/ui/button";
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
@@ -30,8 +32,26 @@ const headings = [
 ];
 const reviewSections = ["vehicle-review-work", "vehicle-review-visit", "vehicle-review-security"];
 
+function vehicleOptionsQuery(employeeId: string, plantId: string) {
+  return {
+    ...permitCacheOptions,
+    queryKey: [...permitCacheKey, employeeId, "vehicle-options", plantId],
+    staleTime: 30000,
+    refetchOnReconnect: true,
+    refetchOnWindowFocus: true,
+    queryFn: async ({ signal }: { signal: AbortSignal }) => {
+      const response = await vehicleEntryOptions(plantId ? { plantId } : undefined, { signal });
+      if (response.status === 404 && plantId) return permitSnapshot(null, response.headers);
+      if (response.status !== 200) throw new Error(response.data.title);
+      return permitSnapshot(response.data, response.headers);
+    },
+  };
+}
+
 export function VehicleRequest({
   initial,
+  employeeId,
+  verifying,
   busy,
   error,
   backLabel,
@@ -39,6 +59,8 @@ export function VehicleRequest({
   send,
 }: {
   initial: VehicleDraft;
+  employeeId: string;
+  verifying: boolean;
   busy: boolean;
   error: string;
   backLabel: string;
@@ -46,48 +68,26 @@ export function VehicleRequest({
   send: (action: "save" | "submit", draft: VehicleDraft) => void;
 }) {
   const [draft, setDraft] = useState(initial);
-  const [loaded, setLoaded] = useState<{ plantId: string; options: VehicleEntryOptions200 }>();
-  const [loadError, setLoadError] = useState("");
-  const [retry, setRetry] = useState(0);
   const [pending, setPending] = useState<"save" | "submit">();
   const form = useVehicleForm(draft !== initial, busy);
-  const { step, go } = form;
-
-  useEffect(() => {
-    const abort = new AbortController();
-    const plantId = draft.plantId;
-    async function load() {
-      const response = await vehicleEntryOptions(plantId ? { plantId } : undefined, {
-        signal: abort.signal,
-      });
-      if (response.status === 200) {
-        if (!abort.signal.aborted) {
-          setLoaded({ plantId, options: response.data });
-          setLoadError("");
-        }
-        return;
-      }
-      if (plantId && response.status === 404) {
-        const areas = await vehicleEntryOptions(undefined, { signal: abort.signal });
-        if (areas.status === 200 && !abort.signal.aborted) {
-          setLoaded({ plantId: "", options: areas.data });
-          setLoadError(
-            "The saved plant is no longer available. Select areas in an available plant.",
-          );
-          return;
-        }
-      }
-      throw new Error(response.data.title);
-    }
-    void load().catch((failure: Error) => {
-      if (!abort.signal.aborted) setLoadError(failure.message);
-    });
-    return () => abort.abort();
-  }, [draft.plantId, retry]);
-
+  const { step, go, returnTarget, heading: headingRef } = form;
+  const plantId = draft.plantId;
+  const plantQuery = useQuery({
+    ...vehicleOptionsQuery(employeeId, plantId),
+    enabled: !!plantId,
+  });
+  const plantMissing = !!plantId && plantQuery.data?.result === null;
+  const directory = useQuery({
+    ...vehicleOptionsQuery(employeeId, ""),
+    enabled: !plantId || plantMissing,
+  });
+  const loadError = plantMissing
+    ? "The saved plant is no longer available. Select areas in an available plant."
+    : (plantId ? plantQuery.error : directory.error)?.message;
   const patch = (fields: Partial<VehicleDraft>) => setDraft((value) => ({ ...value, ...fields }));
-  const options = loaded?.options;
-  const plantOptions = loaded?.plantId === draft.plantId ? options : undefined;
+  const plantOptions =
+    plantQuery.isError || !plantId ? undefined : (plantQuery.data?.result ?? undefined);
+  const options = plantOptions ?? (directory.isError ? undefined : directory.data?.result);
   const works = plantOptions?.works ?? [];
   const areas = options?.areas ?? [];
   const areaIds = draft.areaIds ?? [
@@ -110,7 +110,12 @@ export function VehicleRequest({
     .sort()
     .at(-1);
   const readyToSave =
-    !!plantOptions && !!zone && !!activeAreas.length && !areaUnavailable && !workUnavailable;
+    !!plantOptions &&
+    !verifying &&
+    !!zone &&
+    !!activeAreas.length &&
+    !areaUnavailable &&
+    !workUnavailable;
   const issues: VehicleIssue[] = [];
   if (areaUnavailable)
     issues.push({ label: "Clear unavailable areas", step: 0, target: "vehicle-clear-areas" });
@@ -165,7 +170,10 @@ export function VehicleRequest({
     <VehicleForm
       sections={sections}
       heading={headings[step]!}
-      form={form}
+      step={step}
+      go={go}
+      returnTarget={returnTarget}
+      headingRef={headingRef}
       stage="Draft"
       context={plant?.name}
       backLabel={backLabel}
@@ -200,7 +208,7 @@ export function VehicleRequest({
           <Button
             variant="outline"
             className="justify-self-start"
-            onClick={() => setRetry(retry + 1)}
+            onClick={() => void (plantId ? plantQuery.refetch() : directory.refetch())}
           >
             Retry options
           </Button>

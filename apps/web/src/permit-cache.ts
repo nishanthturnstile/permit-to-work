@@ -1,5 +1,6 @@
-import { useQueryClient } from "@tanstack/react-query";
+import type { QueryClient } from "@tanstack/react-query";
 import { useEffect, useRef } from "react";
+import { setupKey } from "./setup-status";
 
 export const permitCacheKey = ["permit-workspace"] as const;
 
@@ -10,6 +11,21 @@ export const permitCacheOptions = {
   refetchOnReconnect: false,
 } as const;
 
+export function permitSnapshot<Result>(result: Result, headers: Headers, startedAt = Date.now()) {
+  const duration = Number(headers.get("x-ptw-permit-recheck-in"));
+  return {
+    result,
+    permitRevision: headers.get("x-ptw-permit-read-revision"),
+    expiresAt: duration > 0 ? startedAt + duration : Infinity,
+  };
+}
+
+function snapshotRevision(data: unknown) {
+  return typeof data === "object" && data !== null && "permitRevision" in data
+    ? data.permitRevision
+    : undefined;
+}
+
 const receiptEvent = "permit-write-confirmed";
 
 export function permitWriteConfirmed(headers: Headers) {
@@ -19,30 +35,32 @@ export function permitWriteConfirmed(headers: Headers) {
 }
 
 type Revision = { revision: string; accessRevision: string };
-type FeedState = { scope: string; last?: Revision; seen: Set<string> };
+type FeedState = { client: QueryClient; scope: string; last?: Revision; seen: Set<string> };
 
 export function usePermitCacheSync(
+  queryClient: QueryClient,
+  setupClient: QueryClient,
   employeeId?: string,
   companyRegister = false,
   reachable = false,
 ) {
-  const queryClient = useQueryClient();
   const feed = useRef<FeedState>(undefined);
   const scope = employeeId ? (companyRegister ? "company:" : "employee:") + employeeId : "";
 
   useEffect(() => {
-    if (!feed.current || feed.current.scope !== scope) {
-      const oldEmployee = feed.current?.scope.split(":")[1];
-      if (oldEmployee) queryClient.removeQueries({ queryKey: [...permitCacheKey, oldEmployee] });
-      feed.current = { scope, seen: new Set() };
-    }
+    if (feed.current?.client !== queryClient || feed.current.scope !== scope)
+      feed.current = { client: queryClient, scope, seen: new Set() };
     if (!employeeId || !reachable) return;
+
     const state = feed.current;
     const queryKey = [...permitCacheKey, employeeId];
-    const invalidate = () => void queryClient.invalidateQueries({ queryKey });
+    const cache = queryClient.getQueryCache();
+    const joiningReads = new Set<string>();
     let stream: EventSource | undefined;
     let retry: number | undefined;
     let fallback: number | undefined;
+    let refresh: number | undefined;
+    let active = true;
 
     function refreshOnce(revision?: string) {
       if (revision && state.seen.has(revision)) return;
@@ -51,8 +69,26 @@ export function usePermitCacheSync(
         if (state.seen.size >= 128 && oldest) state.seen.delete(oldest);
         state.seen.add(revision);
       }
-      void queryClient.cancelQueries({ queryKey }).then(invalidate);
+      void queryClient.cancelQueries({ queryKey });
+      void queryClient.invalidateQueries({ queryKey, refetchType: "none" });
+      if (refresh === undefined) {
+        refresh = window.setTimeout(() => {
+          refresh = undefined;
+          if (active) void queryClient.invalidateQueries({ queryKey });
+        }, 25);
+      }
     }
+
+    const unsubscribe = cache.subscribe((event) => {
+      if (event.type !== "updated" || event.query.state.fetchStatus !== "idle") return;
+      if (!joiningReads.delete(event.query.queryHash) || event.action.type !== "success") return;
+      const { query } = event;
+      if (snapshotRevision(query.state.data) !== state.last?.revision) {
+        queueMicrotask(() => {
+          if (active) void queryClient.invalidateQueries({ queryKey: query.queryKey, exact: true });
+        });
+      }
+    });
 
     function onReceipt(event: Event) {
       if (event instanceof CustomEvent && typeof event.detail === "string")
@@ -61,7 +97,10 @@ export function usePermitCacheSync(
     }
 
     function startFallback() {
-      fallback ??= window.setInterval(invalidate, 15000);
+      if (fallback !== undefined) return;
+      fallback = window.setInterval(() => {
+        if (document.visibilityState === "visible") refreshOnce();
+      }, 15000);
     }
 
     function connect() {
@@ -76,17 +115,28 @@ export function usePermitCacheSync(
         fallback = undefined;
         const previous = state.last;
         state.last = next;
-        if (previous && previous.accessRevision !== next.accessRevision) {
-          void queryClient.invalidateQueries({ queryKey: ["setup"] });
+        if (!previous) {
+          // Compare the server revision captured before each read with the first feed message.
+          // In-flight reads are reconciled when they finish, so the handshake need not cancel them.
+          void queryClient.invalidateQueries({
+            queryKey,
+            predicate: (query) => {
+              if (query.state.fetchStatus !== "idle") {
+                joiningReads.add(query.queryHash);
+                return false;
+              }
+              return (
+                query.state.data !== undefined &&
+                snapshotRevision(query.state.data) !== next.revision
+              );
+            },
+          });
+        } else if (previous.accessRevision !== next.accessRevision) {
+          void setupClient.invalidateQueries({ queryKey: setupKey });
           refreshOnce(next.revision);
-        } else if (previous?.revision !== next.revision) {
-          // Reconcile requests that finished before the first subscription was ready.
-          if (
-            previous ||
-            queryClient.getQueriesData({ queryKey }).some(([, data]) => data !== undefined)
-          )
-            refreshOnce(next.revision);
-          else state.seen.add(next.revision);
+        } else if (previous.revision !== next.revision) {
+          joiningReads.clear();
+          refreshOnce(next.revision);
         }
       };
       current.onerror = () => {
@@ -99,10 +149,13 @@ export function usePermitCacheSync(
     startFallback();
     connect();
     return () => {
+      active = false;
+      unsubscribe();
       window.removeEventListener(receiptEvent, onReceipt);
       window.clearTimeout(retry);
+      window.clearTimeout(refresh);
       window.clearInterval(fallback);
       stream?.close();
     };
-  }, [companyRegister, employeeId, queryClient, reachable, scope]);
+  }, [companyRegister, employeeId, queryClient, reachable, scope, setupClient]);
 }

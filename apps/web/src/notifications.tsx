@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Bell, ChevronRight, Smartphone } from "lucide-react";
 import { openNotification, readNotifications, type ReadNotifications200 } from "@ptw/api-client";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -13,7 +13,35 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
-import { PhoneAlerts, usePhoneAlertReconciliation } from "./phone-alerts";
+import { usePhoneAlertReconciliation } from "./phone-alert-subscription";
+import { permitCacheKey, permitCacheOptions, permitSnapshot } from "./permit-cache";
+import { useSetupCutoff } from "./setup-status";
+
+const PhoneAlerts = lazy(() =>
+  import("./phone-alerts").then(({ PhoneAlerts }) => ({ default: PhoneAlerts })),
+);
+
+function notificationQuery(employeeId: string, pages: number) {
+  return {
+    ...permitCacheOptions,
+    queryKey: [...permitCacheKey, employeeId, "notifications", pages],
+    staleTime: 15000,
+    refetchInterval: 15000,
+    refetchOnWindowFocus: "always" as const,
+    refetchOnReconnect: "always" as const,
+    queryFn: async ({ signal }: { signal: AbortSignal }) => {
+      const startedAt = Date.now();
+      const response = await readNotifications(pages ? { pages: String(pages) } : {}, { signal });
+      if (response.status !== 200 || response.data.employeeId !== employeeId)
+        throw new Error("Notifications unavailable");
+      const snapshot = permitSnapshot(response.data, response.headers, startedAt);
+      const remaining = response.data.nextCutoff
+        ? Date.parse(response.data.nextCutoff) - Date.parse(response.data.serverTime)
+        : Infinity;
+      return { ...snapshot, expiresAt: startedAt + Math.max(1, remaining) };
+    },
+  };
+}
 
 const labels: Record<string, string> = {
   vehicle_ready: "Vehicle Entry approved by Safety",
@@ -100,35 +128,17 @@ export function Notifications({
   const inFlight = useRef<AbortController>(null);
   const tried = useRef<string>(undefined);
   const open = expanded || settings || !!launch;
-  const query = useQuery({
-    queryKey: ["daily-notifications", employeeId, open ? pages : 0],
-    queryFn: async ({ signal }) => {
-      const result = await readNotifications(open ? { pages: String(pages) } : {}, { signal });
-      if (result.status !== 200 || result.data.employeeId !== employeeId)
-        throw new Error("Notifications unavailable");
-      return result.data;
-    },
-    refetchInterval: 15000,
-    gcTime: 0,
-    refetchOnWindowFocus: "always",
-    refetchOnReconnect: "always",
-  });
-  const data = query.isError || query.isPaused ? undefined : query.data;
-  usePhoneAlertReconciliation(employeeId, data?.publicKey);
+  const client = useQueryClient();
+  const badgeQuery = useQuery({ ...notificationQuery(employeeId, 0), enabled: !open });
+  const inboxQuery = useQuery({ ...notificationQuery(employeeId, pages), enabled: open });
+  const query = open ? inboxQuery : badgeQuery;
+  const cutoff = useSetupCutoff(query.data?.expiresAt, query.refetch);
+  const data = query.isError || query.isPaused || cutoff ? undefined : query.data?.result;
+  const badge =
+    data ??
+    (!cutoff && !badgeQuery.isError && !badgeQuery.isPaused ? badgeQuery.data?.result : undefined);
+  usePhoneAlertReconciliation(employeeId, badge?.publicKey);
   const { refetch } = query;
-  useEffect(() => {
-    if (!data?.nextCutoff) return;
-    const timer = setTimeout(
-      () => void refetch(),
-      Math.min(2147483647, Math.max(1, Date.parse(data.nextCutoff) - Date.parse(data.serverTime))),
-    );
-    return () => clearTimeout(timer);
-  }, [data, refetch]);
-  useEffect(() => {
-    const refresh = () => void refetch();
-    window.addEventListener("permit-changed", refresh);
-    return () => window.removeEventListener("permit-changed", refresh);
-  }, [refetch]);
   useEffect(() => () => inFlight.current?.abort(), []);
 
   const close = useCallback(() => {
@@ -161,30 +171,35 @@ export function Notifications({
       inFlight.current = controller;
       setBusy(true);
       setProblem("");
-      try {
-        const response = await openNotification(id, { signal: controller.signal });
-        if (controller.signal.aborted) return;
-        if (response.status === 403 || response.status === 404) {
-          launch?.clear();
-          setExpanded(true);
-          setProblem("This notification is unavailable.");
-          return;
-        }
-        if (response.status !== 200 || response.data.employeeId !== employeeId) throw new Error();
-        go(response.data, !response.data.current);
-      } catch {
-        if (!controller.signal.aborted) {
-          setProblem("Could not verify this notification. Check your connection and try again.");
-          setExpanded(true);
-        }
-      } finally {
-        if (inFlight.current === controller) {
-          inFlight.current = null;
-          if (!controller.signal.aborted) setBusy(false);
-        }
-      }
+      await openNotification(id, { signal: controller.signal })
+        .then((response) => {
+          if (controller.signal.aborted) return;
+          if (response.status === 403 || response.status === 404) {
+            launch?.clear();
+            setExpanded(true);
+            setProblem("This notification is unavailable.");
+            return;
+          }
+          if (response.status !== 200 || response.data.employeeId !== employeeId) throw new Error();
+          void client.invalidateQueries({
+            queryKey: [...permitCacheKey, employeeId, "notifications"],
+          });
+          go(response.data, !response.data.current);
+        })
+        .catch(() => {
+          if (!controller.signal.aborted) {
+            setProblem("Could not verify this notification. Check your connection and try again.");
+            setExpanded(true);
+          }
+        })
+        .finally(() => {
+          if (inFlight.current === controller) {
+            inFlight.current = null;
+            if (!controller.signal.aborted) setBusy(false);
+          }
+        });
     },
-    [employeeId, go, launch],
+    [client, employeeId, go, launch],
   );
   useEffect(() => {
     if (!launch?.automatic || launch.notice === "inbox" || tried.current === launch.notice || !data)
@@ -193,11 +208,11 @@ export function Notifications({
     void view(launch.notice);
   }, [data, launch, view]);
 
-  const count = data?.total;
+  const count = badge?.total;
   const title =
     count === undefined
       ? "Notifications"
-      : `Notifications, ${count} open action${count === 1 ? "" : "s"}${data?.unseen ? ", new updates" : ""}`;
+      : `Notifications, ${count} open action${count === 1 ? "" : "s"}${badge?.unseen ? ", new updates" : ""}`;
   const row =
     "flex w-full items-center gap-3 border-b px-5 py-3 text-left hover:bg-muted focus-visible:bg-muted disabled:opacity-60";
   const band = "bg-muted px-5 py-2 text-sm font-semibold text-muted-foreground";
@@ -301,7 +316,9 @@ export function Notifications({
           </p>
         ) : settings ? (
           <div className="pt-5">
-            <PhoneAlerts publicKey={data.publicKey} employeeId={employeeId} />
+            <Suspense fallback={<p role="status">Loading phone settings…</p>}>
+              <PhoneAlerts publicKey={data.publicKey} employeeId={employeeId} />
+            </Suspense>
           </div>
         ) : (
           <>

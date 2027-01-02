@@ -1,7 +1,6 @@
-@import "tailwindcss";
+@import "tailwindcss" source("./");
 @import "shadcn/tailwind.css";
 @import "./foundry.css";
-@import "./permit-workspace.css";
 
 @property --setup-selection {
   syntax: "<number>";
@@ -734,12 +733,18 @@
   }
 
   .setup-qr {
-    display: block;
+    inline-size: 176px;
     max-inline-size: 100%;
-    block-size: auto;
+    aspect-ratio: 1;
     border: 1px solid var(--border);
     border-radius: var(--radius-md);
     background: var(--card);
+  }
+
+  .setup-qr svg {
+    display: block;
+    inline-size: 100%;
+    block-size: auto;
   }
 
   .setup-license-file[data-file-selected="true"] {

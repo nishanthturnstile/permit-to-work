@@ -10,7 +10,7 @@ import type { TypeBoxTypeProvider } from "@fastify/type-provider-typebox";
 import { fromNodeHeaders } from "better-auth/node";
 import { Type, type Static } from "typebox";
 import { mfaRequired } from "./config.js";
-import { lockInstallation, type Database, type Reader } from "./db/database.js";
+import { databaseReady, lockInstallation, type Database, type Reader } from "./db/database.js";
 import { administrators, audit, companies, companyUsers, organizationUnits, installations, licenses, permitAreaAssignments, permitRoles, receipts } from "./db/schema.js";
 import { hasAdminRole, hasEnrolledAuthenticator, verifyAccessSession, verifyAdmin, type Actor, type Auth } from "./identity.js";
 import { bindingSchema, product, uuidSchema, verifyLicense, type Binding, type Clock, type VerificationKeys } from "./license.js";
@@ -20,7 +20,7 @@ import { insertPlantDefault, registerPermitAreas } from "./permit-areas.js";
 import { registerContractors } from "./contractors.js";
 import { companyHandoff, registerCompanyHandoff } from "./company-handoff.js";
 import { registerCompanyUsers } from "./company-users.js";
-import { Problem, problemResponse } from "./problems.js";
+import { Problem, problemResponse, unavailable } from "./problems.js";
 
 import { registerPermitChanges, type PermitChanges } from "./permit-changes.js";
 
@@ -288,8 +288,9 @@ export function registerSetup(app: FastifyInstance, context: SetupContext | unde
   const routes = app.withTypeProvider<TypeBoxTypeProvider>();
   routes.get("/api/setup", {
     schema: { operationId: "readSetup", response: { 200: stateSchema, ...failure } },
-  }, async (request): Promise<Static<typeof stateSchema>> => {
+  }, async (request, reply): Promise<Static<typeof stateSchema>> => {
     const { db, auth, clock } = runtime();
+    if (!await databaseReady(db)) throw unavailable();
     const installation = await installationFrom(db);
     if (!installation) return { stage: "bootstrap" };
     const current = await getSession(auth, request);
@@ -315,9 +316,11 @@ export function registerSetup(app: FastifyInstance, context: SetupContext | unde
       ));
       if (!member || member.disabledAt) return { stage: "unauthorized" };
       const time = await clock();
-      if (status(await licenseFrom(db, installation.id), time) !== "active") return { stage: "member-restricted" };
+      const term = await licenseFrom(db, installation.id);
+      if (!term || status(term, time) !== "active") return { stage: "member-restricted" };
       if (requireMfa && !enrolled) return { stage: "enroll" };
       if (requireMfa && !await verifyAccessSession(db, actor)) return { stage: "verify" };
+      reply.header("x-ptw-access-recheck-in", String(term.endsAt.getTime() - time.now.getTime()));
       const handoff = await companyHandoff(db, installation.companyId);
       if (handoff && !handoff.acceptedAt && handoff.recipientId === member.id) return { stage: "handoff", account };
       const [company] = await db.select({ name: companies.displayName }).from(companies).where(eq(companies.id, installation.companyId));
@@ -329,7 +332,10 @@ export function registerSetup(app: FastifyInstance, context: SetupContext | unde
       return { stage: "verify" };
     }
     const term = await licenseFrom(db, installation.id);
-    const currentStatus = status(term, await clock());
+    const time = await clock();
+    const currentStatus = status(term, time);
+    if (term && currentStatus === "active")
+      reply.header("x-ptw-access-recheck-in", String(term.endsAt.getTime() - time.now.getTime()));
     const license = term
       ? { status: currentStatus, startsAt: term.startsAt.toISOString(), endsAt: term.endsAt.toISOString() }
       : { status: currentStatus };

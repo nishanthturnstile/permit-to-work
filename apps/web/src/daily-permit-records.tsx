@@ -1,4 +1,8 @@
+import type { WorkspaceSearch } from "./workspace-search";
 import {
+  lazy,
+  Suspense,
+  useCallback,
   useEffect,
   useLayoutEffect,
   useRef,
@@ -9,55 +13,45 @@ import {
 } from "react";
 import { skipToken, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLocation, useNavigate } from "@tanstack/react-router";
+import { ArrowLeft, Check, MapPin } from "lucide-react";
 import {
-  ArrowDown,
-  ArrowLeft,
-  CalendarClock,
-  Check,
-  Download,
-  Gavel,
-  History,
-  MapPin,
-  RotateCcw,
-  Send,
-  X,
-} from "lucide-react";
-import {
-  decideDailyPermit,
   listPermitQueue,
   readDailyPermit,
   listPermitRequests,
-  type DecideDailyPermitBody,
   type ListDailyPermits200,
   type ListPermitQueue200 as BrowseQueue,
   type ListDailyPermitsParams,
-  type ReadDailyPermit200 as Permit,
   type ListPermitRequests200 as RequestInbox,
 } from "@ptw/api-client";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Message } from "@/components/message";
 import { PermitInboxRow } from "@/components/permit-inbox";
-import { permitStatus, permitStatusLabels as labels } from "./permit-status";
-import { DailyReview } from "./daily-review";
-import { dailySafety } from "./daily-safety";
-import { WorksiteCamera, WorksitePhotoPreview } from "./worksite-camera";
+import { permitStatus } from "./permit-status";
+import { displayedPermitStatus, localDate, plantDate } from "./daily-permit-presentation";
 import { PermitListFilters, type PermitFilters } from "./permit-list-filters";
-import { DailyPermitClosure } from "./daily-permit-closure";
-import { DailyPermitIntervention } from "./daily-permit-intervention";
 import {
-  VehicleEntryScreen,
   VehicleWorkStatus,
   vehicleStatus,
   vehicleActionLabel,
-} from "./vehicle-entry";
-import { vehicleTime } from "./vehicle-form";
+  vehicleTime,
+} from "./vehicle-permit-summary";
 import { MyRequests, type RequestType, type RequestView } from "./my-requests";
 import { PermitQueueViews } from "./permit-queue-views";
-import { permitCacheKey, permitCacheOptions, permitWriteConfirmed } from "./permit-cache";
+import { permitCacheKey, permitCacheOptions, permitSnapshot } from "./permit-cache";
 import { PhoneAlertDuringWork, type AlertLaunch } from "./notifications";
+import { useSetupCutoff } from "./setup-status";
 import "./daily-permit.css";
-import "./permit-detail.css";
+
+const PermitPdfButton = lazy(() =>
+  import("./daily-permit-detail").then(({ PermitPdfButton }) => ({ default: PermitPdfButton })),
+);
+const PermitRecord = lazy(() =>
+  import("./daily-permit-detail").then(({ PermitRecord }) => ({ default: PermitRecord })),
+);
+const VehicleEntryScreen = lazy(() =>
+  import("./vehicle-entry").then(({ VehicleEntryScreen }) => ({ default: VehicleEntryScreen })),
+);
 
 type Summary = ListDailyPermits200["permits"][number];
 type PermitKey = Pick<Summary, "id" | "revision">;
@@ -113,11 +107,15 @@ const hasWideWorkspace = () => wideWorkspace().matches;
 const rowId = (id: string) => "permit-row-" + id;
 const reviewedRowId = ({ id, revision }: PermitKey) => `permit-reviewed-${id}-${revision}`;
 
-type QueuePage<Result> = { result: Result; expiresAt: number };
+type QueuePage<Result> = ReturnType<typeof permitSnapshot<Result>>;
 
-function queuePage<Result>(result: Result, headers: Headers): QueuePage<Result> {
-  const duration = Number(headers.get("x-ptw-permit-recheck-in"));
-  return { result, expiresAt: duration > 0 ? Date.now() + duration : Infinity };
+class PermitReadError extends Error {
+  readonly status: number;
+
+  constructor(message: string, status: number) {
+    super(message);
+    this.status = status;
+  }
 }
 
 const queueCacheOptions = {
@@ -160,11 +158,6 @@ function focusInboxRow(id: string) {
   target?.focus({ preventScroll: true });
   target?.scrollIntoView({ block: "nearest" });
 }
-const actionLabels = {
-  approve: "Approve permit",
-  return: "Return for changes",
-  reject: "Reject permit",
-};
 const reviewLabels = { approve: "You approved", return: "You returned", reject: "You rejected" };
 const outcomes: Partial<Record<Summary["status"], string>> = {
   safety: "Approved and sent to Safety.",
@@ -173,79 +166,10 @@ const outcomes: Partial<Record<Summary["status"], string>> = {
   rejected: "Permit rejected.",
 };
 
-function PermitPdfButton({
-  permit,
-  companyRegister,
-}: {
-  permit: Permit;
-  companyRegister: boolean;
-}) {
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
-  async function download() {
-    setBusy(true);
-    setError("");
-    try {
-      const [response, { downloadPermitPdf }] = await Promise.all([
-        readDailyPermit(permit.id, String(permit.revision), {
-          scope: companyRegister ? "company-register" : undefined,
-          purpose: "pdf",
-        }),
-        import("./permit-pdf"),
-      ]);
-      if (response.status !== 200) throw new Error(response.data.title);
-      if (response.data.employeeId !== permit.employeeId)
-        throw new Error("Your workspace access changed.");
-      await downloadPermitPdf(
-        response.data,
-        displayedPermitStatus(response.data, response.data.windowElapsed).label,
-        labels,
-      );
-    } catch (failure) {
-      setError(failure instanceof Error ? failure.message : "Could not prepare the permit PDF.");
-    } finally {
-      setBusy(false);
-    }
-  }
-  return (
-    <>
-      <Button
-        variant="outline"
-        className="permit-detail-pdf"
-        aria-label={busy ? "Preparing permit PDF" : "Download PDF"}
-        pending={busy}
-        busyLabel="PDF"
-        onClick={() => void download()}
-      >
-        <Download data-icon="inline-start" /> PDF
-      </Button>
-      {error && (
-        <div className="permit-detail-export-error">
-          <Message kind="error">{error}</Message>
-        </div>
-      )}
-    </>
-  );
-}
-function displayedPermitStatus(permit: Summary, cutoffReached: boolean) {
-  if (permit.status === "approved" && permit.vehicleWorkBlocked)
-    return { ...permitStatus("held"), label: "On hold · Vehicle entry" };
-  return permitStatus(permit.status, permit.windowElapsed || cutoffReached);
-}
-
-function plantDate(value: string, zone: string) {
-  return new Intl.DateTimeFormat("en-IN", {
-    timeZone: zone || undefined,
-    dateStyle: "medium",
-    timeStyle: "short",
-  }).format(new Date(value));
-}
-
 export function DailyPermitRecords({
   queue,
   employeeId,
   reachable,
-  verifiedAt,
   frame,
   alertLaunch,
   headingAction,
@@ -263,7 +187,6 @@ export function DailyPermitRecords({
   queue: ListDailyPermitsParams["queue"];
   employeeId: string;
   reachable: boolean;
-  verifiedAt: number;
   frame: (action: ReactNode, body: ReactNode) => ReactNode;
   alertLaunch?: AlertLaunch;
   headingAction?: ReactNode;
@@ -282,7 +205,8 @@ export function DailyPermitRecords({
   const browse = queue !== "my-requests";
   const work = queue === "my-work";
   const navigate = useNavigate({ from: "/workspace" });
-  const location = useLocation();
+  const routeSearch = useLocation({ select: (location) => location.search as WorkspaceSearch });
+  const routeHash = useLocation({ select: (location) => location.hash });
   const {
     changed,
     permit: linkedId,
@@ -290,7 +214,7 @@ export function DailyPermitRecords({
     vehicle,
     fromVehicle,
     requestView: initialRequestView,
-  } = location.search as {
+  } = routeSearch as {
     changed?: boolean;
     permit?: string;
     revision?: number;
@@ -304,12 +228,10 @@ export function DailyPermitRecords({
     void navigate({ hash, search: { vehicle: id }, resetScroll: false });
   const wide = useSyncExternalStore(subscribeToWorkspaceWidth, hasWideWorkspace);
   const split = wide && browse;
-  const recordHeading = useRef<HTMLHeadingElement>(null);
   const requestHeading = useRef<HTMLHeadingElement>(null);
   const listPosition = useRef<QueuePosition>(undefined);
   const refreshFocus = useRef<string>(undefined);
   const editorOpen = !!editor;
-  const generation = useRef(0);
   const [restored] = useState(() => {
     const saved = notificationOrigin?.current;
     return !notificationQueue && saved?.queue === queue ? saved : undefined;
@@ -333,26 +255,14 @@ export function DailyPermitRecords({
   const [requestSelection, setRequestSelection] = useState<PermitKey | undefined>(
     restored?.selection,
   );
-  const [record, setRecord] = useState<Permit>();
   const [filters, setFilters] = useState<Filters>(previousView?.filters ?? emptyFilters);
   const [page, setPage] = useState(previousView?.page ?? 1);
-  const [recordError, setRecordError] = useState("");
-  const [recordVerified, setRecordVerified] = useState(true);
-  const [previousReachable, setPreviousReachable] = useState(reachable);
-  if (previousReachable !== reachable) {
-    setPreviousReachable(reachable);
-    if (!reachable) setRecordVerified(false);
-  }
   const [notice, setNotice] = useState("");
-  const [refresh, setRefresh] = useState(0);
-  const [recordClock, setRecordClock] = useState<{ server: number; observed: number }>();
-  const [checkedThrough, setCheckedThrough] = useState(0);
   const [previousEditorOpen, setPreviousEditorOpen] = useState(editorOpen);
   if (previousEditorOpen !== editorOpen) {
     setPreviousEditorOpen(editorOpen);
     if (editorOpen) {
       setRequestSelection(undefined);
-      setRecord(undefined);
     } else if (editorResult && !browse) {
       setCriteria({
         ...firstRequestCriteria,
@@ -391,12 +301,13 @@ export function DailyPermitRecords({
         ? skipToken
         : async ({ signal }) => {
             await debouncePermitSearch(listParams.q, signal);
+            const startedAt = Date.now();
             const response = await listPermitQueue({ ...listParams, queue }, { signal });
             if (response.status !== 200) throw new Error(response.data.title);
             const data = response.data;
             if (data.employeeId !== employeeId) throw new Error("Your workspace access changed.");
             signal.throwIfAborted();
-            const result = queuePage(data, response.headers);
+            const result = permitSnapshot(data, response.headers, startedAt);
             refreshFocus.current = focusedInboxRow();
             if (data.view !== listParams.view || data.page !== page) {
               queryClient.setQueryData(
@@ -413,12 +324,13 @@ export function DailyPermitRecords({
     enabled: !browse && reachable && !editorOpen && !vehicleId && !selected,
     queryFn: async ({ signal }) => {
       await debouncePermitSearch(inboxParams.q, signal);
+      const startedAt = Date.now();
       const response = await listPermitRequests(inboxParams, { signal });
       if (response.status !== 200) throw new Error(response.data.title);
       const data = response.data;
       if (data.employeeId !== employeeId) throw new Error("Your workspace access changed.");
       signal.throwIfAborted();
-      const result = queuePage(data, response.headers);
+      const result = permitSnapshot(data, response.headers, startedAt);
       refreshFocus.current = focusedInboxRow();
       if (data.view !== inboxParams.view || data.page !== criteria.page) {
         queryClient.setQueryData(
@@ -429,6 +341,58 @@ export function DailyPermitRecords({
       return result;
     },
   });
+  const detailKey = [
+    ...scopeKey,
+    "daily-detail",
+    queue === "company-register",
+    selectedId,
+    selectedRevision,
+  ];
+  const detailQuery = useQuery({
+    ...permitCacheOptions,
+    queryKey: detailKey,
+    enabled: reachable && !editorOpen && selected,
+    refetchInterval: 15000,
+    refetchOnMount: "always",
+    refetchOnReconnect: "always",
+    refetchOnWindowFocus: "always",
+    queryFn: async ({ signal }) => {
+      const startedAt = Date.now();
+      const response = await readDailyPermit(
+        selectedId!,
+        String(selectedRevision),
+        companyRegister ? { scope: "company-register" } : undefined,
+        { signal },
+      );
+      if (response.status !== 200) throw new PermitReadError(response.data.title, response.status);
+      if (response.data.employeeId !== employeeId)
+        throw new PermitReadError("Your workspace access changed.", 403);
+      const snapshot = permitSnapshot(response.data, response.headers, startedAt);
+      const remaining = Date.parse(response.data.finishesAt) - Date.parse(response.data.serverTime);
+      return {
+        ...snapshot,
+        expiresAt:
+          remaining > 0 ? Math.min(snapshot.expiresAt, startedAt + remaining) : snapshot.expiresAt,
+      };
+    },
+  });
+  const refusedRecord =
+    detailQuery.error instanceof PermitReadError && detailQuery.error.status < 500;
+  const shownRecord = refusedRecord ? undefined : detailQuery.data?.result;
+  const refreshDetail = detailQuery.refetch;
+  useEffect(() => {
+    if (reachable && !editorOpen && selectedId && selectedRevision)
+      void refreshDetail({ cancelRefetch: false });
+  }, [companyRegister, editorOpen, reachable, refreshDetail, selectedId, selectedRevision]);
+  const detailCutoff = useSetupCutoff(detailQuery.data?.expiresAt, detailQuery.refetch);
+  const recordVerified =
+    reachable &&
+    detailQuery.isFetchedAfterMount &&
+    !detailQuery.isStale &&
+    !detailQuery.isPaused &&
+    !detailCutoff;
+  const recordError = detailQuery.error?.message;
+
   const activeQuery = browse ? listQuery : inboxQuery;
   const list = listQuery.isError ? undefined : listQuery.data?.result;
   const inbox = inboxQuery.isError ? undefined : inboxQuery.data?.result;
@@ -451,16 +415,14 @@ export function DailyPermitRecords({
   useLayoutEffect(() => {
     if (!notificationQueue) queueViews?.current.set(queue, { criteria, browseView, filters, page });
   }, [browseView, criteria, filters, notificationQueue, page, queue, queueViews]);
-  const shownRecord =
-    record?.id === selectedId && record?.revision === selectedRevision ? record : undefined;
   useLayoutEffect(() => {
     if (!notificationOrigin || notificationQueue) return;
     function remember() {
       if (!notificationOrigin) return;
       notificationOrigin.current = {
         queue,
-        search: location.search,
-        hash: location.hash,
+        search: routeSearch,
+        hash: routeHash,
         top: window.scrollY,
         criteria,
         selection: requestSelection,
@@ -475,8 +437,8 @@ export function DailyPermitRecords({
     browseView,
     criteria,
     filters,
-    location.hash,
-    location.search,
+    routeHash,
+    routeSearch,
     notificationOrigin,
     notificationQueue,
     page,
@@ -499,21 +461,10 @@ export function DailyPermitRecords({
   }, [browse, inbox, list, notificationOrigin, restored, selected, shownRecord]);
   const queueCheckedThrough = listServerTime ? Date.parse(listServerTime) : 0;
   const cutoffReached = (permit: Summary) =>
-    Date.parse(permit.finishesAt) <= Math.max(checkedThrough, queueCheckedThrough);
-  const detailBoundary = shownRecord ? Date.parse(shownRecord.finishesAt) : Infinity;
-  const boundary = selected && detailBoundary > checkedThrough ? detailBoundary : Infinity;
-  useEffect(() => {
-    if (!reachable || !recordClock || !Number.isFinite(boundary)) return;
-    const delay = boundary - recordClock.server - (performance.now() - recordClock.observed);
-    const timer = window.setTimeout(
-      () => {
-        setCheckedThrough((value) => Math.max(value, boundary));
-        setRefresh((value) => value + 1);
-      },
-      Math.max(0, delay),
-    );
-    return () => window.clearTimeout(timer);
-  }, [boundary, reachable, recordClock]);
+    Date.parse(permit.finishesAt) <= queueCheckedThrough ||
+    (shownRecord?.id === permit.id &&
+      shownRecord.revision === permit.revision &&
+      (detailCutoff || shownRecord.windowElapsed));
 
   const expiresAt = activeQuery.data?.expiresAt;
   const readQueue = activeQuery.refetch;
@@ -537,56 +488,16 @@ export function DailyPermitRecords({
     if (editorOpen && editorOrigin) listPosition.current = editorOrigin;
   }, [editorOpen, editorOrigin]);
 
-  useEffect(() => {
-    if (!reachable || editorOpen || !selectedId || !selectedRevision) return;
-    const abort = new AbortController();
-    const observed = performance.now();
-    const readGeneration = generation.current;
-    readDailyPermit(
-      selectedId,
-      String(selectedRevision),
-      companyRegister ? { scope: "company-register" } : undefined,
-      { signal: abort.signal },
-    )
-      .then((response) => {
-        if (abort.signal.aborted || generation.current !== readGeneration) return;
-        if (response.status === 200 && response.data.employeeId === employeeId) {
-          setRecord(response.data);
-          const server = Date.parse(response.data.serverTime);
-          setRecordClock({ server, observed });
-          setCheckedThrough((value) => Math.max(value, server));
-          setRecordVerified(true);
-          setRecordError("");
-        } else {
-          if (response.status !== 503) setRecord(undefined);
-          setRecordError(
-            response.status === 200 ? "Your workspace access changed." : response.data.title,
-          );
-        }
-      })
-      .catch(() => {
-        if (!abort.signal.aborted && generation.current === readGeneration)
-          setRecordError("Could not load the permit record.");
-      });
-    return () => abort.abort();
-  }, [
-    companyRegister,
-    editorOpen,
-    employeeId,
-    reachable,
-    refresh,
-    selectedId,
-    selectedRevision,
-    verifiedAt,
-  ]);
-
   const recordId = shownRecord?.id;
   const recordRevision = shownRecord?.revision;
-  useEffect(() => {
-    if (!recordId || recordRevision === undefined) return;
-    if (!split) window.scrollTo(0, 0);
-    recordHeading.current?.focus({ preventScroll: true });
-  }, [recordId, recordRevision, split]);
+  const focusRecordHeading = useCallback(
+    (heading: HTMLHeadingElement | null) => {
+      if (!heading || !recordId || recordRevision === undefined) return;
+      if (!split) window.scrollTo(0, 0);
+      heading.focus({ preventScroll: true });
+    },
+    [recordId, recordRevision, split],
+  );
 
   useLayoutEffect(() => {
     const focused = refreshFocus.current;
@@ -632,8 +543,6 @@ export function DailyPermitRecords({
     if (next && !selected)
       listPosition.current = { id: originId ?? rowId(next.id), top: window.scrollY };
     if (next && !split) window.scrollTo(0, 0);
-    setRecord(undefined);
-    setRecordError("");
     if (browse || linkedId) {
       void navigate({
         to: "/workspace",
@@ -665,7 +574,7 @@ export function DailyPermitRecords({
   }
 
   function retry() {
-    setRefresh((value) => value + 1);
+    void detailQuery.refetch();
   }
 
   function permitRow(permit: Summary, group?: RequestView | "reviewed") {
@@ -968,7 +877,7 @@ export function DailyPermitRecords({
 
   const fullScreen = (body: ReactNode) => (
     <>
-      {body}
+      <Suspense fallback={<p role="status">Loading permit…</p>}>{body}</Suspense>
       {alertLaunch && <PhoneAlertDuringWork launch={alertLaunch} />}
     </>
   );
@@ -1055,7 +964,7 @@ export function DailyPermitRecords({
                 )}
               </div>
             )}
-            <h1 ref={recordHeading} tabIndex={-1}>
+            <h1 ref={focusRecordHeading} tabIndex={-1}>
               {shownRecord && reachable && recordVerified && !recordError
                 ? shownRecord.description
                 : "Daily Work Permit"}
@@ -1115,40 +1024,14 @@ export function DailyPermitRecords({
         }
         openReturned={openDraft}
         onIntervened={(status) => {
-          window.dispatchEvent(new Event("permit-changed"));
-          generation.current += 1;
           if (!browse)
             updateRequests({
               view: status === "held" ? "progress" : "history",
               searchView: status === "held" ? "progress" : "history",
             });
-          setRecord((current) =>
-            current?.id === shownRecord.id && current.revision === shownRecord.revision
-              ? { ...current, status, canClose: false, interventionActions: [] }
-              : current,
-          );
-          retry();
         }}
-        onClosed={(closedAt, actorName, photo) => {
-          window.dispatchEvent(new Event("permit-changed"));
-          generation.current += 1;
+        onClosed={() => {
           if (!browse) updateRequests({ view: "history", searchView: "history" });
-          setRecord((current) =>
-            current && current.id === shownRecord.id && current.revision === shownRecord.revision
-              ? {
-                  ...current,
-                  status: "closed",
-                  canClose: false,
-                  closure: {
-                    actorName,
-                    closedAt,
-                    photo,
-                    photoUnavailable: false,
-                  },
-                }
-              : current,
-          );
-          retry();
         }}
         onDecision={(status) => {
           const historyKey = [...scopeKey, "queue", { ...listParams, view: "reviewed", page: "1" }];
@@ -1158,13 +1041,10 @@ export function DailyPermitRecords({
             afterUpdate: queryClient.getQueryState(historyKey)?.dataUpdatedAt ?? 0,
           };
           void queryClient.invalidateQueries({ queryKey: historyKey, exact: true });
-          window.dispatchEvent(new Event("permit-changed"));
           setNotice(outcomes[status] ?? "");
-          generation.current += 1;
           setPage(1);
           setBrowseView("reviewed");
           select();
-          retry();
         }}
       />
     ) : (
@@ -1182,483 +1062,9 @@ export function DailyPermitRecords({
       headingAction,
       <div className="permit-browse-grid">
         {listView}
-        {detailView}
+        <Suspense fallback={<p role="status">Loading permit…</p>}>{detailView}</Suspense>
       </div>,
     );
   }
   return reachable ? frame(headingAction, listView) : frame(null, null);
-}
-
-function localDate(value: string) {
-  return new Intl.DateTimeFormat("en-IN", {
-    dateStyle: "medium",
-    timeStyle: "short",
-    timeZone: "UTC",
-  }).format(new Date(value + "Z"));
-}
-
-function workStamp(value: string) {
-  const local = new Date(value + "Z");
-  return {
-    date: local.toLocaleDateString("en-IN", { dateStyle: "medium", timeZone: "UTC" }),
-    time: local.toLocaleTimeString("en-IN", { timeStyle: "short", timeZone: "UTC" }),
-  };
-}
-
-function PermitRecord({
-  permit,
-  header,
-  embedded,
-  connectionFallback,
-  cutoffReached,
-  vehicleSection,
-  openHistory,
-  refreshEvidence,
-  openReturned,
-  onDecision,
-  onIntervened,
-  onClosed,
-}: {
-  permit: Permit;
-  header: ReactNode;
-  embedded: boolean;
-  connectionFallback: ReactNode;
-  cutoffReached: boolean;
-  vehicleSection?: ReactNode;
-  openHistory: (key: PermitKey) => void;
-  refreshEvidence: () => void;
-  openReturned?: (id: string) => void;
-  onDecision: (status: Summary["status"]) => void;
-  onIntervened: (status: Summary["status"]) => void;
-  onClosed: (closedAt: string, actorName: string, photo?: string) => void;
-}) {
-  const { snapshot } = permit;
-  const decisionSection = useRef<HTMLElement>(null);
-  const decisionError = useRef<HTMLDivElement>(null);
-  const [photos, setPhotos] = useState<string[]>([]);
-  const [action, setAction] = useState<"return" | "reject">();
-  const [reason, setReason] = useState("");
-  const [pending, setPending] = useState<DecideDailyPermitBody>();
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
-  const stage =
-    permit.status === "area_owner" || permit.status === "safety" ? permit.status : undefined;
-
-  useEffect(() => {
-    function deferReload(event: Event) {
-      event.preventDefault();
-    }
-    window.addEventListener("ptw:before-preview-reload", deferReload);
-    return () => window.removeEventListener("ptw:before-preview-reload", deferReload);
-  }, []);
-
-  const canShowDecisionError = !!error && !connectionFallback;
-  useEffect(() => {
-    if (!canShowDecisionError) return;
-    decisionError.current?.focus({ preventScroll: true });
-    decisionError.current?.scrollIntoView({ block: "nearest" });
-  }, [canShowDecisionError, error]);
-
-  async function decide(choice: DecideDailyPermitBody["action"]) {
-    if (busy || (!stage && !pending)) return;
-    const body =
-      pending ??
-      (stage && {
-        operationId: crypto.randomUUID(),
-        stage,
-        action: choice,
-        reason: choice === "approve" ? "" : reason,
-        photos: stage === "safety" && choice === "approve" ? photos : [],
-      });
-    if (!body) return;
-    setBusy(true);
-    setError("");
-    try {
-      const result = await decideDailyPermit(permit.id, String(permit.revision), body);
-      if (result.status === 200) {
-        permitWriteConfirmed(result.headers);
-        onDecision(result.data.status);
-      } else if (result.status === 503) {
-        setPending(body);
-        setError(result.data.title);
-      } else {
-        setPending(undefined);
-        setError(result.data.title);
-      }
-    } catch {
-      setPending(body);
-      setError("Decision unconfirmed. Retry the same decision to check its status.");
-    } finally {
-      setBusy(false);
-    }
-  }
-  const decisionAvailable = stage && permit.actions.length > 0;
-  const showDecision = decisionAvailable || pending || error;
-  const start = workStamp(permit.start);
-  const end = workStamp(permit.finish);
-  const sameDay = start.date === end.date;
-  const state = displayedPermitStatus(permit, cutoffReached);
-  const StateIcon = state.icon;
-  const approvals = permit.decisions.filter((decision) => decision.action === "approve");
-  const recordedReason = permit.decisions.find(
-    (decision) =>
-      (permit.status === "returned" && decision.action === "return") ||
-      (permit.status === "rejected" && decision.action === "reject"),
-  )?.reason;
-  const Container = embedded ? "section" : "main";
-  return (
-    <>
-      {connectionFallback}
-      <Container
-        className={connectionFallback ? "hidden" : "dw permit-detail"}
-        data-embedded={embedded || undefined}
-      >
-        {!connectionFallback && (
-          <>
-            {header}
-            <section
-              className="dw-permit-status permit-detail-overview permit-detail-card"
-              aria-labelledby="permit-status-heading"
-            >
-              <div className="permit-detail-state" data-permit-tone={state.tone}>
-                <StateIcon size={20} aria-hidden="true" />
-                <div>
-                  <h2 id="permit-status-heading">{state.label}</h2>
-                  {permit.status === "area_owner" && (
-                    <p>
-                      {decisionAvailable
-                        ? "You’re reviewing as Area Owner."
-                        : `Area Owner · ${snapshot.ownerName}`}
-                    </p>
-                  )}
-                  {permit.status === "safety" && (
-                    <p>
-                      {decisionAvailable
-                        ? "You’re reviewing as Safety approver."
-                        : `Safety approver · ${snapshot.safetyName}`}
-                    </p>
-                  )}
-                </div>
-              </div>
-              {!!approvals.length && (
-                <section className="permit-detail-approvals" aria-label="Recorded approvals">
-                  <ul>
-                    {approvals.map((decision) => (
-                      <li key={decision.stage}>
-                        <Check size={16} aria-hidden="true" />
-                        <div>
-                          <p>
-                            {decision.stage === "area_owner"
-                              ? "Area Owner approved"
-                              : "Safety approved"}
-                          </p>
-                          <strong>{decision.actorName}</strong>
-                        </div>
-                      </li>
-                    ))}
-                  </ul>
-                </section>
-              )}
-              <div className="permit-detail-window">
-                <div className="permit-detail-window-heading">
-                  <CalendarClock size={18} aria-hidden="true" />
-                  <div>
-                    <h3>
-                      {permit.decisions.some(
-                        ({ stage, action }) => stage === "safety" && action === "approve",
-                      )
-                        ? "Approved work window"
-                        : "Requested work window"}
-                    </h3>
-                    <p className="dw-caption">
-                      {sameDay ? `${start.date} · Plant time` : "Plant time"} ({permit.zone})
-                    </p>
-                  </div>
-                </div>
-                <dl className="dw-work-window">
-                  <div>
-                    <dt>Starts</dt>
-                    <dd>
-                      <time dateTime={permit.start}>
-                        {!sameDay && <span>{start.date}</span>}
-                        <strong>{start.time}</strong>
-                      </time>
-                    </dd>
-                  </div>
-                  <div>
-                    <dt>Ends</dt>
-                    <dd>
-                      <time dateTime={permit.finish}>
-                        {!sameDay && <span>{end.date}</span>}
-                        <strong>{end.time}</strong>
-                      </time>
-                    </dd>
-                  </div>
-                </dl>
-              </div>
-              {permit.coverageNeeded && (
-                <Message kind="warning">
-                  {permit.coverageNeeded === "area_owner"
-                    ? snapshot.ownerName
-                    : snapshot.safetyName}{" "}
-                  needs current {permit.coverageNeeded === "area_owner" ? "Area Owner" : "Safety"}{" "}
-                  approval coverage. Ask your administrator to check the area assignment.
-                </Message>
-              )}
-              {permit.evidenceUnavailable && (
-                <>
-                  <Message kind="warning">Some worksite photos could not be loaded.</Message>
-                  <Button variant="outline" onClick={refreshEvidence}>
-                    Retry photos
-                  </Button>
-                </>
-              )}
-              {showDecision && (
-                <Button
-                  variant="outline"
-                  onClick={() => {
-                    decisionSection.current?.focus({ preventScroll: true });
-                    decisionSection.current?.scrollIntoView({ block: "start" });
-                  }}
-                >
-                  Go to decision
-                  <ArrowDown />
-                </Button>
-              )}
-              {recordedReason && (
-                <div>
-                  <h3 className="font-semibold">
-                    {permit.status === "returned" ? "Reason for return" : "Reason for rejection"}
-                  </h3>
-                  <p className="whitespace-pre-wrap">{recordedReason}</p>
-                </div>
-              )}
-              {permit.canEditReturned && openReturned && (
-                <Button onClick={() => openReturned(permit.id)}>Edit and resubmit</Button>
-              )}
-            </section>
-            {vehicleSection}
-          </>
-        )}
-        <DailyPermitClosure
-          permit={permit}
-          connected={!connectionFallback}
-          onClosed={onClosed}
-          onRetryPhoto={refreshEvidence}
-        />
-        {!connectionFallback && (
-          <DailyPermitIntervention permit={permit} onRecorded={onIntervened} />
-        )}
-        {!connectionFallback && (
-          <>
-            <div className="permit-detail-body">
-              <DailyReview
-                content={snapshot.content}
-                area={{ name: snapshot.areaName, zone: snapshot.zone }}
-                requester={snapshot.requesterName}
-                employee={snapshot.employeeName}
-                contractor={snapshot.contractorName}
-                unit={snapshot.unitName}
-                photos={snapshot.content.photos ?? []}
-                safety={dailySafety(snapshot.catalog, snapshot.content)}
-                missing={[]}
-                ppeChanged={false}
-                submitted
-              />
-            </div>
-            <section
-              className="dw-review dw-permit-actions permit-detail-card"
-              id="permit-approval-history"
-              tabIndex={-1}
-            >
-              <div className="permit-detail-section-heading">
-                <span className="permit-detail-section-icon">
-                  <History size={18} aria-hidden="true" />
-                </span>
-                <h2>Approval history</h2>
-              </div>
-              <ol className="permit-detail-timeline">
-                <li>
-                  <span className="permit-timeline-marker">
-                    <Send size={15} aria-hidden="true" />
-                  </span>
-                  <div>
-                    <h3>Submitted</h3>
-                    <p className="dw-caption">
-                      {snapshot.requesterName} · {plantDate(permit.submittedAt, permit.zone)}
-                    </p>
-                  </div>
-                </li>
-                {permit.decisions.map((decision) => {
-                  const Icon =
-                    decision.action === "approve"
-                      ? Check
-                      : decision.action === "return"
-                        ? RotateCcw
-                        : X;
-                  return (
-                    <li key={decision.stage}>
-                      <span className="permit-timeline-marker" data-action={decision.action}>
-                        <Icon size={15} aria-hidden="true" />
-                      </span>
-                      <div className="permit-timeline-entry">
-                        <h3 className="font-semibold">
-                          {decision.stage === "area_owner" ? "Area Owner" : "Safety"} ·{" "}
-                          {decision.action === "approve"
-                            ? "Approved"
-                            : decision.action === "return"
-                              ? "Returned"
-                              : "Rejected"}
-                        </h3>
-                        <p className="dw-caption">
-                          {decision.actorName} · {decision.roleName} ·{" "}
-                          {plantDate(decision.decidedAt, permit.zone)}
-                        </p>
-                        <p>{decision.statement}</p>
-                        {decision.reason && (
-                          <p className="whitespace-pre-wrap">{decision.reason}</p>
-                        )}
-                        {decision.photos.length > 0 && (
-                          <div className="dw-photo-grid">
-                            {decision.photos.map((photo, index) => (
-                              <WorksitePhotoPreview
-                                key={photo}
-                                label={"Safety approval photo " + (index + 1)}
-                                photo={photo}
-                              />
-                            ))}
-                          </div>
-                        )}
-                      </div>
-                    </li>
-                  );
-                })}
-              </ol>
-              {permit.history.length > 1 && (
-                <details>
-                  <summary className="cursor-pointer py-2">Other submissions</summary>
-                  {permit.history
-                    .filter((entry) => entry.revision !== permit.revision)
-                    .map((revision) => (
-                      <Button
-                        key={revision.revision}
-                        variant="ghost"
-                        onClick={() => openHistory({ id: permit.id, revision: revision.revision })}
-                      >
-                        {labels[revision.status]} · {plantDate(revision.submittedAt, permit.zone)}
-                      </Button>
-                    ))}
-                </details>
-              )}
-            </section>
-          </>
-        )}
-        {!connectionFallback && showDecision && (
-          <section
-            aria-label="Permit decision"
-            className="dw-review dw-permit-actions permit-detail-card permit-detail-decision"
-            ref={decisionSection}
-            tabIndex={-1}
-          >
-            <div className="permit-detail-section-heading">
-              <span className="permit-detail-section-icon">
-                <Gavel size={18} aria-hidden="true" />
-              </span>
-              <h2>Record decision</h2>
-            </div>
-            {pending ? (
-              <Button
-                pending={busy}
-                busyLabel="Checking decision…"
-                onClick={() => void decide(pending.action)}
-              >
-                Retry decision
-              </Button>
-            ) : (
-              decisionAvailable && (
-                <fieldset disabled={busy} className="min-w-0 space-y-4">
-                  {action ? (
-                    <>
-                      <label className="grid gap-1">
-                        Reason for {action === "return" ? "returning" : "rejecting"} the permit
-                        <textarea
-                          className="dw-control"
-                          value={reason}
-                          maxLength={3000}
-                          required
-                          onChange={(event) => setReason(event.target.value)}
-                        />
-                      </label>
-                      <div className="dw-row flex-wrap">
-                        <Button
-                          variant="outline"
-                          onClick={() => {
-                            setAction(undefined);
-                            setReason("");
-                          }}
-                        >
-                          Cancel
-                        </Button>
-                        <Button
-                          variant={action === "reject" ? "destructive" : "default"}
-                          disabled={!reason.trim() || !permit.actions.includes(action)}
-                          onClick={() => void decide(action)}
-                        >
-                          {actionLabels[action]}
-                        </Button>
-                      </div>
-                    </>
-                  ) : (
-                    <>
-                      {permit.actions.includes("approve") && stage === "safety" && (
-                        <>
-                          <p>Capture at least one current worksite photo for Safety approval.</p>
-                          <WorksiteCamera photos={photos} onChange={setPhotos} purpose="approval" />
-                        </>
-                      )}
-                      {permit.actions.includes("approve") && (
-                        <p>
-                          {stage === "area_owner"
-                            ? "By approving, you confirm this permit is ready for Safety review."
-                            : "By approving, you confirm you reviewed the work, controls and evidence for issue."}
-                        </p>
-                      )}
-                      <div className="dw-decision-choices">
-                        {permit.actions.includes("approve") && (
-                          <Button
-                            pending={busy}
-                            busyLabel="Recording approval…"
-                            disabled={stage === "safety" && !photos.length}
-                            onClick={() => void decide("approve")}
-                          >
-                            {actionLabels.approve}
-                          </Button>
-                        )}
-                        {(["return", "reject"] as const)
-                          .filter((choice) => permit.actions.includes(choice))
-                          .map((choice) => (
-                            <Button
-                              key={choice}
-                              variant="outline"
-                              onClick={() => setAction(choice)}
-                            >
-                              {actionLabels[choice]}
-                            </Button>
-                          ))}
-                      </div>
-                    </>
-                  )}
-                </fieldset>
-              )
-            )}
-            {error && (
-              <div ref={decisionError} tabIndex={-1}>
-                <Message kind="error">{error}</Message>
-              </div>
-            )}
-          </section>
-        )}
-      </Container>
-    </>
-  );
 }

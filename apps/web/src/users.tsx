@@ -1,3 +1,4 @@
+import { useRefreshSetup } from "./setup-status";
 import { StepActions, StepUnavailable, SaveStep, type StepProps } from "./onboarding-navigation";
 import {
   createUserInvitation,
@@ -33,8 +34,8 @@ function newUser(): SaveCompanyUserBody {
 }
 const labels = { pending: "Awaiting activation", active: "Active", disabled: "Disabled" };
 
-async function loadUsers() {
-  const response = await readCompanyUsers();
+async function loadUsers({ signal }: { signal: AbortSignal }) {
+  const response = await readCompanyUsers({ signal });
   if (response.status !== 200) throw new Error(response.data.title);
   return response.data;
 }
@@ -48,6 +49,7 @@ export function Users(props: StepProps) {
 
 function UserEditor({ data, reachable }: StepProps & { data: ReadCompanyUsers200 }) {
   const cache = useQueryClient();
+  const refreshSetup = useRefreshSetup();
   const [draft, setDraft] = useState(newUser);
   const [baseline, setBaseline] = useState(draft);
   const dirty = (Object.keys(draft) as (keyof SaveCompanyUserBody)[]).some(
@@ -130,8 +132,7 @@ function UserEditor({ data, reachable }: StepProps & { data: ReadCompanyUsers200
       } else {
         setError(result.data.title);
         if (result.status === 409) void cache.invalidateQueries({ queryKey: key });
-        if (result.status === 401 || result.status === 403)
-          void cache.invalidateQueries({ queryKey: ["setup"] });
+        if (result.status === 401 || result.status === 403) void refreshSetup();
       }
     } catch {
       setError("Save unconfirmed. Retry to check and save this user.");

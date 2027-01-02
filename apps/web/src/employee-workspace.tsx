@@ -6,6 +6,7 @@ import { ClipboardList, FileText, Inbox } from "lucide-react";
 import { PermitFrame, type WorkspaceProps } from "./permit-frame";
 import { buttonVariants } from "@/components/ui/button";
 import { PermitInboxEmpty } from "@/components/permit-inbox";
+import { employeeHomeTab } from "./setup-status";
 
 const destinations = [
   { id: "my-work", label: "My Work", icon: Inbox },
@@ -29,18 +30,14 @@ const emptyStates = {
   },
 } satisfies Record<(typeof destinations)[number]["id"], { title: string; description: string }>;
 
-export function employeeHomeTab(access: ReadSetup200EmployeeWorkspace) {
-  return access.canCreate && !access.canReview ? destinations[1] : destinations[0];
-}
-
 export function EmployeeWorkspace({
   access,
-  verifiedAt,
   ...props
-}: WorkspaceProps & { access: ReadSetup200EmployeeWorkspace; verifiedAt: number }) {
+}: WorkspaceProps & { access: ReadSetup200EmployeeWorkspace }) {
   const hash = useLocation({ select: (location) => location.hash });
   const home = employeeHomeTab(access);
-  const tab = destinations.find((item) => item.id === hash) ?? home;
+  const tab =
+    destinations.find((item) => item.id === hash) ?? destinations.find((item) => item.id === home)!;
   const empty = emptyStates[tab.id];
   const placeholder = (
     <PermitInboxEmpty icon={tab.icon} {...empty}>
@@ -58,7 +55,7 @@ export function EmployeeWorkspace({
       notificationEmployee={access.employeeId}
       currentNav={tab.id}
       title={tab.label}
-      homeHash={home.id}
+      homeHash={home}
       companyName={access.companyName}
       accountRole="Employee"
       headingAction={createButton}
@@ -75,7 +72,6 @@ export function EmployeeWorkspace({
       alertLaunch={props.alertLaunch}
       reachable={props.reachable}
       access={access}
-      verifiedAt={verifiedAt}
     />
   );
 }
