@@ -1,3 +1,4 @@
+import { createECDH } from "node:crypto";
 import { execFileSync, spawn } from "node:child_process";
 import { mkdir, mkdtemp, rename, writeFile } from "node:fs/promises";
 import { createServer, isIPv4 } from "node:net";
@@ -34,7 +35,10 @@ for (let third = 128; third < 256 && subnets.length < 2; third++) {
   if (!occupied.some(([low, high]) => low <= last && first <= high)) subnets.push(subnet);
 }
 if (subnets.length !== 2) throw new Error("No unused IPv4 subnets were found for the disposable installation");
+// Only the public test key is installed. No external delivery process runs in acceptance.
+const testKey = createECDH("prime256v1").generateKeys().toString("base64url");
 await writeFile(networkOverride, JSON.stringify({
+  services: { api: { environment: { PTW_PUSH_PUBLIC_KEY: testKey } } },
   networks: {
     backend: { ipam: { config: [{ subnet: subnets[0] }] } },
     frontend: { ipam: { config: [{ subnet: subnets[1] }] } },
@@ -55,6 +59,7 @@ const env = {
   PTW_BIND: "127.0.0.1",
   PTW_HOST: "localhost",
   PTW_DAILY_APPROVALS_ENABLED: "true",
+  PTW_TEST_PUSH: "true",
   PTW_APP_IMAGE: "permit-to-work:t001-acceptance",
   COMPOSE_FILE: `deploy/compose/compose.yaml${process.platform === "win32" ? ";" : ":"}${networkOverride}`,
   COMPOSE_PROJECT_NAME: `ptw-ac001-${bound.port}`,
@@ -76,6 +81,7 @@ async function refreshFixtureClock() {
   await rename(`${status}.tmp`, status);
 }
 
+await run(process.execPath, ["--test", "tests/permit-push.test.mjs"], process.env);
 await run(process.execPath, ["scripts/synthetic-installation.mjs", directory], process.env);
 const refresh = setInterval(() => {
   refreshFixtureClock().catch(() => console.error("Could not refresh synthetic clock status"));

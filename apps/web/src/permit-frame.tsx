@@ -1,8 +1,9 @@
+import { Notifications, type AlertLaunch } from "./notifications";
 import { Link } from "@tanstack/react-router";
 import type { ReadSetup200Account } from "@ptw/api-client";
 import type { LucideIcon } from "lucide-react";
 import { TriangleAlert } from "lucide-react";
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { AccountMenu } from "@/components/account-menu";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -10,6 +11,7 @@ import { Message } from "@/components/message";
 import { Wordmark } from "@/components/wordmark";
 
 export type WorkspaceProps = {
+  alertLaunch?: AlertLaunch;
   account?: ReadSetup200Account;
   reachable: boolean;
   authError: string;
@@ -23,6 +25,7 @@ type FrameProps = WorkspaceProps & {
   currentNav: string;
   title: string;
   companyName?: string;
+  notificationEmployee?: string;
   accountRole: string;
   canManageCompany?: boolean;
   homeHash?: string;
@@ -32,6 +35,8 @@ type FrameProps = WorkspaceProps & {
 };
 
 export function PermitFrame({
+  notificationEmployee,
+  alertLaunch,
   destinations,
   currentNav,
   title,
@@ -49,6 +54,7 @@ export function PermitFrame({
   onCheckConnection,
   children,
 }: FrameProps) {
+  const [settings, setSettings] = useState(false);
   const heading = useRef<HTMLHeadingElement>(null);
   const main = useRef<HTMLElement>(null);
 
@@ -80,7 +86,16 @@ export function PermitFrame({
           >
             <Wordmark companyName={companyName} />
           </Link>
+          {notificationEmployee && reachable && (
+            <Notifications
+              employeeId={notificationEmployee}
+              launch={alertLaunch}
+              settings={settings}
+              onSettings={setSettings}
+            />
+          )}
           <AccountMenu
+            onPhoneAlerts={notificationEmployee && reachable ? () => setSettings(true) : undefined}
             account={account}
             role={accountRole}
             companyName={companyName}

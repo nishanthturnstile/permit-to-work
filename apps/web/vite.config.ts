@@ -51,6 +51,7 @@ export default defineConfig({
         ],
       },
       workbox: {
+        importScripts: ["/permit-push.js"],
         // Never precache the navigation response. Online navigations visit the server.
         globPatterns: ["assets/**/*.{js,css,woff,woff2}", "offline.html", "icon-*.png"],
         navigateFallback: null,

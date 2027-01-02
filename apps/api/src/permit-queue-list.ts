@@ -54,7 +54,7 @@ type VehicleRow = Awaited<ReturnType<typeof listVehicleQueue>>["rows"][number];
 
 function vehicleView({ entry, elapsed }: VehicleRow, work: boolean): View {
   if (work) {
-    return entry.status === "held" || entry.gateDispositionPending || elapsed ? "attention" : "assigned";
+    return entry.status === "held" || entry.gateDispositionPending || entry.admissionBlocked || elapsed ? "attention" : "assigned";
   }
   if (entry.status === "held") return "held";
   if (entry.gateDispositionPending || entry.status === "ready" || entry.status === "admitted") return "open";

@@ -1,3 +1,4 @@
+import { registerNotifications } from "./daily-notifications.js";
 import { registerDailyApprovals } from "./daily-approvals.js";
 import { registerVehicleEntries, vehiclePilotEnabled } from "./vehicle-entry.js";
 import type { AuthorizePermitAccess } from "./daily-permit-access.js";
@@ -250,8 +251,9 @@ export function registerSetup(app: FastifyInstance, context: SetupContext | unde
     const [member] = await db.select().from(companyUsers).where(and(
       eq(companyUsers.companyId, installation.companyId), eq(companyUsers.authUserId, actor.id)));
     if (!company || !member || member.disabledAt) throw new Problem(403, "MEMBER_REQUIRED", "Employee access required");
-    return { company, member, now: time.now, licenseStarts: term.startsAt, licenseEnds: term.endsAt };
+    return { company, member, sessionId: actor.sessionId, now: time.now, licenseStarts: term.startsAt, licenseEnds: term.endsAt };
   };
+  registerNotifications(app, context?.db!, authorizePermit);
   registerDailyDrafts(app, context?.db, authorizePermit);
   const authorizeCompanyPermit: import("./daily-permit-access.js").AuthorizeCompanyPermitAccess = async (db, request) => {
     const { auth, clock } = runtime();

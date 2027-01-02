@@ -496,6 +496,263 @@ export type AcceptCompanyHandoff503 = {
   code: string;
 };
 
+export type ReadNotificationsParams = {
+  /** @pattern ^[1-9][0-9]{0,3}$ */
+  pages?: string;
+};
+
+export type ReadNotifications200TasksItem = {
+  vehicle?: boolean;
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  permit: string;
+  revision: number;
+  number: string;
+  area: string;
+  action: string;
+  blocked: boolean;
+  requester: boolean;
+  cutoff?: string;
+  zone: string;
+};
+
+export type ReadNotifications200UpdatesItem = {
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  id: string;
+  number: string;
+  area: string;
+  kind: string;
+  seen: boolean;
+  at: string;
+  zone: string;
+};
+
+export type ReadNotifications200FirstReview = {
+  vehicle?: boolean;
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  permit: string;
+  revision: number;
+  number: string;
+  area: string;
+  action: string;
+  blocked: boolean;
+  requester: boolean;
+  cutoff?: string;
+  zone: string;
+};
+
+export type ReadNotifications200FirstRequest = {
+  vehicle?: boolean;
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  permit: string;
+  revision: number;
+  number: string;
+  area: string;
+  action: string;
+  blocked: boolean;
+  requester: boolean;
+  cutoff?: string;
+  zone: string;
+};
+
+export type ReadNotifications200 = {
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  employeeId: string;
+  total: number;
+  unseen: boolean;
+  serverTime: string;
+  nextCutoff?: string;
+  tasks: ReadNotifications200TasksItem[];
+  updates: ReadNotifications200UpdatesItem[];
+  moreUpdates: boolean;
+  moreTasks: boolean;
+  publicKey?: string;
+  reviews: number;
+  requests: number;
+  blocked: number;
+  firstReview?: ReadNotifications200FirstReview;
+  firstRequest?: ReadNotifications200FirstRequest;
+};
+
+export type ReadNotifications400 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ReadNotifications401 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ReadNotifications403 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ReadNotifications404 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ReadNotifications409 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ReadNotifications429 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ReadNotifications503 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type OpenNotification200 = {
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  employeeId: string;
+  vehicle?: boolean;
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  permit: string;
+  revision: number;
+  requester: boolean;
+  current: boolean;
+};
+
+export type OpenNotification400 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type OpenNotification401 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type OpenNotification403 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type OpenNotification404 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type OpenNotification409 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type OpenNotification429 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type OpenNotification503 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export const ManagePhoneAlertsBodyAction = {  enable: 'enable',
+  disable: 'disable',
+  test: 'test',
+  status: 'status',
+  reconcile: 'reconcile',
+} as const
+export type ManagePhoneAlertsBodyKeys = {
+  /** @pattern ^[a-zA-Z0-9_-]{22}$ */
+  auth: string;
+  /** @pattern ^[a-zA-Z0-9_-]{87}$ */
+  p256dh: string;
+};
+
+export type ManagePhoneAlertsBody = {
+  action: typeof ManagePhoneAlertsBodyAction[keyof typeof ManagePhoneAlertsBodyAction];
+  /**
+     * @minLength 1
+     * @maxLength 2048
+     */
+  endpoint?: string;
+  keys?: ManagePhoneAlertsBodyKeys;
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  employeeId?: string;
+};
+
+export type ManagePhoneAlerts200 = {
+  enabled: boolean;
+};
+
+export type ManagePhoneAlerts400 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ManagePhoneAlerts401 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ManagePhoneAlerts403 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ManagePhoneAlerts409 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ManagePhoneAlerts429 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ManagePhoneAlerts503 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
 export type ListDailyDrafts200EmployeesItem = {
   /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
   id: string;
@@ -2077,6 +2334,7 @@ export type ListPermitQueue200RecordsItem = {
 };
   action?: 'verify' | 'approve' | 'admit';
   canCancel: boolean;
+  admissionBlocked?: boolean;
   interventionActions: ('hold' | 'reject' | 'cancel' | 'disposition')[];
   gateDispositionPending: boolean;
   contractor: string;
@@ -2979,6 +3237,7 @@ export type ListVehicleEntries200RowsItem = {
   window?: ListVehicleEntries200RowsItemWindow;
   action?: typeof ListVehicleEntries200RowsItemAction[keyof typeof ListVehicleEntries200RowsItemAction];
   canCancel: boolean;
+  admissionBlocked?: boolean;
   interventionActions: typeof ListVehicleEntries200RowsItemInterventionActionsItem[keyof typeof ListVehicleEntries200RowsItemInterventionActionsItem][];
   gateDispositionPending: boolean;
 };
@@ -3025,6 +3284,7 @@ export type ListVehicleEntries200HistoryItem = {
   window?: ListVehicleEntries200HistoryItemWindow;
   action?: typeof ListVehicleEntries200HistoryItemAction[keyof typeof ListVehicleEntries200HistoryItemAction];
   canCancel: boolean;
+  admissionBlocked?: boolean;
   interventionActions: typeof ListVehicleEntries200HistoryItemInterventionActionsItem[keyof typeof ListVehicleEntries200HistoryItemInterventionActionsItem][];
   gateDispositionPending: boolean;
 };
@@ -3253,6 +3513,7 @@ export type ReadVehicleEntry200 = {
   window?: ReadVehicleEntry200Window;
   action?: typeof ReadVehicleEntry200Action[keyof typeof ReadVehicleEntry200Action];
   canCancel: boolean;
+  admissionBlocked?: boolean;
   interventionActions: typeof ReadVehicleEntry200InterventionActionsItem[keyof typeof ReadVehicleEntry200InterventionActionsItem][];
   gateDispositionPending: boolean;
   version: number;
@@ -7222,6 +7483,237 @@ export const acceptCompanyHandoff = async (acceptCompanyHandoffBody: AcceptCompa
 
   const data: acceptCompanyHandoffResponse['data'] = body ? JSON.parse(body) : {}
   return { data, status: res.status, headers: res.headers } as acceptCompanyHandoffResponse
+}
+
+
+
+export type readNotificationsResponse200 = {
+  data: ReadNotifications200
+  status: 200
+}
+
+export type readNotificationsResponse400 = {
+  data: ReadNotifications400
+  status: 400
+}
+
+export type readNotificationsResponse401 = {
+  data: ReadNotifications401
+  status: 401
+}
+
+export type readNotificationsResponse403 = {
+  data: ReadNotifications403
+  status: 403
+}
+
+export type readNotificationsResponse404 = {
+  data: ReadNotifications404
+  status: 404
+}
+
+export type readNotificationsResponse409 = {
+  data: ReadNotifications409
+  status: 409
+}
+
+export type readNotificationsResponse429 = {
+  data: ReadNotifications429
+  status: 429
+}
+
+export type readNotificationsResponse503 = {
+  data: ReadNotifications503
+  status: 503
+}
+
+export type readNotificationsResponseSuccess = (readNotificationsResponse200) & {
+  headers: Headers;
+};
+export type readNotificationsResponseError = (readNotificationsResponse400 | readNotificationsResponse401 | readNotificationsResponse403 | readNotificationsResponse404 | readNotificationsResponse409 | readNotificationsResponse429 | readNotificationsResponse503) & {
+  headers: Headers;
+};
+
+export type readNotificationsResponse = (readNotificationsResponseSuccess | readNotificationsResponseError)
+
+export const getReadNotificationsUrl = (params?: ReadNotificationsParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/notifications?${stringifiedParams}` : `/api/notifications`
+}
+
+export const readNotifications = async (params?: ReadNotificationsParams, options?: RequestInit): Promise<readNotificationsResponse> => {
+
+  const res = await fetch(getReadNotificationsUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: readNotificationsResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as readNotificationsResponse
+}
+
+
+
+export type openNotificationResponse200 = {
+  data: OpenNotification200
+  status: 200
+}
+
+export type openNotificationResponse400 = {
+  data: OpenNotification400
+  status: 400
+}
+
+export type openNotificationResponse401 = {
+  data: OpenNotification401
+  status: 401
+}
+
+export type openNotificationResponse403 = {
+  data: OpenNotification403
+  status: 403
+}
+
+export type openNotificationResponse404 = {
+  data: OpenNotification404
+  status: 404
+}
+
+export type openNotificationResponse409 = {
+  data: OpenNotification409
+  status: 409
+}
+
+export type openNotificationResponse429 = {
+  data: OpenNotification429
+  status: 429
+}
+
+export type openNotificationResponse503 = {
+  data: OpenNotification503
+  status: 503
+}
+
+export type openNotificationResponseSuccess = (openNotificationResponse200) & {
+  headers: Headers;
+};
+export type openNotificationResponseError = (openNotificationResponse400 | openNotificationResponse401 | openNotificationResponse403 | openNotificationResponse404 | openNotificationResponse409 | openNotificationResponse429 | openNotificationResponse503) & {
+  headers: Headers;
+};
+
+export type openNotificationResponse = (openNotificationResponseSuccess | openNotificationResponseError)
+
+export const getOpenNotificationUrl = (id: string,) => {
+
+
+
+
+  return `/api/notifications/${id}/open`
+}
+
+export const openNotification = async (id: string, options?: RequestInit): Promise<openNotificationResponse> => {
+
+  const res = await fetch(getOpenNotificationUrl(id),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: openNotificationResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as openNotificationResponse
+}
+
+
+
+export type managePhoneAlertsResponse200 = {
+  data: ManagePhoneAlerts200
+  status: 200
+}
+
+export type managePhoneAlertsResponse400 = {
+  data: ManagePhoneAlerts400
+  status: 400
+}
+
+export type managePhoneAlertsResponse401 = {
+  data: ManagePhoneAlerts401
+  status: 401
+}
+
+export type managePhoneAlertsResponse403 = {
+  data: ManagePhoneAlerts403
+  status: 403
+}
+
+export type managePhoneAlertsResponse409 = {
+  data: ManagePhoneAlerts409
+  status: 409
+}
+
+export type managePhoneAlertsResponse429 = {
+  data: ManagePhoneAlerts429
+  status: 429
+}
+
+export type managePhoneAlertsResponse503 = {
+  data: ManagePhoneAlerts503
+  status: 503
+}
+
+export type managePhoneAlertsResponseSuccess = (managePhoneAlertsResponse200) & {
+  headers: Headers;
+};
+export type managePhoneAlertsResponseError = (managePhoneAlertsResponse400 | managePhoneAlertsResponse401 | managePhoneAlertsResponse403 | managePhoneAlertsResponse409 | managePhoneAlertsResponse429 | managePhoneAlertsResponse503) & {
+  headers: Headers;
+};
+
+export type managePhoneAlertsResponse = (managePhoneAlertsResponseSuccess | managePhoneAlertsResponseError)
+
+export const getManagePhoneAlertsUrl = () => {
+
+
+
+
+  return `/api/notifications/device`
+}
+
+export const managePhoneAlerts = async (managePhoneAlertsBody: ManagePhoneAlertsBody, options?: RequestInit): Promise<managePhoneAlertsResponse> => {
+
+  const res = await fetch(getManagePhoneAlertsUrl(),
+  {
+    ...options,
+    ...jsonRequestOptions('POST', managePhoneAlertsBody, options?.headers)
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: managePhoneAlertsResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as managePhoneAlertsResponse
 }
 
 

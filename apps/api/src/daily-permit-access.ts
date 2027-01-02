@@ -17,6 +17,7 @@ export type PermitAccess = {
   company: typeof companies.$inferSelect;
   member: typeof companyUsers.$inferSelect;
   now: Date;
+  sessionId: string;
   licenseStarts: Date;
   licenseEnds: Date;
 };

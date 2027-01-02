@@ -55,6 +55,7 @@ export function EmployeeWorkspace({
     <PermitFrame
       {...props}
       destinations={destinations}
+      notificationEmployee={access.employeeId}
       currentNav={tab.id}
       title={tab.label}
       homeHash={home.id}

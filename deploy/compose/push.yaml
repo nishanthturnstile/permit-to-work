@@ -1,0 +1,34 @@
+# Optional overlay. Give only this worker an outbound path to approved browser push services.
+services:
+  api:
+    environment:
+      PTW_PUSH_PUBLIC_KEY: ${PTW_PUSH_PUBLIC_KEY:?Set the installation VAPID public key}
+  push-worker:
+    image: ${PTW_APP_IMAGE:-permit-to-work:t001}
+    command: ["node", "dist/push-worker.js"]
+    restart: unless-stopped
+    depends_on:
+      api: { condition: service_healthy }
+    networks: [backend, push-outbound]
+    security_opt: [no-new-privileges:true]
+    environment:
+      PGHOST: db
+      PGDATABASE: ptw
+      PGUSER: ptw_api
+      PGPASSWORD_FILE: /run/secrets/db_runtime
+      PTW_MFA_REQUIRED: ${PTW_MFA_REQUIRED-false}
+      PTW_DAILY_APPROVALS_ENABLED: ${PTW_DAILY_APPROVALS_ENABLED:-false}
+      PTW_VEHICLE_ENTRIES_ENABLED: ${PTW_VEHICLE_ENTRIES_ENABLED:-false}
+      PTW_VEHICLE_DUTY_IDS: ${PTW_VEHICLE_DUTY_IDS:-}
+      PTW_CLOCK_STATUS_FILE: /run/ptw/clock/status.json
+      PTW_PUSH_PUBLIC_KEY: ${PTW_PUSH_PUBLIC_KEY:?Set the installation VAPID public key}
+      PTW_PUSH_SUBJECT: ${PTW_PUSH_SUBJECT:?Set the operator mailto or HTTPS contact}
+      PTW_PUSH_PRIVATE_KEY_FILE: /run/secrets/push_private
+    secrets: [db_runtime, push_private]
+    volumes:
+      - ${PTW_LOCAL_DIR:?Set PTW_LOCAL_DIR}/clock:/run/ptw/clock:ro
+networks:
+  push-outbound:
+secrets:
+  push_private:
+    file: ${PTW_LOCAL_DIR:?Set PTW_LOCAL_DIR}/push-private

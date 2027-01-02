@@ -29,7 +29,11 @@ import {
 import { WorksiteCamera } from "./worksite-camera";
 import { dailySafety, SafetyEditor, SafetyReview } from "./daily-safety";
 import { DailyReview, type MissingField } from "./daily-review";
-import { DailyPermitRecords, type QueueViewPosition } from "./daily-permit-records";
+import {
+  DailyPermitRecords,
+  type NotificationQueueOrigin,
+  type QueueViewPosition,
+} from "./daily-permit-records";
 import { permitCacheKey, permitCacheOptions, permitWriteConfirmed } from "./permit-cache";
 import { RequiredLabel } from "./daily-required-label";
 import "./daily-permit.css";
@@ -140,6 +144,13 @@ export function DailyPermitWorkspace({
   const needsDirectory = requests || access.canCreate;
   const navigate = useNavigate({ from: "/workspace" });
   const search = useLocation().search;
+  const notificationQueue =
+    search.notificationQueue === "reviews" && queue === "my-work"
+      ? "reviews"
+      : search.notificationQueue === "requests" && queue === "my-requests"
+        ? "requests"
+        : undefined;
+  const notificationOrigin = useRef<NotificationQueueOrigin>(undefined);
   const draftRead = useRef<AbortController>(null);
   const queueViews = useRef(
     new Map<Parameters<typeof DailyPermitRecords>[0]["queue"], QueueViewPosition>(),
@@ -270,8 +281,10 @@ export function DailyPermitWorkspace({
   );
   return (
     <DailyPermitRecords
-      key={queue}
+      key={notificationQueue ?? queue}
       queue={queue}
+      notificationQueue={notificationQueue}
+      notificationOrigin={notificationOrigin}
       queueViews={queueViews}
       vehicleEntry={access.vehicleEntry}
       employeeId={access.employeeId}

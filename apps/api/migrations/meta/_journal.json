@@ -155,6 +155,27 @@
       "when": 1798823600000,
       "tag": "0021_vehicle_permit_interventions",
       "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1798829000000,
+      "tag": "0022_daily_notifications",
+      "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1798849400000,
+      "tag": "0023_vehicle_notifications",
+      "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1798849500000,
+      "tag": "0024_vehicle_gate_notice_receipts",
+      "breakpoints": true
     }
   ]
 }

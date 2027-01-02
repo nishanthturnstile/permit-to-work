@@ -1,3 +1,4 @@
+import { notifyDaily } from "./daily-notifications.js";
 import { createHash } from "node:crypto";
 import { and, desc, eq, sql } from "drizzle-orm";
 import type { FastifyInstance } from "fastify";
@@ -181,7 +182,7 @@ function interventionActions(status: PermitStatus): InterventionAction[] {
   return [];
 }
 
-function canRead(row: Submission, requesterId: string, plantId: string, access: PermitAccess, allGrants: Grants, ownerApproved = false) {
+export function canRead(row: Submission, requesterId: string, plantId: string, access: PermitAccess, allGrants: Grants, ownerApproved = false) {
   const grants = grantsFor(allGrants, row.areaId);
   if (requesterId === access.member.id && requesterCanRead(grants)) return true;
   if (issuedPermitStatuses.some((status) => status === row.status) &&
@@ -285,6 +286,7 @@ export async function recordSubmission(
     submittedAt: access.now,
     updatedAt: access.now,
   });
+  await notifyDaily(tx, access, row, "area_owner", row.submissionId);
   await tx.insert(audit).values({
     event: "daily_permit.submitted",
     actor: access.member.authUserId!,
@@ -322,7 +324,7 @@ async function readPhotos(id: string, refs: string[], stage?: string) {
   return { photos, unavailable };
 }
 
-function nextStatus(stage: ApprovalStage, action: ApprovalAction): PermitStatus {
+function nextStatus(stage: ApprovalStage, action: ApprovalAction): Exclude<PermitStatus, "legacy_hold"> {
   if (action === "return") return "returned";
   if (action === "reject") return "rejected";
   return stage === "area_owner" ? "safety" : "approved";
@@ -561,6 +563,7 @@ export function registerDailyApprovals(
       },
     });
     await tx.update(dailyPermitRevisions).set({ status, updatedAt: signingAccess.now }).where(revisionScope(id, revision));
+    await notifyDaily(tx, signingAccess, row, status, operationId);
     await tx.insert(audit).values({
       event: `daily_permit.${status}`, actor: signingAccess.member.authUserId!, target: id, occurredAt: signingAccess.now,
       detail: { revision: String(revision), plantId: grant.plantId, areaId: row.areaId, stage, action,
@@ -637,6 +640,7 @@ export function registerDailyApprovals(
       },
     });
     await tx.update(dailyPermitRevisions).set({ status, updatedAt: signingAccess.now }).where(revisionScope(id, revision));
+    await notifyDaily(tx, signingAccess, row, status, operationId);
     await tx.insert(audit).values({
       event: `daily_permit.${status === "safety" ? "area_owner_approved" : status}`,
       actor: access.member.authUserId!,
@@ -693,6 +697,7 @@ export function registerDailyApprovals(
       closedAt: closingAccess.now, photo: storedPhoto, digest,
     });
     await tx.update(dailyPermitRevisions).set({ status: "closed", updatedAt: closingAccess.now }).where(revisionScope(id, revision));
+    await notifyDaily(tx, closingAccess, latest, "closed", operationId);
     await tx.insert(audit).values({
       event: "daily_permit.closed", target: id, actor: closingAccess.member.authUserId!, occurredAt: closingAccess.now,
       detail: { areaId: latest.areaId, revision: String(revision), operationId, ...(storedPhoto && { photo: storedPhoto }) },

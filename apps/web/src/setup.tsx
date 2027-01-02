@@ -1,5 +1,6 @@
 import { PermitWorkspace } from "./permit-workspace";
 import { EmployeeWorkspace, employeeHomeTab } from "./employee-workspace";
+import { clearPhoneAlerts } from "./phone-alerts";
 import { OnboardingSteps, StepActions, SaveStep, useSetupStep } from "./onboarding-navigation";
 import { InstallationSteps } from "@/components/installation-steps";
 import { AccountMenu } from "@/components/account-menu";
@@ -32,6 +33,7 @@ import { Message } from "@/components/message";
 import { Help } from "@/components/help";
 import { Wordmark } from "@/components/wordmark";
 import {
+  useCallback,
   useEffect,
   useRef,
   useState,
@@ -807,7 +809,34 @@ function OnboardingTask({
   }
 }
 
+function validNotice(value: unknown) {
+  return typeof value === "string" &&
+    (value === "inbox" || /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(value))
+    ? value
+    : undefined;
+}
+
 export function Setup() {
+  const [launch, setLaunch] = useState(() => {
+    const url = new URL(window.location.href);
+    const notice = validNotice(
+      new URLSearchParams(url.hash.slice(1)).get("notice") ?? url.searchParams.get("notice"),
+    );
+    return notice ? { notice, automatic: true } : undefined;
+  });
+  const clearLaunch = useCallback(() => setLaunch(undefined), []);
+  useEffect(() => {
+    const receive = (event: MessageEvent) => {
+      if (event.origin !== location.origin || event.data?.type !== "open-permit-notice") return;
+      const notice = validNotice(event.data.notice);
+      if (notice) {
+        setLaunch({ notice, automatic: false });
+        event.ports[0]?.postMessage("received");
+      }
+    };
+    navigator.serviceWorker?.addEventListener("message", receive);
+    return () => navigator.serviceWorker?.removeEventListener("message", receive);
+  }, []);
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const path = useLocation({ select: (location) => location.pathname });
@@ -852,6 +881,13 @@ export function Setup() {
   );
   const employeeHome = employeeAccess && employeeHomeTab(employeeAccess).id;
   const providerSetup = challenge ? undefined : state.data?.providerSetup;
+  const employeeIdentity = useRef<string>(undefined);
+  useEffect(() => {
+    if (!employeeAccess) return;
+    if (employeeIdentity.current && employeeIdentity.current !== employeeAccess.employeeId)
+      clearLaunch();
+    employeeIdentity.current = employeeAccess.employeeId;
+  }, [employeeAccess, clearLaunch]);
   useEffect(() => {
     if (!stage || unverified) return;
     if (stage === "company" && path === "/onboarding") return;
@@ -881,6 +917,8 @@ export function Setup() {
     try {
       const result = await auth.signOut();
       if (result.error) throw new Error("Sign-out could not be confirmed. Try again.");
+      clearLaunch();
+      void clearPhoneAlerts().catch(() => {});
       setChallenge(false);
       queryClient.removeQueries({ queryKey: ["company"] });
       queryClient.removeQueries({ queryKey: permitCacheKey });
@@ -906,6 +944,7 @@ export function Setup() {
       <EmployeeWorkspace
         key={employeeAccess.employeeId}
         {...workspaceProps}
+        alertLaunch={launch ? { ...launch, clear: clearLaunch } : undefined}
         access={employeeAccess}
         verifiedAt={state.dataUpdatedAt}
       />

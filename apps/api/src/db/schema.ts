@@ -272,3 +272,49 @@ export const vehicleEvents = pgTable("vehicle_events", {
   reason: text().notNull(),
   intervention: jsonb().$type<{ roleName: string; grantIds: string[]; photo?: string }>(),
 }, (row) => [index("vehicle_events_permit").on(row.vehicleId, row.version)]);
+
+export const dailyNotifications = pgTable("daily_notifications", {
+  id: uuid().defaultRandom().primaryKey(),
+  employeeId: uuid("employee_id").notNull().references(() => companyUsers.id),
+  permitId: uuid("permit_id"),
+  vehicleId: uuid("vehicle_id").references(() => vehiclePermits.id, { onDelete: "cascade" }),
+  revision: integer().notNull(),
+  kind: text().$type<import("../daily-notifications.js").NoticeKind>().notNull(),
+  eventId: uuid("event_id").notNull(),
+  dueAt: instant("due_at").notNull(),
+  seenAt: instant("seen_at"),
+  push: boolean().notNull(),
+}, (row) => [
+  foreignKey({ columns: [row.permitId, row.revision], foreignColumns: [dailyPermitRevisions.permitId, dailyPermitRevisions.revision] }).onDelete("cascade"),
+  check("notification_subject", sql`num_nonnulls(${row.permitId}, ${row.vehicleId}) = 1`),
+  uniqueIndex("vehicle_notification_event").on(row.employeeId, row.vehicleId, row.eventId)
+    .where(sql`${row.vehicleId} is not null and ${row.kind} <> 'vehicle_gate'`),
+  uniqueIndex("vehicle_notification_gate").on(row.employeeId, row.vehicleId, row.eventId).where(sql`${row.kind} = 'vehicle_gate'`),
+  index("vehicle_notification_subject").on(row.vehicleId, row.revision).where(sql`${row.vehicleId} is not null`),
+  uniqueIndex("daily_notifications_event").on(row.employeeId, row.permitId, row.revision, row.kind, row.eventId),
+  index("daily_notifications_inbox").on(row.employeeId, row.dueAt.desc()),
+  index("daily_notifications_due").on(row.dueAt).where(sql`${row.push}`),
+]);
+
+export const pushDevices = pgTable("push_devices", {
+  id: uuid().defaultRandom().primaryKey(),
+  employeeId: uuid("employee_id").notNull().references(() => companyUsers.id),
+  sessionId: text("session_id").notNull().unique().references(() => session.id, { onDelete: "cascade" }),
+  endpoint: text().unique().notNull(),
+  keys: jsonb().$type<{ auth: string; p256dh: string }>().notNull(),
+  enabledAt: instant("enabled_at").notNull(),
+  lastTestAt: instant("last_test_at"),
+}, (row) => [index("push_devices_employee").on(row.employeeId)]);
+
+export const pushDeliveries = pgTable("push_deliveries", {
+  id: uuid().defaultRandom().primaryKey(),
+  deviceId: uuid("device_id").notNull().references(() => pushDevices.id, { onDelete: "cascade" }),
+  noticeId: uuid("notice_id").references(() => dailyNotifications.id, { onDelete: "cascade" }),
+  nextAttempt: instant("next_attempt").notNull(),
+  readyAt: instant("ready_at"),
+  attempts: integer().default(0).notNull(),
+  outcome: text(),
+}, (row) => [
+  uniqueIndex("push_deliveries_event").on(row.deviceId, row.noticeId),
+  index("push_deliveries_pending").on(row.nextAttempt).where(sql`${row.outcome} is null`),
+]);

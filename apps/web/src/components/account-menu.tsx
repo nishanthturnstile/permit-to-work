@@ -1,6 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import type { ReadSetup200Account } from "@ptw/api-client";
-import { ChevronDown, LogOut, Settings, UserRound } from "lucide-react";
+import { ChevronDown, LogOut, Settings, Smartphone, UserRound } from "lucide-react";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { buttonVariants } from "@/components/ui/button";
 import {
@@ -19,6 +19,7 @@ export function AccountMenu({
   companyName,
   canManageCompany,
   signingOut,
+  onPhoneAlerts,
   onSignOut,
 }: {
   account?: ReadSetup200Account;
@@ -26,6 +27,7 @@ export function AccountMenu({
   companyName?: string;
   canManageCompany?: boolean;
   signingOut: boolean;
+  onPhoneAlerts?: () => void;
   onSignOut: () => void;
 }) {
   const name = account?.name.trim();
@@ -69,6 +71,14 @@ export function AccountMenu({
             </DropdownMenuGroup>
             <DropdownMenuSeparator />
           </>
+        )}
+        {onPhoneAlerts && (
+          <DropdownMenuItem
+            className="min-h-(--control-size) gap-2.5 px-2.5"
+            onClick={onPhoneAlerts}
+          >
+            <Smartphone aria-hidden="true" /> Phone alerts
+          </DropdownMenuItem>
         )}
         {canManageCompany && (
           <DropdownMenuItem

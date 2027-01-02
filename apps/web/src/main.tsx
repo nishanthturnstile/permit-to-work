@@ -71,7 +71,23 @@ const workspaceRoute = createRoute({
       search.requestView === "drafts" || search.requestView === "progress"
         ? search.requestView
         : undefined;
-    return { ...work, vehicle, fromVehicle, requestView };
+    const returnedDraft =
+      typeof search.returnedDraft === "string" && id.test(search.returnedDraft)
+        ? search.returnedDraft
+        : undefined;
+    const notificationQueue =
+      search.notificationQueue === "reviews" || search.notificationQueue === "requests"
+        ? search.notificationQueue
+        : undefined;
+    return {
+      ...work,
+      vehicle,
+      fromVehicle,
+      requestView,
+      returnedDraft,
+      notificationQueue,
+      changed: search.changed === true || undefined,
+    };
   },
 });
 const activationRoute = createRoute({ getParentRoute: () => rootRoute, path: "/user-activation" });

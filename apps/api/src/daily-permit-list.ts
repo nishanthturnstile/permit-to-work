@@ -265,7 +265,7 @@ export function scopedPermits(db: Reader, viewer: PermitAccess | CompanyPermitAc
 
 type ScopedPermits = ReturnType<typeof scopedPermits>["scoped"];
 
-function requesterAction(scoped: ScopedPermits, now: Date) {
+export function requesterAction(scoped: ScopedPermits, now: Date) {
   return sql<boolean>`(${scoped.canEditReturned} or (${scoped.canClose} and
     (${eq(scoped.status, "legacy_hold")} or ${lte(scoped.finishesAt, now)})))`;
 }
@@ -282,7 +282,7 @@ export function presentPermit(row: Omit<Static<typeof permitSummary>, "id" | "nu
   };
 }
 
-function scopedRequestDrafts(
+export function scopedRequestDrafts(
   tx: Reader, { member: { id: employeeId } }: PermitAccess,
   areaIdsWith: ReturnType<typeof scopedPermits>["areaIdsWith"],
 ) {

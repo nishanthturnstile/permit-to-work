@@ -87,3 +87,51 @@ docker compose up -d --wait
 ```
 
 Use the new password and enroll a fresh authenticator if MFA is required. Record the reason and a reference that can be correlated with the authorized operator's host access logs. Recovery automation uses protected standard input with `email`, `password`, `operator`, and `reason`.
+
+## Permit notifications
+
+The employee bell counts outstanding Daily Work Permit actions and, when Vehicle Entry is enabled, Security verification, Safety review, gate admission and intervention tasks. Opening an update marks it seen for that employee. Decisions stay in the existing permit screens. The base installation works without outbound internet and leaves phone delivery off. See the [notification plan](docs/implementation-plans/permit-notifications.md) for recipients and pilot checks.
+
+### Vehicle Entry
+
+On an installation with Daily Work Permit approvals enabled, set `PTW_VEHICLE_ENTRIES_ENABLED=true` to include Vehicle Entry in the bell. The optional push worker uses the same setting. Run `PTW_VEHICLE_ENTRIES_ENABLED=true node scripts/acceptance.mjs` for the vehicle handoff tests.
+
+Shared vehicle phone alerts are off until plant operations confirms duty coverage. Set `PTW_VEHICLE_DUTY_IDS` to the comma-separated employee UUIDs (`company_users.id`) of the current on-duty responders and recreate the worker with `docker compose up -d --no-deps --force-recreate push-worker` using the overlay below. Update that list at shift changes. Clear it and recreate the worker to suspend shared alerts. Each recipient still needs a valid session, an enabled phone and the relevant plant or area permissions. The list applies only to shared gate and vehicle intervention pushes. Named verification, named Safety review and requester notifications follow the permit workflow. In-app work remains available to all qualified employees.
+
+### Optional phone delivery
+
+Use the [push overlay](deploy/compose/push.yaml) with the built image after configuring the plant origin, clock, license, MFA and Daily Work Permit profile. Plant IT must allow outbound HTTPS from the worker to the supported push providers. The overlay adds outbound networking to the worker only. Apply destination restrictions at the site firewall. Phones also need access to their browser's push service and a route to the plant HTTPS origin to open a record.
+
+Generate a unique VAPID pair once per installation. The following command uses the installed application dependency, writes the private key without overwriting an existing file and prints only the public key. Run it with an absolute `PTW_LOCAL_DIR` and make the secret readable by the container's node user. Keep a protected backup of the pair.
+
+```sh
+pnpm --filter @ptw/api exec node --input-type=module -e '
+  import { generateVAPIDKeys } from "web-push";
+  import { writeFileSync } from "node:fs";
+  import { join } from "node:path";
+  const keys = generateVAPIDKeys();
+  writeFileSync(join(process.env.PTW_LOCAL_DIR, "push-private"), keys.privateKey, { flag: "wx", mode: 0o600 });
+  console.log(keys.publicKey);'
+```
+
+Persist the public key and real operator contact with the other installation settings. On Linux use the following Compose configuration for subsequent starts and upgrades.
+
+```sh
+export PTW_PUSH_PUBLIC_KEY='<installation public key>'
+export PTW_PUSH_SUBJECT='mailto:plant-it@example.com'
+export COMPOSE_FILE=deploy/compose/compose.yaml:deploy/compose/push.yaml
+docker compose config --quiet
+docker compose up -d --wait
+docker compose logs --tail 30 push-worker
+```
+
+Install the PWA on the phone. On iPhone or iPad, open it from the Home Screen on iOS or iPadOS 16.4 or later. Sign in, open **Account → Phone alerts**, choose **Enable alerts on this phone**, then **Send test alert**. Device registrations are bound to the signed-in session. Enable again after signing back in. Recreate the worker along with the API when changing MFA policy. Stop the worker during recovery or restore, and invalidate restored sessions before restarting it.
+
+Check pending delivery age and failures in PostgreSQL without exposing subscription endpoints or permit data.
+
+```sql
+SELECT coalesce(outcome, 'pending') AS state, count(*), min(next_attempt) AS earliest
+FROM push_deliveries GROUP BY outcome;
+```
+
+A provider acceptance does not confirm that a person saw an alert. Outstanding actions remain available through the app. Use the plant's stop-work procedure for urgent situations.

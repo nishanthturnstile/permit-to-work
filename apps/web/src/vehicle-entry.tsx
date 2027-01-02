@@ -157,6 +157,11 @@ function VehicleWarnings({ record }: { record: Record }) {
       {record.status === "held" && (
         <Message kind="warning">Vehicle entry and dependent work are on hold.</Message>
       )}
+      {record.admissionBlocked && !record.workInterrupted && (
+        <Message kind="warning">
+          Admission is blocked. Check the entry window and all linked work permits.
+        </Message>
+      )}
       {record.workInterrupted && (
         <Message kind="warning">
           {record.status === "admitted"
@@ -413,6 +418,7 @@ function VehicleReview({
 }
 
 export function VehicleEntryScreen({
+  changed,
   id,
   queue,
   employeeId,
@@ -420,6 +426,7 @@ export function VehicleEntryScreen({
   saved,
   onDecision,
 }: {
+  changed?: boolean;
   id: string;
   queue: Queue;
   employeeId: string;
@@ -476,6 +483,7 @@ export function VehicleEntryScreen({
       if (response.status !== 200) throw new Error(response.data.title);
       permitWriteConfirmed(response.headers);
       pending.current = undefined;
+      if (action !== "save") window.dispatchEvent(new Event("permit-changed"));
       if (action === "save" || action === "submit") {
         saved(action, response.data.id);
         return;
@@ -551,6 +559,11 @@ export function VehicleEntryScreen({
             Retry
           </Button>
         </div>
+      )}
+      {changed && record && (
+        <p role="status">
+          This vehicle permit changed since the alert. Showing its current status.
+        </p>
       )}
       {writeError && <Message kind="error">{writeError}</Message>}
       {notice && <Message kind="success">{notice}</Message>}
