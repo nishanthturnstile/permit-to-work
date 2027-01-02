@@ -358,12 +358,22 @@ export function registerDailyApprovals(
 
   routes.get("/api/permit-requests", {
     schema: { operationId: "listPermitRequests", querystring: permitRequestsQuery, response: { 200: permitRequests, ...failure } },
-  }, async (request) => listPermitRequests(db, await authorize(db, request), request.query));
+  }, async (request, reply) => {
+    const access = await authorize(db, request);
+    const { recheckAt, ...result } = await listPermitRequests(db, access, request.query);
+    if (recheckAt) reply.header("x-ptw-permit-recheck-in", String(Math.ceil(recheckAt - access.now.getTime())));
+    return result;
+  });
 
   routes.get("/api/permit-queues", {
     schema: { operationId: "listPermitQueue", querystring: permitQueueQuery, response: { 200: permitQueue, ...failure } },
-  }, async (request) => listPermitQueue(db, request.query.queue === "company-register"
-    ? await authorizeCompany(db, request) : await authorize(db, request), request.query));
+  }, async (request, reply) => {
+    const access = request.query.queue === "company-register"
+      ? await authorizeCompany(db, request) : await authorize(db, request);
+    const { recheckAt, ...result } = await listPermitQueue(db, access, request.query);
+    if (recheckAt) reply.header("x-ptw-permit-recheck-in", String(Math.ceil(recheckAt - access.now.getTime())));
+    return result;
+  });
 
   routes.get("/api/daily-permits/:id/:revision", {
     schema: {

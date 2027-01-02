@@ -1038,6 +1038,52 @@ test("AC-001: first access, local activation, durable settings and recovery", as
         await member.reload();
         await expect(member.getByRole("region", { name: "Drafts", exact: true })
           .getByRole("button", { name: /Check pump guard.*Draft.*Saved/ })).toBeVisible();
+        await test.step("Reopen previously visited permit queues from cache", async () => {
+          const requests = member.getByRole("navigation", { name: "Request status" });
+          const draftsTab = requests.getByRole("button", { name: /^Drafts/ });
+          const progressTab = requests.getByRole("button", { name: /^In progress/ });
+          const navigateTo = name => nav.getByRole("link", { name, exact: true }).click();
+          const ready = name => expect(member.getByRole("region", { name, exact: true })
+            .getByRole("status").first()).toHaveText(/^(0 permits|\d+–\d+ of \d+)$/);
+          await progressTab.click();
+          await ready("In progress");
+          await navigateTo("My Work");
+          await ready("Assigned");
+          await navigateTo("Register");
+          await ready("Open permits");
+          const historyTab = member.getByRole("navigation", { name: "Register views" })
+            .getByRole("button", { name: /^History/ });
+          await historyTab.click();
+          await ready("History");
+
+          const reads = [];
+          const trackRead = request => {
+            const path = new URL(request.url()).pathname;
+            if (request.method() === "GET" &&
+                ["/api/permit-requests", "/api/permit-queues", draftsPath].includes(path))
+              reads.push(path);
+          };
+          member.on("request", trackRead);
+          try {
+            await navigateTo("My Requests");
+            await expect(progressTab).toHaveAttribute("aria-pressed", "true");
+            await draftsTab.click();
+            await expect(member.getByRole("button", { name: /Check pump guard.*Draft.*Saved/ })).toBeVisible();
+            await progressTab.click();
+            await ready("In progress");
+            await navigateTo("My Work");
+            await ready("Assigned");
+            await navigateTo("Register");
+            await expect(historyTab).toHaveAttribute("aria-pressed", "true");
+            await ready("History");
+            await navigateTo("My Requests");
+            await draftsTab.click();
+            await ready("Drafts");
+            expect(reads).toEqual([]);
+          } finally {
+            member.off("request", trackRead);
+          }
+        });
         await captureReview(member, "my-requests-desktop");
         await member.getByText("Check pump guard").click();
         await expect(member.getByLabel("Work description")).toHaveValue("Check pump guard");
@@ -1139,6 +1185,7 @@ test("AC-001: first access, local activation, durable settings and recovery", as
           await other.getByLabel("New password", { exact: true }).fill(employeePassword);
           await other.getByLabel("Confirm password", { exact: true }).fill(employeePassword);
           await other.getByRole("button", { name: "Activate account", exact: true }).click();
+          await expect(other.getByText("Your password is set.", { exact: false })).toBeVisible();
           await other.getByRole("link", { name: "Go to sign in" }).click();
           await signIn(other, employeePassword, secondary.email);
           await enroll(other, employeePassword);
@@ -1371,9 +1418,8 @@ test("AC-001: first access, local activation, durable settings and recovery", as
               await expect(returnedReview).toBeFocused();
               expect((await decide(reviewer, request.id, 2, approve)).status()).toBe(409);
 
-              await member.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
               const needsAction = member.getByRole("region", { name: "Needs action", exact: true });
-              await expect(needsAction).toContainText("Edit and resubmit");
+              await expect(needsAction).toContainText("Edit and resubmit", { timeout: 3000 });
               await expect(needsAction.getByRole("button", { name: /Approve pump inspection.*Returned for changes/ })).toBeFocused();
               await expect(member.getByRole("button", { name: /Approve pump inspection/ })).toHaveCount(1);
               await captureReview(member, "action-inbox-requests-phone");
@@ -1667,11 +1713,18 @@ test("AC-001: first access, local activation, durable settings and recovery", as
                 expect((await post(page, grantPath + "/" + approvalRequesterGrant + "/revoke", { reason: "Verify closure requires current area access" })).status()).toBe(200);
                 expect((await post(member, noPhotoPath, command())).status()).toBe(403);
                 approvalRequesterGrant = await grant(profile.id, requesterRole.id);
-                sql(`update daily_permit_revisions set starts_at = now() - interval '2 minutes', finishes_at = now() - interval '1 minute' where permit_id = '${noPhotoId}'`);
+                sql(`update daily_permit_revisions set starts_at = now() - interval '2 minutes', finishes_at = now() + interval '5 seconds' where permit_id = '${noPhotoId}'`);
+                const elapsedRegister = await read(member, "/api/permit-queues?queue=register&status=elapsed&permitType=daily");
+                expect(elapsedRegister.status()).toBe(200);
+                expect(Number(elapsedRegister.headers()["x-ptw-permit-recheck-in"])).toBeGreaterThan(0);
+                await member.goto("/workspace#my-requests");
+                await expect(member.getByRole("region", { name: "In progress", exact: true })
+                  .getByRole("button", { name: /Close without completion photo.*Issued/ })).toBeVisible();
+                const elapsedGroup = member.getByRole("region", { name: "Needs action", exact: true });
+                await expect(elapsedGroup.getByRole("button", { name: /Close without completion photo.*Work window elapsed/ }))
+                  .toBeVisible({ timeout: 8000 });
                 const openWork = await (await read(member, permitPath + "?queue=register&status=open")).json();
                 expect(openWork.permits).toEqual([expect.objectContaining({ id: noPhotoId, windowElapsed: true })]);
-                await member.goto("/workspace#my-requests");
-                const elapsedGroup = member.getByRole("region", { name: "Needs action", exact: true });
                 await elapsedGroup.getByRole("button", { name: /Close without completion photo.*Work window elapsed.*Close if work is complete/ }).click();
                 await expect(member.getByRole("heading", { name: "Issued · Work window elapsed" })).toBeVisible();
                 await member.getByRole("button", { name: "Close permit", exact: true }).click();

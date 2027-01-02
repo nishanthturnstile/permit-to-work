@@ -1,4 +1,4 @@
-import { and, asc, count, desc, eq, inArray, lte, notInArray, or, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, gt, inArray, lte, notInArray, or, sql } from "drizzle-orm";
 import { Type, type Static } from "typebox";
 import {
   activePermitGrants, approvalCoverage, closablePermitStatuses, missingApprovalCoverage,
@@ -71,7 +71,7 @@ export async function listPermitQueue(
 ) {
   if (query.from && query.through && query.from > query.through)
     throw new Problem(400, "REGISTER_WINDOW", "Choose an end date on or after the start date");
-  return db.transaction(async (tx): Promise<Static<typeof permitQueue>> => {
+  return db.transaction(async (tx): Promise<Static<typeof permitQueue> & { recheckAt?: number }> => {
     const employeeId = "member" in viewer ? viewer.member.id : viewer.employeeId;
     const work = query.queue === "my-work";
     const admin = query.queue === "company-register";
@@ -144,7 +144,27 @@ export async function listPermitQueue(
     const counts: Record<View, number> = {
       assigned: 0, attention: 0, reviewed: 0, open: 0, held: 0, history: 0, pending: 0, all: 0,
     };
-    for (const group of await tx.select({ view: keys.view, total: count() }).from(keys).groupBy(keys.view)) {
+    // Permits that have yet to enter the elapsed filter are absent from the grouped query.
+    let recheckAt = vehicles?.recheckAt ?? Infinity;
+    if (allowDaily && query.status === "elapsed") {
+      const [next] = await tx.select({
+        time: sql<number | null>`extract(epoch from min(${scoped.finishesAt})) * 1000`.mapWith(Number),
+      }).from(scoped).where(and(
+        permitPageFilters(scoped, { ...query, status: undefined }, viewer.now),
+        inArray(scoped.status, [...closablePermitStatuses]),
+        gt(scoped.finishesAt, viewer.now),
+      ));
+      if (next?.time != null) recheckAt = Math.min(recheckAt, next.time);
+    }
+    const groups = await tx.select({
+      view: keys.view,
+      total: count(),
+      nextDue: sql<number | null>`extract(epoch from min(${keys.dueAt})
+        filter (where ${keys.dueAt} > ${viewer.now.toISOString()}::timestamptz)) * 1000`.mapWith(Number),
+    }).from(keys).groupBy(keys.view);
+    for (const group of groups) {
+      if (group.nextDue !== null && group.view !== "reviewed" && group.view !== "history")
+        recheckAt = Math.min(recheckAt, group.nextDue);
       counts[group.view] = group.total;
       counts.all += group.total;
     }
@@ -194,6 +214,7 @@ export async function listPermitQueue(
     const choices = [...currentChoices, ...pastChoices];
     return {
       employeeId, serverTime: viewer.now.toISOString(), view, counts, total, page, pageSize, records,
+      recheckAt: Number.isFinite(recheckAt) ? recheckAt : undefined,
       plants: mergedChoices([...choices.map(({ plantId, plant }) => ({ id: plantId, name: plant })), ...(vehicles?.plants ?? [])]),
       areas: mergedChoices([...choices.map(({ id, name, plantId }) => ({ id, name, plantId })), ...(vehicles?.areas ?? [])]),
     };

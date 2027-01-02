@@ -5,7 +5,9 @@ import {
   useState,
   useSyncExternalStore,
   type ReactNode,
+  type RefObject,
 } from "react";
+import { skipToken, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLocation, useNavigate } from "@tanstack/react-router";
 import {
   ArrowDown,
@@ -52,6 +54,7 @@ import {
 import { vehicleTime } from "./vehicle-form";
 import { MyRequests, type RequestType, type RequestView } from "./my-requests";
 import { PermitQueueViews } from "./permit-queue-views";
+import { permitCacheKey, permitCacheOptions, permitWriteConfirmed } from "./permit-cache";
 import "./daily-permit.css";
 import "./permit-detail.css";
 
@@ -86,6 +89,12 @@ type RequestCriteria = {
   searchView?: RequestView;
 };
 const firstRequestCriteria: RequestCriteria = { q: "", page: 1 };
+export type QueueViewPosition = {
+  criteria: RequestCriteria;
+  browseView?: BrowseView;
+  filters: Filters;
+  page: number;
+};
 const wideWorkspace = () => window.matchMedia("(min-width: 82rem)");
 function subscribeToWorkspaceWidth(update: () => void) {
   const query = wideWorkspace();
@@ -95,6 +104,37 @@ function subscribeToWorkspaceWidth(update: () => void) {
 const hasWideWorkspace = () => wideWorkspace().matches;
 const rowId = (id: string) => "permit-row-" + id;
 const reviewedRowId = ({ id, revision }: PermitKey) => `permit-reviewed-${id}-${revision}`;
+
+type QueuePage<Result> = { result: Result; expiresAt: number };
+
+function queuePage<Result>(result: Result, headers: Headers): QueuePage<Result> {
+  const duration = Number(headers.get("x-ptw-permit-recheck-in"));
+  return { result, expiresAt: duration > 0 ? Date.now() + duration : Infinity };
+}
+
+const queueCacheOptions = {
+  ...permitCacheOptions,
+  staleTime: (query: { state: { data?: QueuePage<unknown>; dataUpdatedAt: number } }) =>
+    query.state.data ? Math.max(0, query.state.data.expiresAt - query.state.dataUpdatedAt) : 0,
+  refetchOnWindowFocus: true,
+  refetchOnReconnect: true,
+} as const;
+
+async function debouncePermitSearch(search: string | undefined, signal: AbortSignal) {
+  if (!search?.trim()) return;
+  signal.throwIfAborted();
+  await new Promise<void>((resolve, reject) => {
+    const stop = () => {
+      window.clearTimeout(timer);
+      reject(signal.reason);
+    };
+    const timer = window.setTimeout(() => {
+      signal.removeEventListener("abort", stop);
+      resolve();
+    }, 160);
+    signal.addEventListener("abort", stop, { once: true });
+  });
+}
 
 function focusedInboxRow() {
   const active = document.activeElement;
@@ -207,6 +247,7 @@ export function DailyPermitRecords({
   empty,
   openDraft,
   vehicleEntry,
+  queueViews,
 }: {
   queue: ListDailyPermitsParams["queue"];
   employeeId: string;
@@ -221,18 +262,20 @@ export function DailyPermitRecords({
   empty?: ReactNode;
   openDraft?: (id: string, source?: HTMLButtonElement) => void;
   vehicleEntry?: boolean;
+  queueViews?: RefObject<Map<ListDailyPermitsParams["queue"], QueueViewPosition>>;
 }) {
   const companyRegister = queue === "company-register";
   const browse = queue !== "my-requests";
   const work = queue === "my-work";
   const navigate = useNavigate({ from: "/workspace" });
+  const location = useLocation();
   const {
     permit: linkedId,
     revision: linkedRevision,
     vehicle,
     fromVehicle,
     requestView: initialRequestView,
-  } = useLocation().search as {
+  } = location.search as {
     permit?: string;
     revision?: number;
     vehicle?: string;
@@ -251,21 +294,19 @@ export function DailyPermitRecords({
   const refreshFocus = useRef<string>(undefined);
   const editorOpen = !!editor;
   const generation = useRef(0);
-  const [list, setList] = useState<BrowseQueue>();
-  const [browseView, setBrowseView] = useState<BrowseView>();
-  const [inbox, setInbox] = useState<RequestInbox>();
-  const [criteria, setCriteria] = useState<RequestCriteria>(() => ({
-    ...firstRequestCriteria,
-    view: initialRequestView,
-  }));
+  const [previousView] = useState(() => queueViews?.current.get(queue));
+  const [browseView, setBrowseView] = useState<BrowseView | undefined>(previousView?.browseView);
+  const [criteria, setCriteria] = useState<RequestCriteria>(() =>
+    initialRequestView
+      ? { ...firstRequestCriteria, view: initialRequestView }
+      : (previousView?.criteria ?? firstRequestCriteria),
+  );
   const requestView = criteria.q.trim() ? (criteria.searchView ?? "all") : criteria.view;
   const requestType = vehicleEntry ? criteria.permitType : undefined;
-  const [facets, setFacets] = useState<Pick<BrowseQueue, "plants" | "areas">>();
   const [requestSelection, setRequestSelection] = useState<PermitKey>();
   const [record, setRecord] = useState<Permit>();
-  const [filters, setFilters] = useState<Filters>(emptyFilters);
-  const [page, setPage] = useState(1);
-  const [listError, setListError] = useState("");
+  const [filters, setFilters] = useState<Filters>(previousView?.filters ?? emptyFilters);
+  const [page, setPage] = useState(previousView?.page ?? 1);
   const [recordError, setRecordError] = useState("");
   const [recordVerified, setRecordVerified] = useState(true);
   const [previousReachable, setPreviousReachable] = useState(reachable);
@@ -275,7 +316,7 @@ export function DailyPermitRecords({
   }
   const [notice, setNotice] = useState("");
   const [refresh, setRefresh] = useState(0);
-  const [clock, setClock] = useState<{ server: number; observed: number }>();
+  const [recordClock, setRecordClock] = useState<{ server: number; observed: number }>();
   const [checkedThrough, setCheckedThrough] = useState(0);
   const [previousEditorOpen, setPreviousEditorOpen] = useState(editorOpen);
   if (previousEditorOpen !== editorOpen) {
@@ -283,7 +324,6 @@ export function DailyPermitRecords({
     if (editorOpen) {
       setRequestSelection(undefined);
       setRecord(undefined);
-      setInbox(undefined);
     } else if (editorResult && !browse) {
       setCriteria({
         ...firstRequestCriteria,
@@ -298,29 +338,100 @@ export function DailyPermitRecords({
     ? undefined
     : (linkedRevision ?? (browse ? undefined : requestSelection?.revision));
   const selected = !!selectedId && !!selectedRevision;
+  const queryClient = useQueryClient();
+  const scopeKey = [...permitCacheKey, employeeId];
+  const listParams = {
+    ...filters,
+    permitType: vehicleEntry ? filters.permitType : undefined,
+    queue,
+    view: browseView,
+    page: String(page),
+  } as const;
+  const inboxParams = {
+    view: requestView,
+    q: criteria.q.trim() || undefined,
+    permitType: requestType,
+    page: String(criteria.page),
+  } as const;
+  const listQuery = useQuery({
+    ...queueCacheOptions,
+    queryKey: [...scopeKey, "queue", listParams],
+    enabled: browse && reachable && !editorOpen && !vehicleId && (!selected || split),
+    queryFn:
+      queue === "my-requests"
+        ? skipToken
+        : async ({ signal }) => {
+            await debouncePermitSearch(listParams.q, signal);
+            const response = await listPermitQueue({ ...listParams, queue }, { signal });
+            if (response.status !== 200) throw new Error(response.data.title);
+            const data = response.data;
+            if (data.employeeId !== employeeId) throw new Error("Your workspace access changed.");
+            signal.throwIfAborted();
+            const result = queuePage(data, response.headers);
+            refreshFocus.current = focusedInboxRow();
+            if (data.view !== listParams.view || data.page !== page) {
+              queryClient.setQueryData(
+                [...scopeKey, "queue", { ...listParams, view: data.view, page: String(data.page) }],
+                result,
+              );
+            }
+            return result;
+          },
+  });
+  const inboxQuery = useQuery({
+    ...queueCacheOptions,
+    queryKey: [...scopeKey, "requests", inboxParams],
+    enabled: !browse && reachable && !editorOpen && !vehicleId && !selected,
+    queryFn: async ({ signal }) => {
+      await debouncePermitSearch(inboxParams.q, signal);
+      const response = await listPermitRequests(inboxParams, { signal });
+      if (response.status !== 200) throw new Error(response.data.title);
+      const data = response.data;
+      if (data.employeeId !== employeeId) throw new Error("Your workspace access changed.");
+      signal.throwIfAborted();
+      const result = queuePage(data, response.headers);
+      refreshFocus.current = focusedInboxRow();
+      if (data.view !== inboxParams.view || data.page !== criteria.page) {
+        queryClient.setQueryData(
+          [...scopeKey, "requests", { ...inboxParams, view: data.view, page: String(data.page) }],
+          result,
+        );
+      }
+      return result;
+    },
+  });
+  const activeQuery = browse ? listQuery : inboxQuery;
+  const list = listQuery.isError ? undefined : listQuery.data?.result;
+  const inbox = inboxQuery.isError ? undefined : inboxQuery.data?.result;
+  const [lastList, setLastList] = useState(list);
+  if (list && list !== lastList) setLastList(list);
+  const listError = activeQuery.error?.message;
+  const listServerTime = activeQuery.data?.result.serverTime;
+  const facets = listQuery.isError ? undefined : (list ?? lastList);
+  if (list && list.page !== page) {
+    setBrowseView(list.view);
+    setPage(list.page);
+  }
+  if (inbox && inbox.page !== criteria.page) {
+    setCriteria({
+      ...criteria,
+      page: inbox.page,
+      ...(inbox.view !== "all" && { view: inbox.view, searchView: inbox.view }),
+    });
+  }
+  useLayoutEffect(() => {
+    queueViews?.current.set(queue, { criteria, browseView, filters, page });
+  }, [browseView, criteria, filters, page, queue, queueViews]);
   const shownRecord =
     record?.id === selectedId && record?.revision === selectedRevision ? record : undefined;
-  const cutoffReached = (permit: Summary) => Date.parse(permit.finishesAt) <= checkedThrough;
-  const timeCandidates = [
-    ...(list?.records.flatMap((row) => (row.kind === "permit" ? [row.permit] : [])) ?? []),
-    ...(inbox?.records.flatMap((row) => (row.kind === "permit" ? [row.permit] : [])) ?? []),
-    ...(shownRecord ? [shownRecord] : []),
-  ]
-    .filter(({ status }) => status === "approved" || status === "area_owner" || status === "safety")
-    .map(({ finishesAt }) => Date.parse(finishesAt))
-    .filter((time) => time > checkedThrough);
-  const vehicleCutoffs =
-    list?.records
-      .flatMap((row) =>
-        row.kind === "vehicle" && row.view !== "reviewed" && row.vehicle.window
-          ? [Date.parse(row.vehicle.window.finish)]
-          : [],
-      )
-      .filter((time) => time > checkedThrough) ?? [];
-  const boundary = Math.min(...timeCandidates, ...vehicleCutoffs);
+  const queueCheckedThrough = listServerTime ? Date.parse(listServerTime) : 0;
+  const cutoffReached = (permit: Summary) =>
+    Date.parse(permit.finishesAt) <= Math.max(checkedThrough, queueCheckedThrough);
+  const detailBoundary = shownRecord ? Date.parse(shownRecord.finishesAt) : Infinity;
+  const boundary = selected && detailBoundary > checkedThrough ? detailBoundary : Infinity;
   useEffect(() => {
-    if (!reachable || !clock || !Number.isFinite(boundary)) return;
-    const delay = boundary - clock.server - (performance.now() - clock.observed);
+    if (!reachable || !recordClock || !Number.isFinite(boundary)) return;
+    const delay = boundary - recordClock.server - (performance.now() - recordClock.observed);
     const timer = window.setTimeout(
       () => {
         setCheckedThrough((value) => Math.max(value, boundary));
@@ -329,141 +440,29 @@ export function DailyPermitRecords({
       Math.max(0, delay),
     );
     return () => window.clearTimeout(timer);
-  }, [boundary, clock, reachable]);
+  }, [boundary, reachable, recordClock]);
 
+  const expiresAt = activeQuery.data?.expiresAt;
+  const readQueue = activeQuery.refetch;
+  const queueActive = reachable && !editorOpen && !vehicleId && (!selected || split);
   useEffect(() => {
-    if (!clock || !reachable) return;
-    function onVisible() {
-      if (document.visibilityState !== "visible" || !clock) return;
-      const estimate = clock.server + (performance.now() - clock.observed);
-      setCheckedThrough((value) => Math.max(value, estimate));
-      setRefresh((value) => value + 1);
-    }
-    document.addEventListener("visibilitychange", onVisible);
-    return () => document.removeEventListener("visibilitychange", onVisible);
-  }, [clock, reachable]);
-
-  useEffect(() => {
-    if (queue === "my-requests" || !reachable || editorOpen || vehicleId || (selected && !split))
+    if (
+      !queueActive ||
+      activeQuery.isError ||
+      activeQuery.isFetching ||
+      expiresAt === undefined ||
+      !Number.isFinite(expiresAt)
+    )
       return;
-    const abort = new AbortController();
-    const readGeneration = generation.current;
-    const timer = window.setTimeout(() => {
-      const observed = performance.now();
-      listPermitQueue(
-        {
-          ...filters,
-          permitType: vehicleEntry ? filters.permitType : undefined,
-          queue,
-          view: browseView,
-          page: String(page),
-        },
-        { signal: abort.signal },
-      )
-        .then((response) => {
-          if (abort.signal.aborted || generation.current !== readGeneration) return;
-          if (response.status !== 200) throw new Error(response.data.title);
-          if (response.data.employeeId !== employeeId)
-            throw new Error("Your workspace access changed.");
-          const data = response.data;
-          refreshFocus.current = focusedInboxRow();
-          setList(data);
-          setFacets(data);
-          setListError("");
-          if (data.page !== page) setPage(data.page);
-          const server = Date.parse(data.serverTime);
-          setClock({ server, observed });
-          setCheckedThrough((value) => Math.max(value, server));
-        })
-        .catch((error: unknown) => {
-          if (abort.signal.aborted || generation.current !== readGeneration) return;
-          setList(undefined);
-          setFacets(undefined);
-          setListError(
-            error instanceof Error ? error.message : "Could not load the permit records.",
-          );
-        });
-    }, 160);
-    return () => {
-      window.clearTimeout(timer);
-      abort.abort();
-    };
-  }, [
-    browseView,
-    editorOpen,
-    employeeId,
-    filters,
-    page,
-    queue,
-    reachable,
-    refresh,
-    selected,
-    split,
-    vehicleEntry,
-    vehicleId,
-    verifiedAt,
-  ]);
+    const delay = expiresAt - Date.now();
+    if (delay > 2147483647) return;
+    const timer = window.setTimeout(() => void readQueue(), Math.max(0, delay + 20));
+    return () => window.clearTimeout(timer);
+  }, [activeQuery.isError, activeQuery.isFetching, expiresAt, queueActive, readQueue]);
 
   useLayoutEffect(() => {
     if (editorOpen && editorOrigin) listPosition.current = editorOrigin;
   }, [editorOpen, editorOrigin]);
-
-  useEffect(() => {
-    if (browse || !reachable || selected || vehicleId || editorOpen) return;
-    const abort = new AbortController();
-    const readGeneration = generation.current;
-    const timer = window.setTimeout(() => {
-      const observed = performance.now();
-      listPermitRequests(
-        {
-          view: requestView,
-          q: criteria.q.trim() || undefined,
-          permitType: requestType,
-          page: String(criteria.page),
-        },
-        { signal: abort.signal },
-      )
-        .then((response) => {
-          if (abort.signal.aborted || generation.current !== readGeneration) return;
-          if (response.status !== 200) throw new Error(response.data.title);
-          if (response.data.employeeId !== employeeId)
-            throw new Error("Your workspace access changed.");
-          const data = response.data;
-          refreshFocus.current = focusedInboxRow();
-          setInbox(data);
-          setListError("");
-          if (data.page !== criteria.page)
-            setCriteria((current) => ({ ...current, page: data.page }));
-          const server = Date.parse(data.serverTime);
-          setClock({ server, observed });
-          setCheckedThrough((value) => Math.max(value, server));
-        })
-        .catch((error: unknown) => {
-          if (abort.signal.aborted || generation.current !== readGeneration) return;
-          setInbox(undefined);
-          setListError(
-            error instanceof Error ? error.message : "Could not load the permit records.",
-          );
-        });
-    }, 160);
-    return () => {
-      window.clearTimeout(timer);
-      abort.abort();
-    };
-  }, [
-    browse,
-    criteria.page,
-    criteria.q,
-    editorOpen,
-    employeeId,
-    reachable,
-    refresh,
-    requestType,
-    requestView,
-    selected,
-    vehicleId,
-    verifiedAt,
-  ]);
 
   useEffect(() => {
     if (!reachable || editorOpen || !selectedId || !selectedRevision) return;
@@ -481,7 +480,7 @@ export function DailyPermitRecords({
         if (response.status === 200 && response.data.employeeId === employeeId) {
           setRecord(response.data);
           const server = Date.parse(response.data.serverTime);
-          setClock({ server, observed });
+          setRecordClock({ server, observed });
           setCheckedThrough((value) => Math.max(value, server));
           setRecordVerified(true);
           setRecordError("");
@@ -527,7 +526,8 @@ export function DailyPermitRecords({
     const position = listPosition.current;
     const trigger = document.getElementById(position.id);
     if (selected && !trigger?.matches(".permit-new-request")) return;
-    if (trigger instanceof HTMLButtonElement && trigger.disabled) return;
+    // A cached page can appear before the updated row is available to receive focus.
+    if (!(trigger instanceof HTMLButtonElement) || trigger.disabled) return;
     const frame = window.requestAnimationFrame(() => {
       listPosition.current = undefined;
       window.scrollTo(0, position.top);
@@ -541,7 +541,6 @@ export function DailyPermitRecords({
     if (next && !selected)
       listPosition.current = { id: originId ?? rowId(next.id), top: window.scrollY };
     if (next && !split) window.scrollTo(0, 0);
-    if (next && !browse) setInbox(undefined);
     setRecord(undefined);
     setRecordError("");
     if (browse || linkedId) {
@@ -562,16 +561,12 @@ export function DailyPermitRecords({
     )
       setBrowseView(undefined);
     setFilters((current) => ({ ...current, ...changes }));
-    setList(undefined);
-    setListError("");
     setPage(1);
   }
 
   function chooseBrowseView(view: BrowseView) {
     if (view === (list?.view ?? browseView)) return;
     setBrowseView(view);
-    setList(undefined);
-    setListError("");
     setFilters((current) => (current.status ? { ...current, status: undefined } : current));
     setPage(1);
   }
@@ -674,8 +669,6 @@ export function DailyPermitRecords({
   }
 
   function updateRequests(changes: Partial<RequestCriteria>) {
-    setInbox(undefined);
-    setListError("");
     setCriteria((current) => ({ ...current, page: 1, ...changes }));
   }
 
@@ -714,7 +707,6 @@ export function DailyPermitRecords({
           }
           onClick={() => {
             setNotice("");
-            setInbox(undefined);
             listPosition.current = { id: rowId(vehicle.id), top: window.scrollY };
             window.scrollTo(0, 0);
             openVehicle(vehicle.id);
@@ -756,7 +748,6 @@ export function DailyPermitRecords({
           identity={vehicle.number}
           onClick={() => {
             setNotice("");
-            setList(undefined);
             listPosition.current = { id, top: window.scrollY };
             window.scrollTo(0, 0);
             openVehicle(vehicle.id);
@@ -791,7 +782,7 @@ export function DailyPermitRecords({
       {listError && (
         <div className="grid justify-items-start gap-3">
           <Message kind="error">{listError}</Message>
-          <Button variant="outline" onClick={retry}>
+          <Button variant="outline" onClick={() => void activeQuery.refetch()}>
             Retry
           </Button>
         </div>
@@ -823,13 +814,11 @@ export function DailyPermitRecords({
           onPage={(next) => {
             setBrowseView(list?.view);
             setPage(next);
-            setList(undefined);
             requestHeading.current?.focus();
           }}
           clearFilters={() => {
             setFilters(emptyFilters);
             setBrowseView(undefined);
-            setList(undefined);
             setPage(1);
           }}
         >
@@ -886,7 +875,6 @@ export function DailyPermitRecords({
             ? (action) => {
                 setBrowseView(action === "hold" ? "attention" : "reviewed");
                 setPage(1);
-                setList(undefined);
                 listPosition.current = { id: rowId(vehicleId), top: 0 };
               }
             : undefined
@@ -1003,6 +991,7 @@ export function DailyPermitRecords({
         }
         openReturned={openDraft}
         onIntervened={(status) => {
+          window.dispatchEvent(new Event("permit-changed"));
           generation.current += 1;
           if (!browse)
             updateRequests({
@@ -1017,8 +1006,8 @@ export function DailyPermitRecords({
           retry();
         }}
         onClosed={(closedAt, actorName, photo) => {
+          window.dispatchEvent(new Event("permit-changed"));
           generation.current += 1;
-          setList(undefined);
           if (!browse) updateRequests({ view: "history", searchView: "history" });
           setRecord((current) =>
             current && current.id === shownRecord.id && current.revision === shownRecord.revision
@@ -1038,11 +1027,11 @@ export function DailyPermitRecords({
           retry();
         }}
         onDecision={(status) => {
+          window.dispatchEvent(new Event("permit-changed"));
           setNotice(outcomes[status] ?? "");
           generation.current += 1;
           setPage(1);
           setBrowseView("reviewed");
-          setList(undefined);
           listPosition.current = { id: reviewedRowId(shownRecord), top: 0 };
           select();
           retry();
@@ -1156,8 +1145,10 @@ function PermitRecord({
     setError("");
     try {
       const result = await decideDailyPermit(permit.id, String(permit.revision), body);
-      if (result.status === 200) onDecision(result.data.status);
-      else if (result.status === 503) {
+      if (result.status === 200) {
+        permitWriteConfirmed(result.headers);
+        onDecision(result.data.status);
+      } else if (result.status === 503) {
         setPending(body);
         setError(result.data.title);
       } else {

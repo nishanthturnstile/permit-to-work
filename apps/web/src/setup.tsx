@@ -26,6 +26,7 @@ import { onlineManager, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useLocation, useNavigate } from "@tanstack/react-router";
 import { createAuthClient } from "better-auth/react";
 import { twoFactorClient } from "better-auth/client/plugins";
+import { permitCacheKey, usePermitCacheSync } from "./permit-cache";
 import { QRCodeSVG } from "qrcode.react";
 import { Message } from "@/components/message";
 import { Help } from "@/components/help";
@@ -844,6 +845,11 @@ export function Setup() {
   const companyAdminId = stage === "company" ? state.data?.companyAdminId : undefined;
   const clientAdmin = !!companyAdminId;
   const employeeAccess = stage === "member" ? state.data?.employeeWorkspace : undefined;
+  usePermitCacheSync(
+    employeeAccess?.employeeId ?? companyAdminId,
+    clientAdmin,
+    path === "/workspace" && !unverified,
+  );
   const employeeHome = employeeAccess && employeeHomeTab(employeeAccess).id;
   const providerSetup = challenge ? undefined : state.data?.providerSetup;
   useEffect(() => {
@@ -877,6 +883,7 @@ export function Setup() {
       if (result.error) throw new Error("Sign-out could not be confirmed. Try again.");
       setChallenge(false);
       queryClient.removeQueries({ queryKey: ["company"] });
+      queryClient.removeQueries({ queryKey: permitCacheKey });
       queryClient.setQueryData(["setup"], { stage: "sign-in" });
       await state.refetch();
     } catch (error) {

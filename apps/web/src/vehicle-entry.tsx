@@ -1,3 +1,4 @@
+import { permitWriteConfirmed } from "./permit-cache";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { ArrowLeft, Check, ClipboardCheck, FilePenLine, Pause, Plus, Truck, X } from "lucide-react";
@@ -473,6 +474,7 @@ export function VehicleEntryScreen({
     try {
       const response = await actOnVehicleEntry(id === "new" ? createdId : id, body);
       if (response.status !== 200) throw new Error(response.data.title);
+      permitWriteConfirmed(response.headers);
       pending.current = undefined;
       if (action === "save" || action === "submit") {
         saved(action, response.data.id);

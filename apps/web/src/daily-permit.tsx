@@ -1,3 +1,4 @@
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useBlocker, useLocation, useNavigate } from "@tanstack/react-router";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { ArrowLeft, ArrowRight, Eye, Plus } from "lucide-react";
@@ -28,7 +29,8 @@ import {
 import { WorksiteCamera } from "./worksite-camera";
 import { dailySafety, SafetyEditor, SafetyReview } from "./daily-safety";
 import { DailyReview, type MissingField } from "./daily-review";
-import { DailyPermitRecords } from "./daily-permit-records";
+import { DailyPermitRecords, type QueueViewPosition } from "./daily-permit-records";
+import { permitCacheKey, permitCacheOptions, permitWriteConfirmed } from "./permit-cache";
 import { RequiredLabel } from "./daily-required-label";
 import "./daily-permit.css";
 
@@ -139,13 +141,30 @@ export function DailyPermitWorkspace({
   const navigate = useNavigate({ from: "/workspace" });
   const search = useLocation().search;
   const draftRead = useRef<AbortController>(null);
-  const [loadedAt, setLoadedAt] = useState(Date.now);
-  const [directory, setDirectory] = useState<Directory>();
+  const queueViews = useRef(
+    new Map<Parameters<typeof DailyPermitRecords>[0]["queue"], QueueViewPosition>(),
+  );
+  const queryClient = useQueryClient();
+  const directoryQuery = useQuery({
+    ...permitCacheOptions,
+    queryKey: [...permitCacheKey, access.employeeId, "draft-directory"],
+    enabled: reachable && needsDirectory,
+    queryFn: async ({ signal }) => {
+      const response = await listDailyDrafts({ signal });
+      if (response.status === 200 && response.data.requesterId === access.employeeId)
+        return response.data;
+      if (response.status === 200 || response.status === 401 || response.status === 403)
+        throw new Error("Your workspace access changed. Check your connection and try again.");
+      throw new Error(response.data.title);
+    },
+  });
+  const directory = directoryQuery.isError ? undefined : directoryQuery.data;
+  const loadedAt = directoryQuery.dataUpdatedAt;
+  const directoryError = directoryQuery.error?.message;
   const [openDraft, setOpenDraft] = useState<OpenDraft>();
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const [saved, setSaved] = useState<{ message: string; view?: "drafts" | "progress" }>();
-  const [refresh, setRefresh] = useState(0);
   const [previousQueue, setPreviousQueue] = useState(queue);
   if (previousQueue !== queue) {
     setPreviousQueue(queue);
@@ -154,37 +173,11 @@ export function DailyPermitWorkspace({
     setSaved(undefined);
   }
   useEffect(() => () => draftRead.current?.abort(), [queue]);
-  useEffect(() => {
-    if (!reachable || !needsDirectory) return;
-    let cancelled = false;
-    listDailyDrafts()
-      .then((response) => {
-        if (cancelled) return;
-        if (response.status === 200 && response.data.requesterId === access.employeeId) {
-          const directory = response.data;
-          setLoadedAt(Date.now());
-          setDirectory(directory);
-          setOpenDraft((open) =>
-            open?.draft.areaId && !directory.areas.some((area) => area.id === open.draft.areaId)
-              ? undefined
-              : open,
-          );
-          setError("");
-        } else if (response.status === 200 || response.status === 401 || response.status === 403) {
-          setDirectory(undefined);
-          setOpenDraft(undefined);
-          setError("Your workspace access changed. Check your connection and try again.");
-        } else setError(response.data.title);
-      })
-      .catch(() => {
-        if (!cancelled) setError("Could not load your drafts.");
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [access.employeeId, needsDirectory, refresh, reachable, verifiedAt]);
   const openAreaLost =
-    openDraft?.draft.areaId && !access.draftAreaIds.includes(openDraft.draft.areaId);
+    openDraft?.draft.areaId &&
+    (!access.draftAreaIds.includes(openDraft.draft.areaId) ||
+      (directory && !directory.areas.some((area) => area.id === openDraft.draft.areaId)));
+  if (openAreaLost) setOpenDraft(undefined);
   const open = useCallback(
     async (id: string, source?: HTMLButtonElement) => {
       const position = source ? { id: source.id, top: window.scrollY } : undefined;
@@ -200,7 +193,7 @@ export function DailyPermitWorkspace({
           const { sampleChecksReplaced, unitNeedsSelection, ...draft } = response.data;
           setOpenDraft({ draft, origin: position, sampleChecksReplaced, unitNeedsSelection });
         } else if (response.status === 200 || response.status === 403) {
-          setRefresh((value) => value + 1);
+          void queryClient.invalidateQueries({ queryKey: [...permitCacheKey, access.employeeId] });
         } else setError(response.data.title);
       } catch {
         if (!controller.signal.aborted) setError("Could not reopen the draft. Try again.");
@@ -211,7 +204,7 @@ export function DailyPermitWorkspace({
         }
       }
     },
-    [access.employeeId],
+    [access.employeeId, queryClient],
   );
   const returnedDraft = (search as { returnedDraft?: string }).returnedDraft;
   useEffect(() => {
@@ -245,8 +238,6 @@ export function DailyPermitWorkspace({
               : undefined;
           setSaved(message ? { message, view } : undefined);
           setOpenDraft(undefined);
-          setDirectory(undefined);
-          setRefresh((n) => n + 1);
         }}
       />
     ) : undefined;
@@ -281,6 +272,7 @@ export function DailyPermitWorkspace({
     <DailyPermitRecords
       key={queue}
       queue={queue}
+      queueViews={queueViews}
       vehicleEntry={access.vehicleEntry}
       employeeId={access.employeeId}
       reachable={reachable}
@@ -296,10 +288,16 @@ export function DailyPermitWorkspace({
       empty={!requests || (directory && scopedAreas.length > 0) ? empty : undefined}
       intro={
         <>
-          {needsDirectory && error && (
+          {needsDirectory && (error || directoryError) && (
             <>
-              <Message kind="error">{error}</Message>
-              <Button variant="outline" onClick={() => setRefresh((n) => n + 1)}>
+              <Message kind="error">{error || directoryError}</Message>
+              <Button
+                variant="outline"
+                onClick={() => {
+                  setError("");
+                  void directoryQuery.refetch();
+                }}
+              >
                 Retry
               </Button>
             </>
@@ -314,7 +312,9 @@ export function DailyPermitWorkspace({
           {directory && !scopedAreas.length && (
             <Message kind="info">No areas assigned for permit creation.</Message>
           )}
-          {requests && !directory && !error && <p role="status">Loading drafts…</p>}
+          {requests && !directory && !error && !directoryError && (
+            <p role="status">Loading drafts…</p>
+          )}
         </>
       }
     />
@@ -729,9 +729,10 @@ function Editor({
       const response = submissionId
         ? await submitDailyPermit({ submissionId, draft: request.draft })
         : await saveDailyDraft(request.draft);
-      if (response.status === 200)
+      if (response.status === 200) {
+        permitWriteConfirmed(response.headers);
         close(submissionId ? "Permit submitted to the Area Owner." : "Draft saved", !!submissionId);
-      else if (response.status === 503) {
+      } else if (response.status === 503) {
         setPendingWrite(request);
         setError(response.data.title + " " + unconfirmed);
       } else {

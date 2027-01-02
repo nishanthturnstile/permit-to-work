@@ -1,6 +1,7 @@
 import type { PoolClient } from "pg";
 import { drizzle } from "drizzle-orm/node-postgres";
 import { createApp } from "./app.js";
+import { createPermitChanges, permitChangeChannel } from "./permit-changes.js";
 import { mfaRequired, serverConfig } from "./config.js";
 import { databaseReady, openDatabase } from "./db/database.js";
 import { authenticationPolicy, session, verification } from "./db/schema.js";
@@ -11,6 +12,7 @@ const config = serverConfig();
 const requireMfa = mfaRequired();
 const keys = await loadVerificationKeys(config.keyFile);
 const { db, pool } = openDatabase();
+const permitChanges = createPermitChanges();
 let client: PoolClient | undefined;
 let closing = false;
 let retry: NodeJS.Timeout | undefined;
@@ -57,11 +59,21 @@ async function acquireLease() {
       leaseFailed = true;
       if (client !== lease) return;
       client = undefined;
+      permitChanges.restart();
       lease.release(true);
       scheduleLease();
     });
     const acquired = await acquirePolicyLease(candidate);
     if (closing || leaseFailed || !acquired) {
+      candidate.release(true);
+      scheduleLease();
+      return;
+    }
+    lease.on("notification", ({ channel, payload }) => {
+      if (channel === permitChangeChannel && payload) permitChanges.receive(payload);
+    });
+    await lease.query("listen " + permitChangeChannel);
+    if (closing || leaseFailed) {
       candidate.release(true);
       scheduleLease();
       return;
@@ -75,7 +87,7 @@ async function acquireLease() {
 
 await acquireLease();
 const app = await createApp({
-  ...config, db, keys, auth: createAuth(db, config), clock: plantClock(config.timeStatusFile),
+  ...config, db, keys, permitChanges, auth: createAuth(db, config), clock: plantClock(config.timeStatusFile),
   hasLease: () => client !== undefined,
 });
 app.addHook("onClose", async () => {

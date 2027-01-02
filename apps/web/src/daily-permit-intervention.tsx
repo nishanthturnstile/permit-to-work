@@ -1,3 +1,4 @@
+import { permitWriteConfirmed } from "./permit-cache";
 import { useRef, useState } from "react";
 import {
   interveneDailyPermit,
@@ -47,6 +48,7 @@ export function DailyPermitIntervention({
     try {
       const response = await interveneDailyPermit(permit.id, String(permit.revision), body);
       if (response.status === 200) {
+        permitWriteConfirmed(response.headers);
         setPending(undefined);
         onRecorded(response.data.status);
       } else {

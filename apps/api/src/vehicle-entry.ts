@@ -259,6 +259,7 @@ export async function listVehicleQueue(
     .where(and(eq(vehicleEvents.actorId, actor), inArray(vehicleEvents.action, ["verify","approve","admit","reject","cancel","hold","disposition"])))
     .groupBy(vehicleEvents.vehicleId) : [];
   const reviewed = new Map(decisions.map(({ id, at }) => [id, at]));
+  let recheckAt = Infinity;
   const rows: VehicleQueueResult[] = [];
   const history: VehicleQueueResult[] = [];
   const plants = new Map<string, string>();
@@ -293,19 +294,26 @@ export async function listVehicleQueue(
     if (filter === "open" && !["ready", "admitted", "held"].includes(entry.status) && !entry.gateDispositionPending) continue;
     if (filter === "issued" && !["ready", "admitted"].includes(entry.status) && !row.wasInterrupted) continue;
     if (filter === "elapsed" && !["ready", "admitted"].includes(entry.status)) continue;
-    if (filter === "elapsed" && (!entry.window || Date.parse(entry.window.finish) > now.getTime())) continue;
     const zone = entry.zone ? new Intl.DateTimeFormat("sv-SE", { timeZone: entry.zone, dateStyle: "short" }) : undefined;
     if (from && (!entry.window || !zone || zone.format(new Date(entry.window.finish)) < from)) continue;
     if (through && (!entry.window || !zone || zone.format(new Date(entry.window.start)) > through)) continue;
+    const finish = entry.window ? Date.parse(entry.window.finish) : undefined;
+    if (filter === "elapsed") {
+      if (finish === undefined) continue;
+      if (finish > now.getTime()) {
+        recheckAt = Math.min(recheckAt, finish);
+        continue;
+      }
+    }
     const result = {
       entry, updatedAt: row.updatedAt, reviewedAt,
-      elapsed: !!entry.window && Date.parse(entry.window.finish) <= now.getTime(),
+      elapsed: finish !== undefined && finish <= now.getTime(),
       contractor: row.snapshot?.contractorName ?? "",
     };
     if (active) rows.push(result);
     else history.push(result);
   }
-  return { rows, history, plants: [...plants].map(([id, name]) => ({ id, name })), areas: [...areas.values()] };
+  return { rows, history, recheckAt, plants: [...plants].map(([id, name]) => ({ id, name })), areas: [...areas.values()] };
 }
 
 function checkArrival(payload: VehicleDraft["arrival"], { window, zone, liftingRequired }: VehicleSnapshot) {

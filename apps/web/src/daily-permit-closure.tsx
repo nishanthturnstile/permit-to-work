@@ -1,3 +1,4 @@
+import { permitWriteConfirmed } from "./permit-cache";
 import { useEffect, useRef, useState } from "react";
 import {
   closeDailyPermit,
@@ -65,6 +66,7 @@ export function DailyPermitClosure({
     try {
       const response = await closeDailyPermit(permit.id, String(permit.revision), body);
       if (response.status === 200) {
+        permitWriteConfirmed(response.headers);
         setPending(undefined);
         onClosed(response.data.closedAt, response.data.actorName, body.photo);
       } else {

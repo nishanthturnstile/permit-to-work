@@ -21,8 +21,11 @@ import { companyHandoff, registerCompanyHandoff } from "./company-handoff.js";
 import { registerCompanyUsers } from "./company-users.js";
 import { Problem, problemResponse } from "./problems.js";
 
+import { registerPermitChanges, type PermitChanges } from "./permit-changes.js";
+
 export type SetupContext = {
   db: Database;
+  permitChanges?: PermitChanges;
   auth: Auth;
   clock: Clock;
   keys: VerificationKeys;
@@ -264,6 +267,7 @@ export function registerSetup(app: FastifyInstance, context: SetupContext | unde
     if (!company) throw new Problem(404, "COMPANY_NOT_FOUND", "Company not found");
     return { company, now: time.now, employeeId: handoff.recipientId };
   };
+  registerPermitChanges(app, context?.db, context?.permitChanges, authorizePermit, authorizeCompanyPermit);
   registerDailyApprovals(app, context?.db!, authorizePermit, authorizeCompanyPermit);
   registerVehicleEntries(app, context?.db!, authorizePermit, authorizeCompanyPermit);
   registerPermitAreas(app, context?.db, authorizeOnboarding);

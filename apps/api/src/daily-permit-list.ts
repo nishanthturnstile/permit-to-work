@@ -387,7 +387,7 @@ export async function listRequestInbox(db: Database, viewer: PermitAccess, pages
 }
 
 export async function listPermitRequests(db: Database, viewer: PermitAccess, query: Static<typeof permitRequestsQuery>) {
-  return db.transaction(async (tx): Promise<Static<typeof permitRequests>> => {
+  return db.transaction(async (tx): Promise<Static<typeof permitRequests> & { recheckAt?: number }> => {
     const employeeId = viewer.member.id;
     const grants = await activePermitGrants(tx, viewer, employeeId);
     const { scoped, areaIdsWith } = scopedPermits(tx, viewer, "my-requests", grants);
@@ -404,6 +404,8 @@ export async function listPermitRequests(db: Database, viewer: PermitAccess, que
     const pendingDisposition = gateDispositionPending(tx);
     const vehicleHistory: VehicleStatus[] = ["rejected", "cancelled", "revoked"];
 
+    const nextCheck = sql`case when ${inArray(scoped.status, ["approved", "area_owner", "safety"])}
+      and ${scoped.finishesAt} > ${viewer.now.toISOString()}::timestamptz then ${scoped.finishesAt} end`;
     const submitted = tx.select({
       id: sql<string>`${scoped.permitId}`.as("id"),
       kind: sql<RequestKind>`'permit'::text`.as("kind"),
@@ -411,6 +413,7 @@ export async function listPermitRequests(db: Database, viewer: PermitAccess, que
         when ${inArray(scoped.status, closedStatuses)} then 'history' else 'progress' end`.as("view"),
       updatedAt: sql`${scoped.updatedAt}`.as("updated_at"),
       closesAt: sql`case when ${needsAction} and not ${scoped.canEditReturned} then ${scoped.finishesAt} end`.as("closes_at"),
+      recheckAt: sql`${nextCheck}`.as("recheck_at"),
     }).from(scoped).where(and(
       allowDaily ? undefined : sql`false`,
       includesSearch(displayNumber("DWP-", scoped.number), scoped.description, scoped.plant, scoped.area, scoped.unit, scoped.spot),
@@ -421,6 +424,7 @@ export async function listPermitRequests(db: Database, viewer: PermitAccess, que
       view: sql<RequestView>`case when ${drafts.needsAction} then 'action' else 'drafts' end`.as("view"),
       updatedAt: sql`${drafts.updatedAt}`.as("updated_at"),
       closesAt: sql`null::timestamptz`.as("closes_at"),
+      recheckAt: sql`null::timestamptz`.as("recheck_at"),
     }).from(drafts).where(and(
       allowDaily ? undefined : sql`false`,
       includesSearch(drafts.description, drafts.plant, drafts.area),
@@ -433,6 +437,7 @@ export async function listPermitRequests(db: Database, viewer: PermitAccess, que
           then 'history' else 'progress' end`.as("view"),
       updatedAt: sql`${vehiclePermits.updatedAt}`.as("updated_at"),
       closesAt: sql`null::timestamptz`.as("closes_at"),
+      recheckAt: sql`null::timestamptz`.as("recheck_at"),
     }).from(vehiclePermits)
       .innerJoin(organizationUnits, eq(organizationUnits.id, vehiclePermits.plantId))
       .where(and(
@@ -449,7 +454,14 @@ export async function listPermitRequests(db: Database, viewer: PermitAccess, que
     const daily = submitted.unionAll(saved);
     const keys = (allowVehicles ? daily.unionAll(vehicles) : daily).as("request_keys");
     const counts = { action: 0, progress: 0, drafts: 0, history: 0 };
-    for (const bucket of await tx.select({ view: keys.view, total: count() }).from(keys).groupBy(keys.view)) {
+    let recheckAt = Infinity;
+    const groups = await tx.select({
+      view: keys.view,
+      total: count(),
+      nextDue: sql<number | null>`extract(epoch from min(${keys.recheckAt})) * 1000`.mapWith(Number),
+    }).from(keys).groupBy(keys.view);
+    for (const bucket of groups) {
+      if (bucket.nextDue !== null) recheckAt = Math.min(recheckAt, bucket.nextDue);
       counts[bucket.view] = bucket.total;
     }
     const view = query.view ?? (counts.action ? "action" : counts.progress ? "progress"
@@ -505,6 +517,7 @@ export async function listPermitRequests(db: Database, viewer: PermitAccess, que
     }
     return {
       employeeId, serverTime: viewer.now.toISOString(), view, counts, total, page, pageSize: size,
+      recheckAt: Number.isFinite(recheckAt) ? recheckAt : undefined,
       records: selected.map(({ kind, id }) => recordByKey.get(kind + id)!),
     };
   }, { isolationLevel: "repeatable read", accessMode: "read only" });
