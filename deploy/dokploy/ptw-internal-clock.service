@@ -1,0 +1,7 @@
+[Unit]
+Description=Publish Permit to Work internal clock trust
+After=systemd-timesyncd.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 /opt/ptw-internal/clock.py /var/lib/ptw-internal/clock/status.json

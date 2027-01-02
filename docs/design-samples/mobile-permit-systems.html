@@ -1,0 +1,424 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Mobile permit design samples</title>
+<style>
+* { box-sizing: border-box; }
+body { margin: 0; color: var(--foreground, #20252c); font: 16px/1.45 system-ui, sans-serif; }
+button, select, input { font: inherit; }
+button { cursor: pointer; }
+button:focus-visible, select:focus-visible, input:focus-visible, a:focus-visible {
+  outline: 3px solid var(--focus, #4569b4);
+  outline-offset: 2px;
+}
+button, a { -webkit-tap-highlight-color: transparent; }
+[hidden] { display: none !important; }
+.review { max-width: 46rem; margin-inline: auto; }
+.compare { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 12px; }
+.options { display: flex; flex-wrap: wrap; gap: 4px; }
+.options button, .width select {
+  min-height: 48px; padding: 6px 10px; color: inherit; background: var(--card, white);
+  border: 1px solid var(--border, #c8cdd3); border-radius: 6px; font-size: .875rem;
+}
+.options button[aria-pressed="true"] {
+  color: var(--background, white); background: var(--foreground, #20252c);
+  border-color: var(--foreground, #20252c);
+}
+.layout { display: grid; grid-template-columns: minmax(0, var(--device-width, 412px)) minmax(0, 1fr); gap: 16px; align-items: start; }
+.notes { background: var(--card, #f5f6f8); color: var(--card-foreground, #222832); padding: 16px; border-radius: var(--radius, 8px); font-size: .875rem; }
+.notes h2 { font-size: 1rem; line-height: 1.25; margin: 0; }
+.notes p { margin: 6px 0 0; }
+.notes dl { display: grid; grid-template-columns: 1fr; gap: 1px; margin: 14px 0 0; }
+.notes dt { padding-top: 9px; border-top: 1px solid var(--border, #c8cdd3); font-weight: 650; }
+.notes dd { margin: 0 0 8px; }
+.notes section { margin-top: 12px; }
+.notes a { color: inherit; text-underline-offset: .2em; }
+.swatches { display: flex; gap: 6px; margin-top: 10px; }
+.swatches span { display: block; width: 22px; height: 22px; border: 1px solid #7a838c; border-radius: 50%; }
+.phone {
+  --paper: #fff; --canvas: #f3f6f9; --ink: #172333; --muted: #4a5b70; --accent: #174d88;
+  --rule: #d7dfe8; --outline: #748297; --selected: #eaf1fa; --focus: #174d88;
+  --inset: .75rem; --target: 3rem; --shape: 4px; --row-pad: .5rem;
+  width: 100%; height: 839px; overflow: hidden; display: flex; flex-direction: column; min-width: 0;
+  background: var(--paper); color: var(--ink); border-radius: 10px;
+  box-shadow: 0 0 0 1px var(--rule);
+}
+.phone[data-system="inbox"] {
+  --canvas: #eff5f4; --ink: #142b30; --muted: #476267; --accent: #00635b;
+  --rule: #d5e3e0; --outline: #647d78; --selected: #e1f2ee; --focus: #00635b;
+  --shape: 8px; --row-pad: .375rem;
+}
+.phone[data-system="shift"] {
+  --canvas: #f0f2fa; --ink: #1b2439; --muted: #505d77; --accent: #4149a5;
+  --rule: #d8ddef; --outline: #747da2; --selected: #e9ebfc; --focus: #4149a5;
+  --inset: .625rem; --shape: 2px; --row-pad: .5rem;
+}
+.phone, .phone button { overflow-wrap: anywhere; }
+.phone button { color: inherit; }
+.phone :is(h1, h2, p, ul, dl, dd) { margin: 0; }
+.phone ul { list-style: none; padding: 0; }
+.phone button:focus-visible { outline-offset: -3px; }
+.phone .scroll:focus-visible { outline-offset: -3px; }
+.phone .primary:focus-visible { outline-color: white; }
+.phone svg { display: block; width: 18px; height: 18px; flex: none; }
+.masthead, .screen-head, .bottom, .group-title, .entry, .section, .detail-head, .steps, .account-panel {
+  padding-inline: max(var(--inset), env(safe-area-inset-left)) max(var(--inset), env(safe-area-inset-right));
+}
+.masthead {
+  min-height: 51px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap;
+  gap: 0 8px; border-bottom: 1px solid var(--rule); padding-top: env(safe-area-inset-top);
+}
+.masthead[data-system="shift"] { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+.wordmark { display: flex; align-items: center; gap: 7px; font-weight: 700; font-size: .9375rem; }
+.wordmark svg { color: var(--accent); }
+.masthead[data-system="shift"] .wordmark svg { color: #c9ceff; }
+.account { min-width: var(--target); min-height: var(--target); background: transparent; border: 0; display: grid; place-items: center; padding: 0; }
+.account span {
+  display: grid; place-items: center; min-width: 28px; min-height: 28px; padding-inline: 4px;
+  background: var(--selected); color: var(--accent); border-radius: 50%; font-size: .75rem; font-weight: 700;
+}
+.account-panel { background: var(--canvas); padding-block: 8px; border-bottom: 1px solid var(--rule); font-size: .875rem; }
+.scroll { flex: 1; min-height: 0; overflow: auto; scrollbar-width: thin; }
+.screen-head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px 8px; padding-block: 10px; }
+.screen-head h1, .detail-head h1 { font-size: 1.5rem; line-height: 1.15; letter-spacing: -.025em; }
+.phone[data-system="inbox"] .screen-head h1 { font-size: 1.375rem; }
+.screen-head p, .detail-head p { color: var(--muted); font-size: .875rem; margin-top: 2px; }
+.phone .primary {
+  display: inline-flex; align-items: center; gap: .375rem; min-height: var(--target); min-width: var(--target);
+  padding: 5px .625rem; border: 1px solid transparent; border-radius: var(--shape); background: var(--accent);
+  color: white; font-size: .875rem; font-weight: 700;
+}
+.primary svg { width: 16px; height: 16px; }
+.group-title {
+  display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 2px 12px;
+  min-height: 32px; padding-block: 5px; border-block: 1px solid var(--rule); font-size: .8125rem;
+  color: var(--ink); background: var(--canvas); font-weight: 660;
+}
+.group-title span { font-weight: 450; color: var(--muted); }
+.phone[data-system="inbox"] .group-title { color: var(--accent); }
+.entry {
+  width: 100%; min-height: var(--target); display: grid; grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center; text-align: left; gap: 8px; padding-block: var(--row-pad);
+  background: var(--paper); border: 0; border-bottom: 1px solid var(--rule);
+}
+@media (hover: hover) { .entry:hover { background: var(--selected); } }
+.entry:active { background: var(--selected); }
+.entry > svg { color: var(--muted); width: 14px; }
+.entry-copy { display: grid; min-width: 0; gap: 2px; }
+.entry-title { font-weight: 700; font-size: 1rem; line-height: 1.25; }
+.entry-place, .entry-meta, .exception { font-size: .8125rem; color: var(--muted); line-height: 1.3; }
+.entry-meta { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; }
+.permit-id, .time, .timestamp { font-variant-numeric: tabular-nums; }
+.timestamp { margin-left: auto; }
+.status { color: #415671; font-weight: 700; }
+.status[data-tone="returned"], .exception { color: #952a3d; }
+.status[data-tone="waiting"] { color: #745112; }
+.status[data-tone="issued"] { color: #146451; }
+.status[data-tone="closed"] { color: #445367; }
+.phone[data-system="inbox"] .status { background: var(--canvas); padding: 1px 5px; border-radius: 4px; }
+.phone[data-system="inbox"] .status[data-tone="returned"], .phone[data-system="inbox"] .status[data-tone="elapsed"] { background: #fce9ec; }
+.status[data-tone="elapsed"] { color: #952a3d; }
+.exception { font-weight: 700; }
+.phone[data-system="shift"] .entry { grid-template-columns: minmax(3rem, auto) minmax(0, 1fr) auto; }
+.time { display: grid; align-self: stretch; align-content: start; border-inline-end: 1px solid var(--rule); padding: 1px 6px 0 0; color: var(--accent); font-size: .875rem; font-weight: 720; }
+.time small { font-size: .75rem; color: var(--muted); font-weight: 500; }
+.bottom {
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); flex: none; gap: 4px;
+  border-top: 1px solid var(--rule); padding-bottom: env(safe-area-inset-bottom);
+}
+.bottom button {
+  background: transparent; border: 0; border-top: 3px solid transparent; min-height: 56px; min-width: 0;
+  color: var(--muted); font-size: .75rem; font-weight: 650; display: grid; justify-items: center; align-content: center;
+  gap: 2px; padding: 2px; line-height: 1.15;
+}
+.bottom button[aria-current] { color: var(--accent); border-color: var(--accent); background: var(--selected); }
+.detail-head { padding-block: 4px 12px; }
+.back { min-height: var(--target); min-width: var(--target); display: inline-flex; align-items: center; gap: 6px; border: 0; background: transparent; padding: 4px 8px; margin-inline-start: -8px; font-weight: 650; }
+.section { padding-block: 10px; border-top: 1px solid var(--rule); }
+.section h2 { font-size: 1rem; line-height: 1.3; margin-bottom: 6px; }
+.section p { font-size: .875rem; }
+.section[data-callout] { background: var(--canvas); border-inline-start: 3px solid var(--accent); }
+.section dl { display: grid; gap: 6px; font-size: .875rem; }
+.section dl div { display: grid; grid-template-columns: minmax(0, 5rem) minmax(0, 1fr); gap: 8px; }
+.section dt { color: var(--muted); }
+.steps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; background: var(--canvas); }
+.steps button { min-height: var(--target); min-width: 0; border: 0; border-bottom: 3px solid transparent; background: transparent; padding: 4px 1px; font-size: .875rem; font-weight: 650; line-height: 1.2; }
+.steps button[aria-current] { color: var(--accent); border-color: var(--accent); }
+.fields { display: grid; gap: 10px; }
+.fields label { display: grid; gap: 4px; font-size: .875rem; font-weight: 600; }
+.fields input, .fields select {
+  min-height: var(--target); min-width: 0; padding: 5px 8px; font-size: 1rem; width: 100%;
+  border: 1px solid var(--outline); border-radius: var(--shape); background: var(--paper); color: var(--ink);
+}
+.answers { border: 0; padding: 0; margin: 10px 0 0; min-width: 0; }
+.answers legend { padding: 0; font-size: .875rem; font-weight: 660; }
+.answer-options { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-top: 6px; }
+.answer-options label { min-height: var(--target); border: 1px solid var(--outline); border-radius: var(--shape); display: flex; flex-wrap: wrap; gap: 3px; align-items: center; justify-content: center; padding: 4px; font-size: .875rem; }
+.answer-options label:has(input:checked) { background: var(--selected); border-color: var(--accent); }
+.answer-options input { accent-color: var(--accent); }
+.phone { container-type: inline-size; }
+@container (max-width: 22rem) {
+  .phone[data-system="shift"] .entry { grid-template-columns: minmax(0, 1fr) auto; gap: 2px 8px; }
+  .time { grid-column: 1 / -1; display: flex; align-items: baseline; gap: 6px; border: 0; padding: 0; }
+}
+@media (max-width: 38rem) {
+  .layout { grid-template-columns: minmax(0, var(--device-width, 412px)); justify-content: center; }
+}
+</style>
+</head>
+<body>
+<main class="review" aria-label="Mobile permit design samples">
+  <div class="compare">
+    <div class="options" role="group" aria-label="Design direction">
+      <button type="button" data-design="ink" aria-pressed="true">Ink Register</button>
+      <button type="button" data-design="inbox" aria-pressed="false">Action Inbox</button>
+      <button type="button" data-design="shift" aria-pressed="false">Shift Log</button>
+    </div>
+    <label class="width">
+      <select id="width" aria-label="Preview width">
+        <option value="412">Pixel 7 · 412 px</option>
+        <option value="360">360 px</option>
+        <option value="320">320 px</option>
+      </select>
+    </label>
+  </div>
+  <div class="layout">
+    <section class="phone" id="phone" data-system="ink" aria-label="Permit to Work interactive preview"></section>
+    <aside class="notes" id="notes" aria-label="Design notes"></aside>
+  </div>
+</main>
+<script>
+const shapes = {
+  mark: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M8 15l2 2 5-5"/>',
+  requests: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M8 13h8M8 17h8"/>',
+  work: '<path d="m4 4-2 10v5a1 1 0 0 0 1 1h18a1 1 0 0 0 1-1v-5L20 4ZM2 14h6l2 3h4l2-3h6"/>',
+  register: '<rect x="5" y="4" width="14" height="18" rx="2"/><path d="M9 2h6v4H9zM9 11h6m-6 5h6"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>',
+  right: '<path d="m9 6 6 6-6 6"/>',
+  back: '<path d="M19 12H5m7-7-7 7 7 7"/>'
+};
+function icon(name) {
+  return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + shapes[name] + '</svg>';
+}
+
+const designs = {
+  ink: {
+    name: 'Ink Register',
+    pitch: 'Find a job by name. A continuous white list uses thin rules, with navy for controls and navigation.',
+    layout: '12 px edge to text, 8 px vertical row padding and a 24 px screen title.',
+    reuse: 'Use the same ruled rows in My Work and Register. Forms align labels and controls to the same edge.',
+    tradeoff: 'Fast to scan by job or permit number. Requesters still scan the list for their next action.',
+    colors: ['#ffffff', '#f3f6f9', '#172333', '#174d88']
+  },
+  inbox: {
+    name: 'Action Inbox',
+    pitch: 'Find what needs you. A cool gray and teal shell groups work by who acts next.',
+    layout: '12 px edge to text, 6 px vertical row padding and a 22 px screen title.',
+    reuse: 'Put named review queues in My Work. Use step summaries and a prominent blocker in the permit form.',
+    tradeoff: 'Returned requests and drafts are easy to find. A status change can move a record to a different group.',
+    colors: ['#ffffff', '#eff5f4', '#142b30', '#00635b']
+  },
+  shift: {
+    name: 'Shift Log',
+    pitch: 'Find what happened when. An indigo time rail lines up activity without shrinking the job text.',
+    layout: '10 px edge to text, 8 px vertical row padding and a 24 px screen title. The time rail stacks at narrow widths.',
+    reuse: 'Use review deadlines in My Work and window start times in Register. Align the approved window and history in detail.',
+    tradeoff: 'Strong for shift handovers and deadline scanning. The time column leaves less room for long locations.',
+    colors: ['#ffffff', '#f0f2fa', '#1b2439', '#4149a5']
+  }
+};
+
+const requests = [
+  { key: '1042', title: 'Replace pump coupling', place: 'Utilities / Pump bay 2', status: 'Returned', tone: 'returned', rev: 2, time: '10:42', group: 'Your next step', next: 'Update the worksite photo and resubmit for review.', day: 'Today' },
+  { key: 'draft', title: 'Inspect overhead crane', place: 'Fabrication / Crane bay 4', status: 'Draft', tone: 'draft', time: '10:20', group: 'Your next step', next: 'Continue the draft.', day: 'Today' },
+  { key: '1041', title: 'Replace damaged insulation on the north steam header', place: 'Utilities / Steam distribution corridor', status: 'Awaiting Safety', tone: 'waiting', rev: 1, time: '09:15', group: 'Waiting for review', next: 'Safety reviews this revision.', day: 'Today' },
+  { key: '1040', title: 'Inspect conveyor guard', place: 'Finishing / Line 2', status: 'Issued', tone: 'elapsed', rev: 1, time: '08:36', group: 'Your next step', next: 'The requester can close the permit when the work is complete.', day: 'Today', windowDay: '31 Dec', window: '31 Dec, 13:00–17:00 IST' },
+  { key: '1039', title: 'Check cooling fan vibration', place: 'Utilities / Cooling tower', status: 'Awaiting Area Owner', tone: 'waiting', rev: 1, time: '16:50', group: 'Waiting for review', next: 'The Area Owner reviews this revision.', day: 'Yesterday' },
+  { key: '1038', title: 'Inspect belt drive', place: 'Fabrication / Service bay', status: 'Closed', tone: 'closed', rev: 1, time: '15:18', group: 'History', next: 'Closure was recorded by the requester.', day: 'Yesterday', windowDay: '31 Dec', window: '31 Dec, 12:00–15:00 IST' }
+];
+
+const reviews = [
+  { key: '1046', title: 'Inspect isolation for transfer pump', place: 'Utilities / Pump bay 1', status: 'Awaiting Area Owner', tone: 'waiting', rev: 1, time: '13:30', group: 'Area Owner review', next: 'Review the scope and evidence for this revision.', day: 'Today' },
+  { key: '1045', title: 'Service extraction fan', place: 'Finishing / Extraction room', status: 'Awaiting Safety', tone: 'waiting', rev: 2, time: '14:10', group: 'Safety review', next: 'Review the safety checks for this revision.', day: 'Today' }
+];
+
+const views = { requests: 'My Requests', work: 'My Work', register: 'Register' };
+const sourceLinks = '<a href="https://m3.material.io/components/lists/guidelines" target="_blank" rel="noreferrer">Material lists</a>, <a href="https://support.google.com/accessibility/android/answer/7101858?hl=en" target="_blank" rel="noreferrer">Android touch targets</a>, <a href="https://design-system.service.gov.uk/components/task-list/" target="_blank" rel="noreferrer">GOV.UK task lists</a>, <a href="https://www.w3.org/WAI/WCAG22/Understanding/reflow.html" target="_blank" rel="noreferrer">WCAG reflow</a>';
+const formSteps = ['Location', 'Job & crew', 'Safety', 'Review'];
+const phone = document.querySelector('#phone');
+const notes = document.querySelector('#notes');
+let design = 'ink';
+let view = 'requests';
+let screen = 'list';
+let record;
+let formStep = 'Location';
+let listScroll = 0;
+let lastRow = '';
+let accountOpen = false;
+
+function currentRows() {
+  if (view === 'work') return reviews;
+  if (view === 'register') return requests.filter((item) => item.window);
+  return requests;
+}
+function dataGroups() {
+  const rows = currentRows();
+  if (design === 'shift') {
+    const groupDay = (item) => view === 'register' ? item.windowDay : item.day;
+    return Array.from(new Set(rows.map(groupDay)), (day) => ({
+      label: day,
+      hint: { requests: 'Last activity · IST', work: 'Review by · IST', register: 'Window starts · IST' }[view],
+      rows: rows.filter((item) => groupDay(item) === day)
+    }));
+  }
+  if (design === 'inbox' && view !== 'register') {
+    return Array.from(new Set(rows.map((item) => item.group)), (group) => ({
+      label: group, rows: rows.filter((item) => item.group === group)
+    }));
+  }
+  return [{ label: { requests: 'Drafts and submissions', work: 'Assigned reviews', register: 'Issued and closed' }[view], rows }];
+}
+function status(item) {
+  const label = item.tone === 'elapsed' ? 'Issued · Work window elapsed' : item.status;
+  return '<span class="status" data-tone="' + item.tone + '">' + label + '</span>';
+}
+function entry(item, group) {
+  const id = item.rev ? 'DWP-' + item.key + ' · Rev ' + item.rev : '';
+  const time = view === 'register' ? item.window.match(/\d\d:\d\d/)[0] : item.time;
+  const prefix = { requests: 'Updated ', work: 'By ', register: 'Starts ' }[view];
+  const rowTime = design === 'shift'
+    ? '<span class="time">' + time + '</span>' : '';
+  const inlineTime = design === 'ink'
+    ? '<span class="timestamp">' + (view === 'register' ? item.window : prefix + time) + '</span>' : '';
+  const groupHint = design === 'inbox' && group === 'Your next step'
+    ? (item.key === 'draft' ? 'Continue draft' : item.tone === 'elapsed' ? 'Close when complete' : 'Edit and resubmit') : '';
+  return '<li><button class="entry" type="button" data-record="' + item.key + '">' + rowTime +
+    '<span class="entry-copy"><strong class="entry-title">' + item.title + '</strong>' +
+    '<span class="entry-place">' + item.place + '</span><span class="entry-meta">' +
+    status(item) + (id ? '<span class="permit-id">' + id + '</span>' : '') + inlineTime +
+    '</span>' + (groupHint ? '<span class="exception">' + groupHint + '</span>' : '') + '</span>' + icon('right') + '</button></li>';
+}
+function list() {
+  return '<header class="screen-head"><div><h1 tabindex="-1">' + views[view] + '</h1><p>Flowlink Systems · Plant 01</p></div>' +
+    (view === 'requests' ? '<button class="primary" data-command="new">' + icon('plus') + 'New Permit</button>' : '') + '</header>' +
+    dataGroups().map((group) => '<section><h2 class="group-title">' + group.label +
+      (group.hint ? '<span>' + group.hint + '</span>' : '<span>' + group.rows.length + '</span>') +
+      '</h2><ul>' + group.rows.map((item) => entry(item, group.label)).join('') + '</ul></section>').join('');
+}
+function back() {
+  return '<button class="back" data-command="back">' + icon('back') + views[view] + '</button>';
+}
+function detail() {
+  return '<header class="detail-head">' + back() + '<p>DWP-' + record.key + ' · Revision ' + record.rev + '</p>' +
+    '<h1 tabindex="-1">' + record.title + '</h1><p>' + record.place + '</p></header>' +
+    '<section class="section" data-callout><h2>' + status(record) + '</h2><p>' + record.next + '</p></section>' +
+    (record.window ? '<section class="section"><h2>Approved work window</h2><p>' + record.window + '</p></section>' : '') +
+    '<section class="section"><h2>Work details</h2><dl><div><dt>Permit type</dt><dd>Daily Work Permit</dd></div>' +
+    '<div><dt>Plant</dt><dd>Plant 01</dd></div><div><dt>Work area</dt><dd>' + record.place + '</dd></div></dl></section>' +
+    '<section class="section"><h2>Decision history</h2><p>Latest activity at ' + (record.key === '1046' || record.key === '1045' ? '08:10' : record.time) + ' IST.</p></section>';
+}
+function form() {
+  const label = record?.key === 'draft' ? 'Draft · Inspect overhead crane' : 'New draft';
+  const current = formSteps.indexOf(formStep);
+  const panels = [
+    '<section class="section"><h2>Work location</h2><div class="fields"><label>Work area<select><option>Choose an area</option><option>Utilities</option><option>Fabrication</option><option>Finishing</option></select></label><label>Exact location<input placeholder="For example, north pump bay"></label></div></section>',
+    '<section class="section"><h2>Work scope</h2><div class="fields"><label>Work description<input placeholder="Describe the planned work"></label><label>First worker<input placeholder="Search by employee name"></label></div></section>',
+    '<section class="section" data-callout><h2>Daily checklist</h2><p>Critical check</p></section><section class="section"><fieldset class="answers"><legend>Has the required PPE been issued to and worn by the crew?</legend><div class="answer-options"><label><input type="radio" name="ppe" value="yes">Yes</label><label><input type="radio" name="ppe" value="no">No</label><label><input type="radio" name="ppe" value="na">N/A</label></div></fieldset></section>',
+    '<section class="section" data-callout><h2>PPE confirmation</h2><p data-ppe-result>PPE confirmation missing.</p><button class="back" data-step="2">Answer in Safety</button></section>'
+  ];
+  return '<header class="detail-head">' + back() + '<h1 tabindex="-1">Daily Work Permit</h1><p>' + label + '</p></header>' +
+    '<nav class="steps" aria-label="Permit steps">' + formSteps.map((step, index) =>
+      '<button data-step="' + index + '"' + (index === current ? ' aria-current="step"' : '') + '>' +
+      (design === 'shift' ? (index + 1) + '. ' : '') + step + '</button>').join('') + '</nav>' +
+    panels.map((panel, index) => '<div data-panel="' + index + '"' + (index === current ? '' : ' hidden') + '>' + panel + '</div>').join('');
+}
+function nav() {
+  return '<nav class="bottom" aria-label="Permit workspace">' + ['work', 'requests', 'register'].map((item) =>
+    '<button data-view="' + item + '"' + (item === view ? ' aria-current="page"' : '') + '>' + icon(item) +
+    '<span>' + views[item] + '</span></button>').join('') + '</nav>';
+}
+function render(focus = '', top = 0) {
+  phone.dataset.system = design;
+  phone.innerHTML = '<header class="masthead" data-system="' + design + '"><div class="wordmark">' + icon('mark') +
+    'Permit to Work</div><button class="account" data-command="account" aria-label="Account" aria-controls="account-details" aria-expanded="' +
+    accountOpen + '"><span>AM</span></button></header><div class="account-panel" id="account-details"' +
+    (accountOpen ? '' : ' hidden') + '>Alex Mehta · Employee</div><div class="scroll" role="region" aria-label="Permit screen" tabindex="0">' +
+    (screen === 'list' ? list() : screen === 'detail' ? detail() : form()) + '</div>' + nav();
+  phone.querySelector('.scroll').scrollTop = top;
+  if (focus) phone.querySelector(focus)?.focus({ preventScroll: true });
+}
+function renderNotes() {
+  const selected = designs[design];
+  notes.innerHTML = '<h2>' + selected.name + '</h2><p>' + selected.pitch + '</p><div class="swatches" aria-hidden="true">' +
+    selected.colors.map((color) => '<span style="background:' + color + '"></span>').join('') + '</div>' +
+    '<dl><dt>Density</dt><dd>' + selected.layout + '</dd><dt>Forms and queues</dt><dd>' + selected.reuse +
+    '</dd><dt>Tradeoff</dt><dd>' + selected.tradeoff + '</dd></dl>' +
+    '<section><h2>Try the workflow</h2><p>Open a permit, switch queues, or choose New Permit to see the form. All three use fictional data, 48 px touch controls and 16 px editable text.</p></section>' +
+    '<section><h2>Mobile references</h2><p>' + sourceLinks + '.</p></section>';
+}
+
+document.querySelector('.options').addEventListener('click', (event) => {
+  const button = event.target.closest('[data-design]');
+  if (!button || design === button.dataset.design) return;
+  design = button.dataset.design;
+  for (const option of document.querySelectorAll('[data-design]')) {
+    option.setAttribute('aria-pressed', String(option === button));
+  }
+  view = 'requests';
+  screen = 'list';
+  accountOpen = false;
+  render();
+  renderNotes();
+});
+document.querySelector('#width').addEventListener('change', (event) => {
+  document.querySelector('.layout').style.setProperty('--device-width', event.target.value + 'px');
+});
+phone.addEventListener('change', (event) => {
+  if (event.target.name !== 'ppe') return;
+  const result = phone.querySelector('[data-ppe-result]');
+  result.textContent = event.target.value === 'yes' ? 'Crew PPE confirmed.' : 'Critical check needs resolution.';
+  result.nextElementSibling.textContent = 'Open check in Safety';
+});
+phone.addEventListener('click', (event) => {
+  const button = event.target.closest('button');
+  if (!button) return;
+  if (button.dataset.view) {
+    view = button.dataset.view;
+    screen = 'list';
+    accountOpen = false;
+    render('h1');
+  } else if (button.dataset.record || button.dataset.command === 'new') {
+    listScroll = phone.querySelector('.scroll').scrollTop;
+    lastRow = button.dataset.record ? '[data-record="' + button.dataset.record + '"]' : '[data-command="new"]';
+    record = currentRows().find((item) => item.key === button.dataset.record);
+    formStep = 'Location';
+    screen = record?.rev ? 'detail' : 'form';
+    accountOpen = false;
+    render('h1');
+  } else if (button.dataset.command === 'back') {
+    screen = 'list';
+    render(lastRow, listScroll);
+  } else if (button.dataset.command === 'account') {
+    accountOpen = !accountOpen;
+    button.setAttribute('aria-expanded', String(accountOpen));
+    phone.querySelector('.account-panel').hidden = !accountOpen;
+  } else if (button.dataset.step !== undefined) {
+    formStep = formSteps[Number(button.dataset.step)];
+    for (const step of phone.querySelectorAll('.steps button')) {
+      if (step.dataset.step === button.dataset.step) step.setAttribute('aria-current', 'step');
+      else step.removeAttribute('aria-current');
+    }
+    for (const panel of phone.querySelectorAll('[data-panel]')) {
+      panel.hidden = panel.dataset.panel !== button.dataset.step;
+    }
+    if (!button.closest('.steps')) phone.querySelector('.steps [aria-current]').focus();
+  }
+});
+
+render();
+renderNotes();
+</script>
+</body>
+</html>

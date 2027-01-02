@@ -8,7 +8,7 @@ An installable, mobile-first Permit to Work application for small and midsize in
 | --- | --- |
 | Maintenance and contractor leads | Raise a request at the worksite, see what is blocking it, and hand work back when it finishes or stops. |
 | Plant operations and Safety | Identify the work and applicable controls, direct approvals to qualified people, and see outstanding work at a shift change. |
-| Company administrators | Set up sites, workers and authority, then publish the company's approved procedure from supported profiles. |
+| Company administrators | Maintain company setup, users, roles, area mappings and contractors. Monitor permits across plants in a read-only register and review high-level incident totals. |
 | Customer IT and records custodians | Install, activate, back up, restore and retrieve the company's records locally. |
 
 ## Product boundaries
@@ -29,11 +29,11 @@ flowchart LR
 
 | Stage | Evidence to proceed |
 | --- | --- |
-| Development demonstration | A synthetic permit runs through issuance, acceptance and closure. Customer IT demonstrates activation, renewal and restore. A designated custodian exports after expiry. |
+| Development demonstration | A synthetic permit runs through issuance and requester closure. Customer IT demonstrates activation, renewal and restore. A designated custodian exports after expiry. |
 | Shadow pilot | Operations and EHS confirm the plant's procedure and role coverage. Representative staff complete a shift scenario and an outage drill on actual devices. Keep training records separate while the existing permit process remains authoritative. |
 | Live pilot | The plant commissions its approved work scope and names the issuing authority and contingency owner. IT demonstrates the supported install, backup and recovery on customer infrastructure. See [commissioning acceptance](requirements.md#module-6-commissioning-and-expansion). |
 | Wider rollout | A second plant with different areas, shifts or routing succeeds on the same release. Qualify specialist work or integrations when a plant needs them. |
 
-During the pilot, record time from submission to decision, causes of returns, outstanding hand-backs at shift change, approval coverage gaps and success of phone-based completion and recovery. Agree targets with the pilot plant after observing its current process.
+During the pilot, record time from submission to decision, causes of returns, issued permits awaiting closure at shift change, approval coverage gaps and success of phone-based completion and recovery. Agree targets with the pilot plant after observing its current process.
 
 Keep the planning documents together in the new repository. Use the [implementation plan](implementation-plan.md) to choose the next slice, [requirements](requirements.md) for its acceptance, [architecture and tech stack](architecture-and-tech-stack.md) for technical decisions, and [design system](design-system.md) for its interface.

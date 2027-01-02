@@ -1,0 +1,71 @@
+:root {
+  color-scheme: light;
+  --background: #eff5f4;
+  --foreground: #142b30;
+  --card: #ffffff;
+  --card-foreground: var(--foreground);
+  --popover: var(--card);
+  --popover-foreground: var(--foreground);
+  --primary: #00635b;
+  --primary-foreground: #fff;
+  --primary-pressed: #004b44;
+  --secondary: #e2f2ee;
+  --secondary-foreground: var(--foreground);
+  --accent: var(--secondary);
+  --accent-foreground: var(--secondary-foreground);
+  --muted: var(--background);
+  --muted-foreground: #465f65;
+  --border: #d5e3e0;
+  --input: #647d78;
+  --ring: var(--primary);
+  --neutral: #41536a;
+  --neutral-surface: #edf2f7;
+  --success: #24584d;
+  --success-surface: #e7f3ed;
+  --warning: #745112;
+  --warning-surface: #fff2d9;
+  --destructive: #8f293c;
+  --destructive-foreground: #fff;
+  --destructive-surface: #fce9ed;
+  --body-face: "Source Sans 3 Variable", system-ui, sans-serif;
+  --title-face: var(--body-face);
+  --number-face: "IBM Plex Mono", ui-monospace, monospace;
+  --screen-title-size: clamp(2.25rem, 1.25rem + 4vw, 3rem);
+  --radius: 0.375rem;
+  --control-size: max(48px, 3rem);
+  --control-compact: max(40px, calc(var(--control-size) - 0.5rem));
+  --control-large: calc(var(--control-size) + 0.5rem);
+  --choice-target: max(24px, 1.5rem);
+  --screen-gutter: clamp(12px, 4vw, 1rem);
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+  --viewport-top: 0px;
+  --viewport-height: 100dvh;
+  --safe-screen-height: calc(100dvh - var(--safe-top) - var(--safe-bottom));
+  --field-gap: 1rem;
+  --section-gap: 1.5rem;
+  --press-time: 100ms;
+  --return-time: 120ms;
+  --reveal-time: 140ms;
+  --selection-time: 140ms;
+  --overlay-time: 140ms;
+  --overlay-exit-time: 120ms;
+  --reveal-exit-time: 100ms;
+  --ease-arrival: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-selection: cubic-bezier(0.65, 0, 0.35, 1);
+}
+
+@media (any-pointer: coarse) {
+  :root {
+    --control-compact: var(--control-size);
+    --choice-target: var(--control-size);
+  }
+}
+
+.screen-shell {
+  box-sizing: border-box;
+  min-block-size: 100dvh;
+  padding: var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left);
+}

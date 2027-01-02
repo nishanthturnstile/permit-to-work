@@ -1,0 +1,11 @@
+[Unit]
+Description=Deploy a verified Permit to Work main release through Dokploy
+After=docker.service network-online.target
+Wants=network-online.target
+ConditionPathExists=/var/lib/ptw-internal/dokploy.json
+ConditionPathExists=/var/lib/ptw-internal/dokploy-api-key
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 /opt/ptw-internal/release.py
+TimeoutStartSec=30min

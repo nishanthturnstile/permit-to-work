@@ -37,6 +37,14 @@ export function authConfig() {
   return { origin, authSecret };
 }
 
+export function mfaRequired() {
+  const value = process.env.PTW_MFA_REQUIRED ?? "false";
+  if (value !== "true" && value !== "false") {
+    throw new Error("PTW_MFA_REQUIRED must be true or false");
+  }
+  return value === "true";
+}
+
 export function serverConfig() {
   return {
     ...authConfig(),
@@ -45,6 +53,10 @@ export function serverConfig() {
     timeStatusFile: required("PTW_CLOCK_STATUS_FILE"),
     webRoot: resolve(process.env.PTW_WEB_ROOT ?? "../../web/dist"),
   };
+}
+
+export function retainInternalProviderAccess() {
+  return process.env.PTW_INTERNAL_RETAIN_PROVIDER_ADMIN === "true";
 }
 
 export { migrationFolder };

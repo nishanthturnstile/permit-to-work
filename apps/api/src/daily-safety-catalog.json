@@ -1,0 +1,396 @@
+{
+  "version": 3,
+  "ppe": [
+    {
+      "id": "safety_shoes",
+      "label": "Safety shoes"
+    },
+    {
+      "id": "helmet",
+      "label": "Safety helmet"
+    },
+    {
+      "id": "full_body_harness",
+      "label": "Full body harness"
+    },
+    {
+      "id": "hand_gloves",
+      "label": "Hand gloves"
+    },
+    {
+      "id": "electrical_gloves",
+      "label": "Electrical insulating gloves"
+    },
+    {
+      "id": "respiratory",
+      "label": "Respiratory protection"
+    },
+    {
+      "id": "ear_protection",
+      "label": "Ear protection"
+    },
+    {
+      "id": "eye_protection",
+      "label": "Safety goggles / glasses"
+    },
+    {
+      "id": "face_shield",
+      "label": "Welding / face shield"
+    },
+    {
+      "id": "apron",
+      "label": "Fire-retardant apron / coverall"
+    },
+    {
+      "id": "hi_vis",
+      "label": "High-visibility vest"
+    }
+  ],
+  "base": {
+    "id": "daily",
+    "label": "Daily Work Permit",
+    "ppe": [
+      "safety_shoes",
+      "helmet",
+      "eye_protection"
+    ],
+    "checks": [
+      {
+        "id": "gen_area_protected",
+        "text": "Surrounding area, equipment, lines and cables protected or covered",
+        "critical": false
+      },
+      {
+        "id": "gen_ppe_issued",
+        "text": "Required PPE issued, inspected and worn by every worker",
+        "critical": true
+      },
+      {
+        "id": "gen_two_persons",
+        "text": "At least two persons present on the job at all times",
+        "critical": true
+      },
+      {
+        "id": "gen_tools_checked",
+        "text": "Hand tools and power tools checked and in safe condition",
+        "critical": false
+      },
+      {
+        "id": "gen_signage",
+        "text": "Warning signs and barricades displayed at the work area",
+        "critical": false
+      },
+      {
+        "id": "gen_housekeeping",
+        "text": "Good housekeeping ensured before work and planned for after",
+        "critical": false
+      },
+      {
+        "id": "gen_fire_extinguisher",
+        "text": "Suitable fire extinguisher available near the work area",
+        "critical": false
+      },
+      {
+        "id": "gen_emergency",
+        "text": "Emergency contacts and assembly point known to all workers",
+        "critical": false
+      },
+      {
+        "id": "gen_supervisor",
+        "text": "Contractor / work in-charge present during the work",
+        "critical": false
+      }
+    ]
+  },
+  "activities": [
+    {
+      "id": "work_at_height",
+      "label": "Work at height",
+      "ppe": [
+        "full_body_harness",
+        "helmet",
+        "safety_shoes"
+      ],
+      "checks": [
+        {
+          "id": "wah_harness",
+          "text": "Full body harness inspected before use and in good condition",
+          "critical": true
+        },
+        {
+          "id": "wah_anchor",
+          "text": "Lifeline / anchor point provided and harness hooked at all times",
+          "critical": true
+        },
+        {
+          "id": "wah_ladder_scaffold",
+          "text": "Ladder or scaffold inspected, tagged and fit for use",
+          "critical": true
+        },
+        {
+          "id": "wah_overhead_power",
+          "text": "No live overhead power lines near the working zone",
+          "critical": true
+        },
+        {
+          "id": "wah_trained",
+          "text": "Persons working at height trained and medically fit",
+          "critical": true
+        },
+        {
+          "id": "wah_guard_rail",
+          "text": "Double guard rail / edge protection on working platform",
+          "critical": false
+        },
+        {
+          "id": "wah_platform",
+          "text": "Adequate working platform with non-slip surface provided",
+          "critical": false
+        },
+        {
+          "id": "wah_watcher",
+          "text": "Watcher / assistant positioned at ground level",
+          "critical": false
+        },
+        {
+          "id": "wah_dropped_objects",
+          "text": "Area below barricaded against falling objects; tools tethered",
+          "critical": false
+        },
+        {
+          "id": "wah_roof",
+          "text": "Roof ladders / crawl boards in use if working on a roof",
+          "critical": false
+        },
+        {
+          "id": "wah_lighting",
+          "text": "Sufficient lighting at the work location",
+          "critical": false
+        }
+      ]
+    },
+    {
+      "id": "hot_work",
+      "label": "Hot work",
+      "ppe": [
+        "face_shield",
+        "apron",
+        "hand_gloves",
+        "safety_shoes"
+      ],
+      "checks": [
+        {
+          "id": "hw_combustibles",
+          "text": "Combustible materials removed or covered within 11 m (35 ft)",
+          "critical": true
+        },
+        {
+          "id": "hw_gas_test",
+          "text": "Area gas-tested and free of flammable vapour before start",
+          "critical": true
+        },
+        {
+          "id": "hw_extinguisher",
+          "text": "Charged fire extinguisher kept at the hot work point",
+          "critical": true
+        },
+        {
+          "id": "hw_fire_watch",
+          "text": "Fire watch assigned during work and for 30 min after",
+          "critical": true
+        },
+        {
+          "id": "hw_earthing",
+          "text": "Welding machine properly earthed; cables free from damage",
+          "critical": false
+        },
+        {
+          "id": "hw_cylinders",
+          "text": "Gas cylinders upright, secured and fitted with flashback arrestors",
+          "critical": false
+        },
+        {
+          "id": "hw_screens",
+          "text": "Spark screens / fire blankets in place; drains and openings covered",
+          "critical": false
+        }
+      ]
+    },
+    {
+      "id": "electrical",
+      "label": "Electrical work or isolation",
+      "ppe": [
+        "electrical_gloves",
+        "eye_protection",
+        "safety_shoes"
+      ],
+      "checks": [
+        {
+          "id": "el_clearance",
+          "text": "Electrical clearance obtained from the authorised person",
+          "critical": true
+        },
+        {
+          "id": "el_loto",
+          "text": "Lock-out / tag-out applied at all energy sources and verified",
+          "critical": true
+        },
+        {
+          "id": "el_test_dead",
+          "text": "Equipment tested and proved dead before work",
+          "critical": true
+        },
+        {
+          "id": "el_insulated_tools",
+          "text": "Insulated tools and rubber mats in use",
+          "critical": false
+        },
+        {
+          "id": "el_earthing",
+          "text": "Temporary earthing applied where required",
+          "critical": false
+        }
+      ]
+    },
+    {
+      "id": "excavation",
+      "label": "Excavation",
+      "ppe": [
+        "helmet",
+        "safety_shoes",
+        "hi_vis"
+      ],
+      "checks": [
+        {
+          "id": "ex_services",
+          "text": "Underground cables, pipes and services identified and cleared",
+          "critical": true
+        },
+        {
+          "id": "ex_shoring",
+          "text": "Shoring, sloping or benching provided for depths above 1.2 m",
+          "critical": true
+        },
+        {
+          "id": "ex_barricade",
+          "text": "Excavation barricaded with warning signs and night lighting",
+          "critical": false
+        },
+        {
+          "id": "ex_access",
+          "text": "Safe access and egress (ladder) provided into the excavation",
+          "critical": false
+        },
+        {
+          "id": "ex_spoil",
+          "text": "Spoil and materials kept at least 1 m from the edge",
+          "critical": false
+        },
+        {
+          "id": "ex_vehicles",
+          "text": "Vehicles and machinery kept away from the excavation edge",
+          "critical": false
+        },
+        {
+          "id": "ex_supervisor",
+          "text": "Supervisor present throughout the excavation",
+          "critical": false
+        }
+      ]
+    },
+    {
+      "id": "confined_space",
+      "label": "Confined space entry",
+      "ppe": [
+        "respiratory",
+        "full_body_harness",
+        "helmet"
+      ],
+      "checks": [
+        {
+          "id": "cs_isolation",
+          "text": "All lines, agitators and energy sources isolated and blinded",
+          "critical": true
+        },
+        {
+          "id": "cs_gas_test",
+          "text": "Gas test done: oxygen 19.5-23.5%, LEL below 10%, toxic gas within limit (record readings)",
+          "critical": true
+        },
+        {
+          "id": "cs_attendant",
+          "text": "Trained standby attendant posted at the entry point",
+          "critical": true
+        },
+        {
+          "id": "cs_rescue",
+          "text": "Rescue equipment and rescue plan ready at the entry",
+          "critical": true
+        },
+        {
+          "id": "cs_ventilation",
+          "text": "Forced ventilation provided and continuous monitoring in place",
+          "critical": false
+        },
+        {
+          "id": "cs_entrants_trained",
+          "text": "Entrants trained in confined space entry and emergency signals",
+          "critical": false
+        }
+      ]
+    },
+    {
+      "id": "lifting",
+      "label": "Lifting and rigging",
+      "ppe": [
+        "helmet",
+        "hand_gloves",
+        "hi_vis"
+      ],
+      "checks": [
+        {
+          "id": "lf_certified",
+          "text": "Lifting machine and tackles certified and within test validity",
+          "critical": true
+        },
+        {
+          "id": "lf_swl",
+          "text": "Load weight known and within safe working load; lifting plan prepared",
+          "critical": true
+        },
+        {
+          "id": "lf_operator",
+          "text": "Competent operator, rigger and signaller assigned",
+          "critical": false
+        },
+        {
+          "id": "lf_barricade",
+          "text": "Lifting zone barricaded; nobody under the suspended load",
+          "critical": false
+        },
+        {
+          "id": "lf_ground",
+          "text": "Ground condition checked; outriggers fully extended on firm base",
+          "critical": false
+        },
+        {
+          "id": "lf_tag_lines",
+          "text": "Tag lines used to control the load",
+          "critical": false
+        }
+      ]
+    }
+  ],
+  "workingHeight": {
+    "activityId": "work_at_height",
+    "minExclusive": 0,
+    "maxInclusive": 500
+  },
+  "gasTest": {
+    "checkId": "cs_gas_test",
+    "oxygenMin": 19.5,
+    "oxygenMax": 23.5,
+    "lelMin": 0,
+    "lelMaxExclusive": 10
+  }
+}

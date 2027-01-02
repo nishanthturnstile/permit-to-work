@@ -1,0 +1,28 @@
+name: Verify Permit to Work
+description: Build the Linux image and run the disposable installation acceptance suite
+inputs:
+  retain-provider:
+    description: Keep the provider account active after handoff in the internal test case
+    default: "false"
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@6044e13b5dc448c55e2357c09f80417699197238 # v6.2.0
+      with:
+        node-version: 26.15.1
+    - shell: bash
+      env:
+        PTW_APP_IMAGE: permit-to-work:validation
+        PTW_ORIGIN: https://ptw.example.test
+        PTW_LOCAL_DIR: /var/lib/ptw-validation
+        PTW_PUSH_PUBLIC_KEY: validation
+        PTW_PUSH_SUBJECT: mailto:test@example.test
+      run: docker compose -f deploy/dokploy/compose.yaml config --quiet
+    - shell: bash
+      env:
+        PTW_INTERNAL_RETAIN_PROVIDER_ADMIN: ${{ inputs.retain-provider }}
+      run: |
+        npm install --global --no-audit --no-fund pnpm@12.31.0
+        pnpm install --frozen-lockfile --strict-peer-dependencies
+        pnpm exec playwright install --with-deps chromium
+        PTW_VEHICLE_ENTRIES_ENABLED=true node scripts/acceptance.mjs

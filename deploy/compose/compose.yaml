@@ -15,6 +15,7 @@ x-postgres: &postgres
 x-auth: &auth
   PTW_ORIGIN: ${PTW_ORIGIN:-https://localhost:8443}
   PTW_AUTH_SECRET_FILE: /run/secrets/auth
+  PTW_MFA_REQUIRED: ${PTW_MFA_REQUIRED-false}
 
 services:
   db:
@@ -46,6 +47,14 @@ services:
     secrets: [db_migrator]
     restart: "no"
 
+  evidence:
+    image: chrislusf/seaweedfs:4.59@sha256:99e4fa17c0e5e449e75faa67957a6216b4c342f9c5ab868474c25d5f028c3aef
+    command: ["server", "-dir=/data", "-filer", "-ip=evidence", "-volume.max=5"]
+    volumes:
+      - evidence:/data
+    networks: [backend]
+    restart: unless-stopped
+
   api:
     <<: *runtime
     depends_on:
@@ -56,6 +65,9 @@ services:
       PGPASSWORD_FILE: /run/secrets/db_runtime
       PTW_VERIFICATION_KEYS_FILE: /run/ptw/verification-keys.json
       PTW_CLOCK_STATUS_FILE: /run/ptw/clock/status.json
+      PTW_EVIDENCE_URL: http://evidence:8888
+      PTW_DAILY_APPROVALS_ENABLED: ${PTW_DAILY_APPROVALS_ENABLED:-false}
+      PTW_VEHICLE_ENTRIES_ENABLED: ${PTW_VEHICLE_ENTRIES_ENABLED:-false}
     secrets: [db_runtime, auth]
     volumes:
       - ${PTW_LOCAL_DIR:?Set PTW_LOCAL_DIR}/verification-keys.json:/run/ptw/verification-keys.json:ro
@@ -102,6 +114,7 @@ networks:
 
 volumes:
   data:
+  evidence:
 
 secrets:
   db_owner:

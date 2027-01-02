@@ -22,7 +22,7 @@ export const migrationConfig = {
 const expectedMigrations = () => readMigrationFiles(migrationConfig).map((file) => file.hash);
 const productTables = Object.values(schema).filter((entry) => is(entry, Table));
 
-export async function databaseReady(db: Database) {
+export async function databaseReady(db: Pick<Database, "execute">) {
   try {
     const expected = expectedMigrations();
     const { rows } = await db.execute<{ hash: string }>(

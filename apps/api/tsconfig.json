@@ -4,6 +4,7 @@
     "module": "NodeNext",
     "moduleResolution": "NodeNext",
     "types": ["node"],
+    "lib": ["ES2023", "ESNext.Temporal"],
     "rootDir": "src",
     "outDir": "dist"
   },

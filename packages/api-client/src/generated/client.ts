@@ -19,6 +19,5837 @@ export type ReadReadiness503 = {
   code: string;
 };
 
+export type ReadCompanyReview200ChecksItem = {
+  step: string;
+  label: string;
+  ready: boolean;
+  detail: string;
+};
+
+export type ReadCompanyReview200AreasItemOwner = {
+  name: string | null;
+  covered: boolean;
+};
+
+export type ReadCompanyReview200AreasItemSecondApprover = {
+  name: string | null;
+  covered: boolean;
+};
+
+export type ReadCompanyReview200AreasItem = {
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  id: string;
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  plantId: string;
+  plant: string;
+  name: string;
+  owner: ReadCompanyReview200AreasItemOwner;
+  secondApprover: ReadCompanyReview200AreasItemSecondApprover;
+};
+
+export type ReadCompanyReview200CandidatesItem = {
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  id: string;
+  name: string;
+  email: string;
+  activated: boolean;
+  authenticatorReady: boolean;
+};
+
+export type ReadCompanyReview200OfferRecipient = {
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  id: string;
+  name: string;
+  email: string;
+  activated: boolean;
+  authenticatorReady: boolean;
+};
+
+export type ReadCompanyReview200Offer = {
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  id: string;
+  recipient: ReadCompanyReview200OfferRecipient;
+  offeredAt: string;
+  acceptedAt: string | null;
+  retainsProviderAccess: boolean;
+} | null;
+
+export type ReadCompanyReview200 = {
+  companyName: string;
+  checks: ReadCompanyReview200ChecksItem[];
+  areas: ReadCompanyReview200AreasItem[];
+  candidates: ReadCompanyReview200CandidatesItem[];
+  ready: boolean;
+  offer: ReadCompanyReview200Offer;
+  provider: boolean;
+  retainsProviderAccess: boolean;
+  mfaRequired: boolean;
+};
+
+export type ReadCompanyReview400 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ReadCompanyReview401 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ReadCompanyReview403 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ReadCompanyReview404 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ReadCompanyReview409 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ReadCompanyReview413 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ReadCompanyReview415 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ReadCompanyReview429 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ReadCompanyReview500 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ReadCompanyReview503 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type OfferCompanyHandoffBody = {
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  recipientId: string;
+};
+
+export type OfferCompanyHandoff200Recipient = {
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  id: string;
+  name: string;
+  email: string;
+  activated: boolean;
+  authenticatorReady: boolean;
+};
+
+export type OfferCompanyHandoff200 = {
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  id: string;
+  recipient: OfferCompanyHandoff200Recipient;
+  offeredAt: string;
+  acceptedAt: string | null;
+  retainsProviderAccess: boolean;
+};
+
+export type OfferCompanyHandoff400 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type OfferCompanyHandoff401 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type OfferCompanyHandoff403 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type OfferCompanyHandoff404 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type OfferCompanyHandoff409 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type OfferCompanyHandoff413 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type OfferCompanyHandoff415 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type OfferCompanyHandoff429 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type OfferCompanyHandoff500 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type OfferCompanyHandoff503 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type CancelCompanyHandoffBody = {
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  id: string;
+};
+
+export type CancelCompanyHandoff200 = {
+  cancelled: true;
+};
+
+export type CancelCompanyHandoff400 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type CancelCompanyHandoff401 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type CancelCompanyHandoff403 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type CancelCompanyHandoff404 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type CancelCompanyHandoff409 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type CancelCompanyHandoff413 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type CancelCompanyHandoff415 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type CancelCompanyHandoff429 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type CancelCompanyHandoff500 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type CancelCompanyHandoff503 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ReadHandoffInvitation200OfferRecipient = {
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  id: string;
+  name: string;
+  email: string;
+  activated: boolean;
+  authenticatorReady: boolean;
+};
+
+export type ReadHandoffInvitation200Offer = {
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  id: string;
+  recipient: ReadHandoffInvitation200OfferRecipient;
+  offeredAt: string;
+  acceptedAt: string | null;
+  retainsProviderAccess: boolean;
+};
+
+export type ReadHandoffInvitation200 = {
+  companyName: string;
+  offer: ReadHandoffInvitation200Offer;
+};
+
+export type ReadHandoffInvitation400 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ReadHandoffInvitation401 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ReadHandoffInvitation403 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ReadHandoffInvitation404 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ReadHandoffInvitation409 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ReadHandoffInvitation413 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ReadHandoffInvitation415 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ReadHandoffInvitation429 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ReadHandoffInvitation500 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ReadHandoffInvitation503 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type AcceptCompanyHandoffBody = {
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  id: string;
+};
+
+export type AcceptCompanyHandoff200 = {
+  acceptedAt: string;
+};
+
+export type AcceptCompanyHandoff400 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type AcceptCompanyHandoff401 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type AcceptCompanyHandoff403 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type AcceptCompanyHandoff404 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type AcceptCompanyHandoff409 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type AcceptCompanyHandoff413 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type AcceptCompanyHandoff415 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type AcceptCompanyHandoff429 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type AcceptCompanyHandoff500 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type AcceptCompanyHandoff503 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ReadNotificationsParams = {
+  /** @pattern ^[1-9][0-9]{0,3}$ */
+  pages?: string;
+};
+
+export type ReadNotifications200TasksItem = {
+  vehicle?: boolean;
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  permit: string;
+  revision: number;
+  number: string;
+  area: string;
+  action: string;
+  blocked: boolean;
+  requester: boolean;
+  cutoff?: string;
+  zone: string;
+};
+
+export type ReadNotifications200UpdatesItem = {
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  id: string;
+  number: string;
+  area: string;
+  kind: string;
+  seen: boolean;
+  at: string;
+  zone: string;
+};
+
+export type ReadNotifications200FirstReview = {
+  vehicle?: boolean;
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  permit: string;
+  revision: number;
+  number: string;
+  area: string;
+  action: string;
+  blocked: boolean;
+  requester: boolean;
+  cutoff?: string;
+  zone: string;
+};
+
+export type ReadNotifications200FirstRequest = {
+  vehicle?: boolean;
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  permit: string;
+  revision: number;
+  number: string;
+  area: string;
+  action: string;
+  blocked: boolean;
+  requester: boolean;
+  cutoff?: string;
+  zone: string;
+};
+
+export type ReadNotifications200 = {
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  employeeId: string;
+  total: number;
+  unseen: boolean;
+  serverTime: string;
+  nextCutoff?: string;
+  tasks: ReadNotifications200TasksItem[];
+  updates: ReadNotifications200UpdatesItem[];
+  moreUpdates: boolean;
+  moreTasks: boolean;
+  publicKey?: string;
+  reviews: number;
+  requests: number;
+  blocked: number;
+  firstReview?: ReadNotifications200FirstReview;
+  firstRequest?: ReadNotifications200FirstRequest;
+};
+
+export type ReadNotifications400 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ReadNotifications401 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ReadNotifications403 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ReadNotifications404 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ReadNotifications409 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ReadNotifications429 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ReadNotifications503 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type OpenNotification200 = {
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  employeeId: string;
+  vehicle?: boolean;
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  permit: string;
+  revision: number;
+  requester: boolean;
+  current: boolean;
+};
+
+export type OpenNotification400 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type OpenNotification401 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type OpenNotification403 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type OpenNotification404 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type OpenNotification409 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type OpenNotification429 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type OpenNotification503 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export const ManagePhoneAlertsBodyAction = {  enable: 'enable',
+  disable: 'disable',
+  test: 'test',
+  status: 'status',
+  reconcile: 'reconcile',
+} as const
+export type ManagePhoneAlertsBodyKeys = {
+  /** @pattern ^[a-zA-Z0-9_-]{22}$ */
+  auth: string;
+  /** @pattern ^[a-zA-Z0-9_-]{87}$ */
+  p256dh: string;
+};
+
+export type ManagePhoneAlertsBody = {
+  action: typeof ManagePhoneAlertsBodyAction[keyof typeof ManagePhoneAlertsBodyAction];
+  /**
+     * @minLength 1
+     * @maxLength 2048
+     */
+  endpoint?: string;
+  keys?: ManagePhoneAlertsBodyKeys;
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  employeeId?: string;
+};
+
+export type ManagePhoneAlerts200 = {
+  enabled: boolean;
+};
+
+export type ManagePhoneAlerts400 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ManagePhoneAlerts401 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ManagePhoneAlerts403 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ManagePhoneAlerts409 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ManagePhoneAlerts429 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ManagePhoneAlerts503 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ListDailyDrafts200EmployeesItem = {
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  id: string;
+  name: string;
+  email: string;
+  unit: string;
+};
+
+export type ListDailyDrafts200ContractorsItem = {
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  id: string;
+  name: string;
+};
+
+export type ListDailyDrafts200AreasItemUnitsItem = {
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  id: string;
+  name: string;
+  path: string[];
+};
+
+export type ListDailyDrafts200AreasItem = {
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  id: string;
+  name: string;
+  plant: string;
+  zone: string;
+  owner: string;
+  ownerId: string | null;
+  ownerCovered: boolean;
+  safety: string;
+  safetyId: string | null;
+  units: ListDailyDrafts200AreasItemUnitsItem[];
+  editable: boolean;
+  canSubmit: boolean;
+};
+
+export type ListDailyDrafts200SafetyCatalogPpeItem = {
+  /** @maxLength 200 */
+  id: string;
+  label: string;
+};
+
+export type ListDailyDrafts200SafetyCatalogBaseChecksItem = {
+  /** @maxLength 200 */
+  id: string;
+  text: string;
+  critical: boolean;
+};
+
+export type ListDailyDrafts200SafetyCatalogBase = {
+  /** @maxLength 200 */
+  id: string;
+  label: string;
+  /** @items.maxLength 200 */
+  ppe: string[];
+  checks: ListDailyDrafts200SafetyCatalogBaseChecksItem[];
+};
+
+export type ListDailyDrafts200SafetyCatalogActivitiesItemChecksItem = {
+  /** @maxLength 200 */
+  id: string;
+  text: string;
+  critical: boolean;
+};
+
+export type ListDailyDrafts200SafetyCatalogActivitiesItem = {
+  /** @maxLength 200 */
+  id: string;
+  label: string;
+  /** @items.maxLength 200 */
+  ppe: string[];
+  checks: ListDailyDrafts200SafetyCatalogActivitiesItemChecksItem[];
+};
+
+export type ListDailyDrafts200SafetyCatalogWorkingHeight = {
+  /** @maxLength 200 */
+  activityId: string;
+  minExclusive: number;
+  maxInclusive: number;
+};
+
+export type ListDailyDrafts200SafetyCatalogGasTest = {
+  /** @maxLength 200 */
+  checkId: string;
+  oxygenMin: number;
+  oxygenMax: number;
+  lelMin: number;
+  lelMaxExclusive: number;
+};
+
+export type ListDailyDrafts200SafetyCatalog = {
+  version: number;
+  ppe: ListDailyDrafts200SafetyCatalogPpeItem[];
+  base: ListDailyDrafts200SafetyCatalogBase;
+  activities: ListDailyDrafts200SafetyCatalogActivitiesItem[];
+  workingHeight: ListDailyDrafts200SafetyCatalogWorkingHeight;
+  gasTest: ListDailyDrafts200SafetyCatalogGasTest;
+};
+
+export type ListDailyDrafts200DraftsItem = {
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  id: string;
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  areaId: string;
+  description: string;
+  updated: string;
+  returned: boolean;
+};
+
+export type ListDailyDrafts200 = {
+  requester: string;
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  requesterId: string;
+  now: string;
+  employees: ListDailyDrafts200EmployeesItem[];
+  contractors: ListDailyDrafts200ContractorsItem[];
+  areas: ListDailyDrafts200AreasItem[];
+  safetyCatalog: ListDailyDrafts200SafetyCatalog;
+  submissionEnabled: boolean;
+  unavailableDrafts: number;
+  drafts: ListDailyDrafts200DraftsItem[];
+};
+
+export type ListDailyDrafts400 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ListDailyDrafts401 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ListDailyDrafts403 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ListDailyDrafts404 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ListDailyDrafts409 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ListDailyDrafts413 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ListDailyDrafts503 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type SaveDailyDraftBodyContentWorkersItem = {
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  id: string;
+  /** @maxLength 200 */
+  name: string;
+  /** @maxLength 200 */
+  insurer: string;
+  /** @maxLength 200 */
+  policy: string;
+  /** @maxLength 200 */
+  expiry: string;
+};
+
+export type SaveDailyDraftBodyContentEvidenceSite = {
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  areaId: string;
+  unitId: string | '';
+  /** @maxLength 3000 */
+  spot: string;
+};
+
+export type SaveDailyDraftBodyContentPpeConfirmation = {
+  /**
+     * @maxItems 11
+     * @items.maxLength 200
+     */
+  ids: string[];
+  /** @maxLength 300 */
+  other: string;
+  /**
+     * @maxItems 10
+     * @items.maxLength 200
+     */
+  crew: string[];
+};
+
+export const SaveDailyDraftBodyContentAnswersItemValue = {  Yes: 'Yes',
+  No: 'No',
+  'N/A': 'N/A',
+} as const
+export type SaveDailyDraftBodyContentAnswersItemGas = {
+  oxygenPct?: number;
+  lelPct?: number;
+  /** @maxLength 200 */
+  toxicReading?: string;
+};
+
+export type SaveDailyDraftBodyContentAnswersItem = {
+  /** @maxLength 200 */
+  id: string;
+  value: typeof SaveDailyDraftBodyContentAnswersItemValue[keyof typeof SaveDailyDraftBodyContentAnswersItemValue];
+  /** @maxLength 500 */
+  remark: string;
+  gas?: SaveDailyDraftBodyContentAnswersItemGas;
+};
+
+export type SaveDailyDraftBodyContent = {
+  employeeId: string | '';
+  /** @maxLength 200 */
+  adHocEmployeeName?: string;
+  contractorId: string | '';
+  unitId: string | '';
+  /** @maxLength 3000 */
+  spot: string;
+  /** @maxLength 1500000 */
+  photo: string;
+  /**
+     * @maxItems 3
+     * @items.maxLength 1500000
+     */
+  photos?: string[];
+  /** @maxLength 3000 */
+  description: string;
+  /** @maxLength 3000 */
+  tools: string;
+  externalVehicleRequired?: boolean;
+  /** @maxLength 200 */
+  start: string;
+  /** @maxLength 200 */
+  finish: string;
+  finishOverridden?: boolean;
+  /**
+     * @minItems 1
+     * @maxItems 10
+     */
+  workers: SaveDailyDraftBodyContentWorkersItem[];
+  evidenceSite?: SaveDailyDraftBodyContentEvidenceSite;
+  ppeConfirmation?: SaveDailyDraftBodyContentPpeConfirmation;
+  catalog: number;
+  /**
+     * @maxItems 6
+     * @items.maxLength 200
+     */
+  activities: string[];
+  /** @maxItems 51 */
+  answers: SaveDailyDraftBodyContentAnswersItem[];
+  /**
+     * @maxItems 11
+     * @items.maxLength 200
+     */
+  optionalPpe?: string[];
+  /** @maxLength 300 */
+  otherPpe?: string;
+  workingHeightM?: number;
+  /**
+     * @minimum 0
+     * @maximum 3
+     */
+  step: number;
+};
+
+export type SaveDailyDraftBodyDraftCheckpoint = {
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  requesterId: string;
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  storageScope: string;
+};
+
+export type SaveDailyDraftBody = {
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  id: string;
+  /** @minimum 0 */
+  revision: number;
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  areaId: string;
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  requesterId: string;
+  content: SaveDailyDraftBodyContent;
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  operationId?: string;
+  draftCheckpoint?: SaveDailyDraftBodyDraftCheckpoint;
+};
+
+export type SaveDailyDraft200 = {
+  revision: number;
+};
+
+export type SaveDailyDraft400 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type SaveDailyDraft401 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type SaveDailyDraft403 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type SaveDailyDraft404 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type SaveDailyDraft409 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type SaveDailyDraft413 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type SaveDailyDraft503 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type CreateDraftContractorBody = {
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  areaId: string;
+  /**
+     * @minLength 1
+     * @maxLength 160
+     */
+  name: string;
+  /** @maxLength 100 */
+  vendorCode?: string;
+};
+
+export type CreateDraftContractor200 = {
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  id: string;
+  name: string;
+};
+
+export type CreateDraftContractor400 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type CreateDraftContractor401 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type CreateDraftContractor403 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type CreateDraftContractor404 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type CreateDraftContractor409 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type CreateDraftContractor413 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type CreateDraftContractor503 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ReadDailyDraft200ContentWorkersItem = {
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  id: string;
+  /** @maxLength 200 */
+  name: string;
+  /** @maxLength 200 */
+  insurer: string;
+  /** @maxLength 200 */
+  policy: string;
+  /** @maxLength 200 */
+  expiry: string;
+};
+
+export type ReadDailyDraft200ContentEvidenceSite = {
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  areaId: string;
+  unitId: string | '';
+  /** @maxLength 3000 */
+  spot: string;
+};
+
+export type ReadDailyDraft200ContentPpeConfirmation = {
+  /**
+     * @maxItems 11
+     * @items.maxLength 200
+     */
+  ids: string[];
+  /** @maxLength 300 */
+  other: string;
+  /**
+     * @maxItems 10
+     * @items.maxLength 200
+     */
+  crew: string[];
+};
+
+export const ReadDailyDraft200ContentAnswersItemValue = {  Yes: 'Yes',
+  No: 'No',
+  'N/A': 'N/A',
+} as const
+export type ReadDailyDraft200ContentAnswersItemGas = {
+  oxygenPct?: number;
+  lelPct?: number;
+  /** @maxLength 200 */
+  toxicReading?: string;
+};
+
+export type ReadDailyDraft200ContentAnswersItem = {
+  /** @maxLength 200 */
+  id: string;
+  value: typeof ReadDailyDraft200ContentAnswersItemValue[keyof typeof ReadDailyDraft200ContentAnswersItemValue];
+  /** @maxLength 500 */
+  remark: string;
+  gas?: ReadDailyDraft200ContentAnswersItemGas;
+};
+
+export type ReadDailyDraft200Content = {
+  employeeId: string | '';
+  /** @maxLength 200 */
+  adHocEmployeeName?: string;
+  contractorId: string | '';
+  unitId: string | '';
+  /** @maxLength 3000 */
+  spot: string;
+  /** @maxLength 1500000 */
+  photo: string;
+  /**
+     * @maxItems 3
+     * @items.maxLength 1500000
+     */
+  photos?: string[];
+  /** @maxLength 3000 */
+  description: string;
+  /** @maxLength 3000 */
+  tools: string;
+  externalVehicleRequired?: boolean;
+  /** @maxLength 200 */
+  start: string;
+  /** @maxLength 200 */
+  finish: string;
+  finishOverridden?: boolean;
+  /**
+     * @minItems 1
+     * @maxItems 10
+     */
+  workers: ReadDailyDraft200ContentWorkersItem[];
+  evidenceSite?: ReadDailyDraft200ContentEvidenceSite;
+  ppeConfirmation?: ReadDailyDraft200ContentPpeConfirmation;
+  catalog: number;
+  /**
+     * @maxItems 6
+     * @items.maxLength 200
+     */
+  activities: string[];
+  /** @maxItems 51 */
+  answers: ReadDailyDraft200ContentAnswersItem[];
+  /**
+     * @maxItems 11
+     * @items.maxLength 200
+     */
+  optionalPpe?: string[];
+  /** @maxLength 300 */
+  otherPpe?: string;
+  workingHeightM?: number;
+  /**
+     * @minimum 0
+     * @maximum 3
+     */
+  step: number;
+};
+
+export type ReadDailyDraft200 = {
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  id: string;
+  /** @minimum 0 */
+  revision: number;
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  areaId: string;
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  requesterId: string;
+  content: ReadDailyDraft200Content;
+  sampleChecksReplaced: boolean;
+  unitNeedsSelection: boolean;
+};
+
+export type ReadDailyDraft400 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ReadDailyDraft401 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ReadDailyDraft403 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ReadDailyDraft404 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ReadDailyDraft409 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ReadDailyDraft413 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ReadDailyDraft503 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type SubmitDailyPermitBodyDraftContentWorkersItem = {
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  id: string;
+  /** @maxLength 200 */
+  name: string;
+  /** @maxLength 200 */
+  insurer: string;
+  /** @maxLength 200 */
+  policy: string;
+  /** @maxLength 200 */
+  expiry: string;
+};
+
+export type SubmitDailyPermitBodyDraftContentEvidenceSite = {
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  areaId: string;
+  unitId: string | '';
+  /** @maxLength 3000 */
+  spot: string;
+};
+
+export type SubmitDailyPermitBodyDraftContentPpeConfirmation = {
+  /**
+     * @maxItems 11
+     * @items.maxLength 200
+     */
+  ids: string[];
+  /** @maxLength 300 */
+  other: string;
+  /**
+     * @maxItems 10
+     * @items.maxLength 200
+     */
+  crew: string[];
+};
+
+export const SubmitDailyPermitBodyDraftContentAnswersItemValue = {  Yes: 'Yes',
+  No: 'No',
+  'N/A': 'N/A',
+} as const
+export type SubmitDailyPermitBodyDraftContentAnswersItemGas = {
+  oxygenPct?: number;
+  lelPct?: number;
+  /** @maxLength 200 */
+  toxicReading?: string;
+};
+
+export type SubmitDailyPermitBodyDraftContentAnswersItem = {
+  /** @maxLength 200 */
+  id: string;
+  value: typeof SubmitDailyPermitBodyDraftContentAnswersItemValue[keyof typeof SubmitDailyPermitBodyDraftContentAnswersItemValue];
+  /** @maxLength 500 */
+  remark: string;
+  gas?: SubmitDailyPermitBodyDraftContentAnswersItemGas;
+};
+
+export type SubmitDailyPermitBodyDraftContent = {
+  employeeId: string | '';
+  /** @maxLength 200 */
+  adHocEmployeeName?: string;
+  contractorId: string | '';
+  unitId: string | '';
+  /** @maxLength 3000 */
+  spot: string;
+  /** @maxLength 1500000 */
+  photo: string;
+  /**
+     * @maxItems 3
+     * @items.maxLength 1500000
+     */
+  photos?: string[];
+  /** @maxLength 3000 */
+  description: string;
+  /** @maxLength 3000 */
+  tools: string;
+  externalVehicleRequired?: boolean;
+  /** @maxLength 200 */
+  start: string;
+  /** @maxLength 200 */
+  finish: string;
+  finishOverridden?: boolean;
+  /**
+     * @minItems 1
+     * @maxItems 10
+     */
+  workers: SubmitDailyPermitBodyDraftContentWorkersItem[];
+  evidenceSite?: SubmitDailyPermitBodyDraftContentEvidenceSite;
+  ppeConfirmation?: SubmitDailyPermitBodyDraftContentPpeConfirmation;
+  catalog: number;
+  /**
+     * @maxItems 6
+     * @items.maxLength 200
+     */
+  activities: string[];
+  /** @maxItems 51 */
+  answers: SubmitDailyPermitBodyDraftContentAnswersItem[];
+  /**
+     * @maxItems 11
+     * @items.maxLength 200
+     */
+  optionalPpe?: string[];
+  /** @maxLength 300 */
+  otherPpe?: string;
+  workingHeightM?: number;
+  /**
+     * @minimum 0
+     * @maximum 3
+     */
+  step: number;
+};
+
+export type SubmitDailyPermitBodyDraft = {
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  id: string;
+  /** @minimum 0 */
+  revision: number;
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  areaId: string;
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  requesterId: string;
+  content: SubmitDailyPermitBodyDraftContent;
+};
+
+export type SubmitDailyPermitBody = {
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  submissionId: string;
+  draft: SubmitDailyPermitBodyDraft;
+};
+
+export type SubmitDailyPermit200 = {
+  revision: number;
+};
+
+export type SubmitDailyPermit400 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type SubmitDailyPermit401 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type SubmitDailyPermit403 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type SubmitDailyPermit404 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type SubmitDailyPermit409 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type SubmitDailyPermit413 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type SubmitDailyPermit503 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ListDailyPermitsParams = {
+  queue: typeof ListDailyPermitsQueue[keyof typeof ListDailyPermitsQueue];
+  /** @maxLength 160 */
+  q?: string;
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  plantId?: string;
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  areaId?: string;
+  status?: typeof ListDailyPermitsStatus[keyof typeof ListDailyPermitsStatus];
+  /** @maxLength 160 */
+  contractor?: string;
+  from?: string;
+  through?: string;
+  /** @pattern ^[1-9][0-9]{0,5}$ */
+  page?: string;
+  reviewView?: ListDailyPermitsReviewView;
+  /** @pattern ^[1-9][0-9]{0,5}$ */
+  reviewPage?: string;
+  requestGroup?: typeof ListDailyPermitsRequestGroup[keyof typeof ListDailyPermitsRequestGroup];
+};
+
+export const ListDailyPermitsQueue = {  'my-requests': 'my-requests',
+  'my-work': 'my-work',
+  register: 'register',
+  'company-register': 'company-register',
+} as const
+export const ListDailyPermitsStatus = {  area_owner: 'area_owner',
+  safety: 'safety',
+  returned: 'returned',
+  recalled: 'recalled',
+  rejected: 'rejected',
+  approved: 'approved',
+  legacy_hold: 'legacy_hold',
+  closed: 'closed',
+  held: 'held',
+  revoked: 'revoked',
+  cancelled: 'cancelled',
+  open: 'open',
+  issued: 'issued',
+  elapsed: 'elapsed',
+  pending: 'pending',
+} as const
+export type ListDailyPermitsReviewView = typeof ListDailyPermitsReviewView[keyof typeof ListDailyPermitsReviewView];
+
+
+export const ListDailyPermitsReviewView = {
+  reviewed: 'reviewed',
+} as const;
+
+export const ListDailyPermitsRequestGroup = {  action: 'action',
+  progress: 'progress',
+  history: 'history',
+} as const
+export const ListDailyPermits200PermitsItemStatus = {  area_owner: 'area_owner',
+  safety: 'safety',
+  returned: 'returned',
+  recalled: 'recalled',
+  rejected: 'rejected',
+  approved: 'approved',
+  legacy_hold: 'legacy_hold',
+  closed: 'closed',
+  held: 'held',
+  revoked: 'revoked',
+  cancelled: 'cancelled',
+} as const
+export const ListDailyPermits200PermitsItemCoverageNeeded = {  area_owner: 'area_owner',
+  safety: 'safety',
+} as const
+export const ListDailyPermits200PermitsItemReviewDecisionAction = {  approve: 'approve',
+  return: 'return',
+  reject: 'reject',
+} as const
+export type ListDailyPermits200PermitsItemReviewDecision = {
+  action: typeof ListDailyPermits200PermitsItemReviewDecisionAction[keyof typeof ListDailyPermits200PermitsItemReviewDecisionAction];
+  at: string;
+};
+
+export type ListDailyPermits200PermitsItem = {
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  id: string;
+  /** @minimum 1 */
+  revision: number;
+  number: string;
+  status: typeof ListDailyPermits200PermitsItemStatus[keyof typeof ListDailyPermits200PermitsItemStatus];
+  description: string;
+  area: string;
+  plant: string;
+  unit: string;
+  spot: string;
+  contractor: string;
+  start: string;
+  finish: string;
+  zone: string;
+  updatedAt: string;
+  serverTime: string;
+  finishesAt: string;
+  windowElapsed: boolean;
+  coverageNeeded?: typeof ListDailyPermits200PermitsItemCoverageNeeded[keyof typeof ListDailyPermits200PermitsItemCoverageNeeded];
+  canEditReturned?: boolean;
+  canClose?: boolean;
+  approvalsComplete?: boolean;
+  vehicleWorkBlocked?: boolean;
+  reviewDecision?: ListDailyPermits200PermitsItemReviewDecision;
+};
+
+export type ListDailyPermits200PlantsItem = {
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  id: string;
+  name: string;
+};
+
+export type ListDailyPermits200AreasItem = {
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  id: string;
+  name: string;
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  plantId: string;
+};
+
+export const ListDailyPermits200ReviewHistoryPermitsItemStatus = {  area_owner: 'area_owner',
+  safety: 'safety',
+  returned: 'returned',
+  recalled: 'recalled',
+  rejected: 'rejected',
+  approved: 'approved',
+  legacy_hold: 'legacy_hold',
+  closed: 'closed',
+  held: 'held',
+  revoked: 'revoked',
+  cancelled: 'cancelled',
+} as const
+export const ListDailyPermits200ReviewHistoryPermitsItemCoverageNeeded = {  area_owner: 'area_owner',
+  safety: 'safety',
+} as const
+export const ListDailyPermits200ReviewHistoryPermitsItemReviewDecisionAction = {  approve: 'approve',
+  return: 'return',
+  reject: 'reject',
+} as const
+export type ListDailyPermits200ReviewHistoryPermitsItemReviewDecision = {
+  action: typeof ListDailyPermits200ReviewHistoryPermitsItemReviewDecisionAction[keyof typeof ListDailyPermits200ReviewHistoryPermitsItemReviewDecisionAction];
+  at: string;
+};
+
+export type ListDailyPermits200ReviewHistoryPermitsItem = {
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  id: string;
+  /** @minimum 1 */
+  revision: number;
+  number: string;
+  status: typeof ListDailyPermits200ReviewHistoryPermitsItemStatus[keyof typeof ListDailyPermits200ReviewHistoryPermitsItemStatus];
+  description: string;
+  area: string;
+  plant: string;
+  unit: string;
+  spot: string;
+  contractor: string;
+  start: string;
+  finish: string;
+  zone: string;
+  updatedAt: string;
+  serverTime: string;
+  finishesAt: string;
+  windowElapsed: boolean;
+  coverageNeeded?: typeof ListDailyPermits200ReviewHistoryPermitsItemCoverageNeeded[keyof typeof ListDailyPermits200ReviewHistoryPermitsItemCoverageNeeded];
+  canEditReturned?: boolean;
+  canClose?: boolean;
+  approvalsComplete?: boolean;
+  vehicleWorkBlocked?: boolean;
+  reviewDecision?: ListDailyPermits200ReviewHistoryPermitsItemReviewDecision;
+};
+
+export type ListDailyPermits200ReviewHistory = {
+  /** @minimum 1 */
+  page: number;
+  /** @minimum 0 */
+  total: number;
+  permits: ListDailyPermits200ReviewHistoryPermitsItem[];
+  hasMore: boolean;
+};
+
+export type ListDailyPermits200Activity = {
+  pending: number;
+  issued: number;
+  closed: number;
+  rejected: number;
+};
+
+export type ListDailyPermits200 = {
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  employeeId: string;
+  permits: ListDailyPermits200PermitsItem[];
+  hasMore: boolean;
+  /** @minimum 0 */
+  total?: number;
+  /** @minimum 1 */
+  page?: number;
+  /** @minimum 1 */
+  pageSize?: number;
+  plants: ListDailyPermits200PlantsItem[];
+  areas: ListDailyPermits200AreasItem[];
+  reviewHistory?: ListDailyPermits200ReviewHistory;
+  activity?: ListDailyPermits200Activity;
+};
+
+export type ListDailyPermits400 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ListDailyPermits401 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ListDailyPermits403 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ListDailyPermits404 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ListDailyPermits409 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ListDailyPermits413 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ListDailyPermits503 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ReadRequestInboxParams = {
+  /** @pattern ^[1-9][0-9]{0,5}$ */
+  action?: string;
+  /** @pattern ^[1-9][0-9]{0,5}$ */
+  progress?: string;
+  /** @pattern ^[1-9][0-9]{0,5}$ */
+  history?: string;
+};
+
+export type ReadRequestInbox200ActionRecordsItem = {
+  kind: 'permit';
+  permit: {
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  id: string;
+  /** @minimum 1 */
+  revision: number;
+  number: string;
+  status: 'area_owner' | 'safety' | 'returned' | 'recalled' | 'rejected' | 'approved' | 'legacy_hold' | 'closed' | 'held' | 'revoked' | 'cancelled';
+  description: string;
+  area: string;
+  plant: string;
+  unit: string;
+  spot: string;
+  contractor: string;
+  start: string;
+  finish: string;
+  zone: string;
+  updatedAt: string;
+  serverTime: string;
+  finishesAt: string;
+  windowElapsed: boolean;
+  coverageNeeded?: 'area_owner' | 'safety';
+  canEditReturned?: boolean;
+  canClose?: boolean;
+  approvalsComplete?: boolean;
+  vehicleWorkBlocked?: boolean;
+  reviewDecision?: {
+  action: 'approve' | 'return' | 'reject';
+  at: string;
+};
+};
+} | {
+  kind: 'draft';
+  draft: {
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  id: string;
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  areaId: string;
+  description: string;
+  plant: string;
+  area: string;
+  zone: string;
+  updated: string;
+  returned: boolean;
+};
+};
+
+export type ReadRequestInbox200Action = {
+  /** @minimum 1 */
+  page: number;
+  /** @minimum 0 */
+  total: number;
+  hasMore: boolean;
+  records: ReadRequestInbox200ActionRecordsItem[];
+};
+
+export const ReadRequestInbox200ProgressPermitsItemStatus = {  area_owner: 'area_owner',
+  safety: 'safety',
+  returned: 'returned',
+  recalled: 'recalled',
+  rejected: 'rejected',
+  approved: 'approved',
+  legacy_hold: 'legacy_hold',
+  closed: 'closed',
+  held: 'held',
+  revoked: 'revoked',
+  cancelled: 'cancelled',
+} as const
+export const ReadRequestInbox200ProgressPermitsItemCoverageNeeded = {  area_owner: 'area_owner',
+  safety: 'safety',
+} as const
+export const ReadRequestInbox200ProgressPermitsItemReviewDecisionAction = {  approve: 'approve',
+  return: 'return',
+  reject: 'reject',
+} as const
+export type ReadRequestInbox200ProgressPermitsItemReviewDecision = {
+  action: typeof ReadRequestInbox200ProgressPermitsItemReviewDecisionAction[keyof typeof ReadRequestInbox200ProgressPermitsItemReviewDecisionAction];
+  at: string;
+};
+
+export type ReadRequestInbox200ProgressPermitsItem = {
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  id: string;
+  /** @minimum 1 */
+  revision: number;
+  number: string;
+  status: typeof ReadRequestInbox200ProgressPermitsItemStatus[keyof typeof ReadRequestInbox200ProgressPermitsItemStatus];
+  description: string;
+  area: string;
+  plant: string;
+  unit: string;
+  spot: string;
+  contractor: string;
+  start: string;
+  finish: string;
+  zone: string;
+  updatedAt: string;
+  serverTime: string;
+  finishesAt: string;
+  windowElapsed: boolean;
+  coverageNeeded?: typeof ReadRequestInbox200ProgressPermitsItemCoverageNeeded[keyof typeof ReadRequestInbox200ProgressPermitsItemCoverageNeeded];
+  canEditReturned?: boolean;
+  canClose?: boolean;
+  approvalsComplete?: boolean;
+  vehicleWorkBlocked?: boolean;
+  reviewDecision?: ReadRequestInbox200ProgressPermitsItemReviewDecision;
+};
+
+export type ReadRequestInbox200Progress = {
+  /** @minimum 1 */
+  page: number;
+  /** @minimum 0 */
+  total: number;
+  hasMore: boolean;
+  permits: ReadRequestInbox200ProgressPermitsItem[];
+};
+
+export const ReadRequestInbox200HistoryPermitsItemStatus = {  area_owner: 'area_owner',
+  safety: 'safety',
+  returned: 'returned',
+  recalled: 'recalled',
+  rejected: 'rejected',
+  approved: 'approved',
+  legacy_hold: 'legacy_hold',
+  closed: 'closed',
+  held: 'held',
+  revoked: 'revoked',
+  cancelled: 'cancelled',
+} as const
+export const ReadRequestInbox200HistoryPermitsItemCoverageNeeded = {  area_owner: 'area_owner',
+  safety: 'safety',
+} as const
+export const ReadRequestInbox200HistoryPermitsItemReviewDecisionAction = {  approve: 'approve',
+  return: 'return',
+  reject: 'reject',
+} as const
+export type ReadRequestInbox200HistoryPermitsItemReviewDecision = {
+  action: typeof ReadRequestInbox200HistoryPermitsItemReviewDecisionAction[keyof typeof ReadRequestInbox200HistoryPermitsItemReviewDecisionAction];
+  at: string;
+};
+
+export type ReadRequestInbox200HistoryPermitsItem = {
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  id: string;
+  /** @minimum 1 */
+  revision: number;
+  number: string;
+  status: typeof ReadRequestInbox200HistoryPermitsItemStatus[keyof typeof ReadRequestInbox200HistoryPermitsItemStatus];
+  description: string;
+  area: string;
+  plant: string;
+  unit: string;
+  spot: string;
+  contractor: string;
+  start: string;
+  finish: string;
+  zone: string;
+  updatedAt: string;
+  serverTime: string;
+  finishesAt: string;
+  windowElapsed: boolean;
+  coverageNeeded?: typeof ReadRequestInbox200HistoryPermitsItemCoverageNeeded[keyof typeof ReadRequestInbox200HistoryPermitsItemCoverageNeeded];
+  canEditReturned?: boolean;
+  canClose?: boolean;
+  approvalsComplete?: boolean;
+  vehicleWorkBlocked?: boolean;
+  reviewDecision?: ReadRequestInbox200HistoryPermitsItemReviewDecision;
+};
+
+export type ReadRequestInbox200History = {
+  /** @minimum 1 */
+  page: number;
+  /** @minimum 0 */
+  total: number;
+  hasMore: boolean;
+  permits: ReadRequestInbox200HistoryPermitsItem[];
+};
+
+export type ReadRequestInbox200DraftsItem = {
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  id: string;
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  areaId: string;
+  description: string;
+  plant: string;
+  area: string;
+  zone: string;
+  updated: string;
+  returned: boolean;
+};
+
+export type ReadRequestInbox200 = {
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  employeeId: string;
+  serverTime: string;
+  action: ReadRequestInbox200Action;
+  progress: ReadRequestInbox200Progress;
+  history: ReadRequestInbox200History;
+  drafts: ReadRequestInbox200DraftsItem[];
+};
+
+export type ReadRequestInbox400 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ReadRequestInbox401 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ReadRequestInbox403 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ReadRequestInbox404 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ReadRequestInbox409 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ReadRequestInbox413 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ReadRequestInbox503 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ReadCompanyPermitActivity200Activity = {
+  pending: number;
+  issued: number;
+  closed: number;
+  rejected: number;
+};
+
+export type ReadCompanyPermitActivity200 = {
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  employeeId: string;
+  activity: ReadCompanyPermitActivity200Activity;
+};
+
+export type ReadCompanyPermitActivity400 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ReadCompanyPermitActivity401 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ReadCompanyPermitActivity403 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ReadCompanyPermitActivity404 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ReadCompanyPermitActivity409 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ReadCompanyPermitActivity413 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ReadCompanyPermitActivity503 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ListPermitRequestsParams = {
+  view?: typeof ListPermitRequestsView[keyof typeof ListPermitRequestsView];
+  /** @pattern ^[1-9][0-9]{0,5}$ */
+  page?: string;
+  /** @maxLength 160 */
+  q?: string;
+  permitType?: typeof ListPermitRequestsPermitType[keyof typeof ListPermitRequestsPermitType];
+};
+
+export const ListPermitRequestsView = {  action: 'action',
+  progress: 'progress',
+  drafts: 'drafts',
+  history: 'history',
+  all: 'all',
+} as const
+export const ListPermitRequestsPermitType = {  daily: 'daily',
+  vehicle: 'vehicle',
+} as const
+export const ListPermitRequests200View = {  action: 'action',
+  progress: 'progress',
+  drafts: 'drafts',
+  history: 'history',
+  all: 'all',
+} as const
+export type ListPermitRequests200Counts = {
+  action: number;
+  progress: number;
+  drafts: number;
+  history: number;
+};
+
+export type ListPermitRequests200RecordsItem = {
+  kind: 'permit';
+  view: 'action' | 'progress' | 'drafts' | 'history';
+  permit: {
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  id: string;
+  /** @minimum 1 */
+  revision: number;
+  number: string;
+  status: 'area_owner' | 'safety' | 'returned' | 'recalled' | 'rejected' | 'approved' | 'legacy_hold' | 'closed' | 'held' | 'revoked' | 'cancelled';
+  description: string;
+  area: string;
+  plant: string;
+  unit: string;
+  spot: string;
+  contractor: string;
+  start: string;
+  finish: string;
+  zone: string;
+  updatedAt: string;
+  serverTime: string;
+  finishesAt: string;
+  windowElapsed: boolean;
+  coverageNeeded?: 'area_owner' | 'safety';
+  canEditReturned?: boolean;
+  canClose?: boolean;
+  approvalsComplete?: boolean;
+  vehicleWorkBlocked?: boolean;
+  reviewDecision?: {
+  action: 'approve' | 'return' | 'reject';
+  at: string;
+};
+};
+} | {
+  kind: 'draft';
+  view: 'action' | 'progress' | 'drafts' | 'history';
+  draft: {
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  id: string;
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  areaId: string;
+  description: string;
+  plant: string;
+  area: string;
+  zone: string;
+  updated: string;
+  returned: boolean;
+};
+} | {
+  kind: 'vehicle';
+  view: 'action' | 'progress' | 'drafts' | 'history';
+  vehicle: {
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  id: string;
+  title: string;
+  number: string;
+  status: 'draft' | 'recalled' | 'security' | 'safety' | 'ready' | 'admitted' | 'rejected' | 'cancelled' | 'held' | 'revoked';
+  registration: string;
+  plant: string;
+  zone: string;
+  updated: string;
+  gateDispositionPending: boolean;
+};
+};
+
+export type ListPermitRequests200 = {
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  employeeId: string;
+  serverTime: string;
+  view: typeof ListPermitRequests200View[keyof typeof ListPermitRequests200View];
+  counts: ListPermitRequests200Counts;
+  /** @minimum 1 */
+  page: number;
+  /** @minimum 0 */
+  total: number;
+  /** @minimum 1 */
+  pageSize: number;
+  records: ListPermitRequests200RecordsItem[];
+};
+
+export type ListPermitRequests400 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ListPermitRequests401 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ListPermitRequests403 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ListPermitRequests404 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ListPermitRequests409 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ListPermitRequests413 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ListPermitRequests503 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ListPermitQueueParams = {
+  queue: typeof ListPermitQueueQueue[keyof typeof ListPermitQueueQueue];
+  view?: typeof ListPermitQueueView[keyof typeof ListPermitQueueView];
+  permitType?: typeof ListPermitQueuePermitType[keyof typeof ListPermitQueuePermitType];
+  /** @maxLength 160 */
+  q?: string;
+  status?: typeof ListPermitQueueStatus[keyof typeof ListPermitQueueStatus];
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  plantId?: string;
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  areaId?: string;
+  from?: string;
+  through?: string;
+  /** @maxLength 160 */
+  contractor?: string;
+  /** @pattern ^[1-9][0-9]{0,5}$ */
+  page?: string;
+};
+
+export const ListPermitQueueQueue = {  'my-work': 'my-work',
+  register: 'register',
+  'company-register': 'company-register',
+} as const
+export const ListPermitQueueView = {  assigned: 'assigned',
+  attention: 'attention',
+  reviewed: 'reviewed',
+  open: 'open',
+  held: 'held',
+  history: 'history',
+  pending: 'pending',
+  all: 'all',
+} as const
+export const ListPermitQueuePermitType = {  daily: 'daily',
+  vehicle: 'vehicle',
+} as const
+export const ListPermitQueueStatus = {  area_owner: 'area_owner',
+  safety: 'safety',
+  returned: 'returned',
+  recalled: 'recalled',
+  rejected: 'rejected',
+  approved: 'approved',
+  legacy_hold: 'legacy_hold',
+  closed: 'closed',
+  held: 'held',
+  revoked: 'revoked',
+  cancelled: 'cancelled',
+  open: 'open',
+  issued: 'issued',
+  elapsed: 'elapsed',
+  pending: 'pending',
+} as const
+export const ListPermitQueue200View = {  assigned: 'assigned',
+  attention: 'attention',
+  reviewed: 'reviewed',
+  open: 'open',
+  held: 'held',
+  history: 'history',
+  pending: 'pending',
+  all: 'all',
+} as const
+export type ListPermitQueue200Counts = {
+  assigned: number;
+  attention: number;
+  reviewed: number;
+  open: number;
+  held: number;
+  history: number;
+  pending: number;
+  all: number;
+};
+
+export type ListPermitQueue200PlantsItem = {
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  id: string;
+  name: string;
+};
+
+export type ListPermitQueue200AreasItem = {
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  id: string;
+  name: string;
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  plantId: string;
+};
+
+export type ListPermitQueue200RecordsItem = {
+  kind: 'permit';
+  view: 'assigned' | 'attention' | 'reviewed' | 'open' | 'held' | 'history' | 'pending' | 'all';
+  permit: {
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  id: string;
+  /** @minimum 1 */
+  revision: number;
+  number: string;
+  status: 'area_owner' | 'safety' | 'returned' | 'recalled' | 'rejected' | 'approved' | 'legacy_hold' | 'closed' | 'held' | 'revoked' | 'cancelled';
+  description: string;
+  area: string;
+  plant: string;
+  unit: string;
+  spot: string;
+  contractor: string;
+  start: string;
+  finish: string;
+  zone: string;
+  updatedAt: string;
+  serverTime: string;
+  finishesAt: string;
+  windowElapsed: boolean;
+  coverageNeeded?: 'area_owner' | 'safety';
+  canEditReturned?: boolean;
+  canClose?: boolean;
+  approvalsComplete?: boolean;
+  vehicleWorkBlocked?: boolean;
+  reviewDecision?: {
+  action: 'approve' | 'return' | 'reject';
+  at: string;
+};
+};
+} | {
+  kind: 'vehicle';
+  view: 'assigned' | 'attention' | 'reviewed' | 'open' | 'held' | 'history' | 'pending' | 'all';
+  vehicle: {
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  id: string;
+  /** @maxLength 200 */
+  number: string;
+  status: 'draft' | 'recalled' | 'security' | 'safety' | 'ready' | 'admitted' | 'rejected' | 'cancelled' | 'held' | 'revoked';
+  /** @maxLength 1500 */
+  title: string;
+  /** @maxLength 200 */
+  plant: string;
+  /** @maxLength 200 */
+  zone: string;
+  /** @maxLength 200 */
+  registration: string;
+  workCount: number;
+  window?: {
+  start: string;
+  finish: string;
+};
+  action?: 'verify' | 'approve' | 'admit';
+  canCancel: boolean;
+  admissionBlocked?: boolean;
+  interventionActions: ('hold' | 'reject' | 'cancel' | 'disposition')[];
+  gateDispositionPending: boolean;
+  reviewedSubmission?: number;
+  contractor: string;
+  elapsed: boolean;
+  reviewedAt?: string;
+};
+};
+
+export type ListPermitQueue200 = {
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  employeeId: string;
+  serverTime: string;
+  view: typeof ListPermitQueue200View[keyof typeof ListPermitQueue200View];
+  counts: ListPermitQueue200Counts;
+  /** @minimum 1 */
+  page: number;
+  /** @minimum 0 */
+  total: number;
+  /** @minimum 1 */
+  pageSize: number;
+  plants: ListPermitQueue200PlantsItem[];
+  areas: ListPermitQueue200AreasItem[];
+  records: ListPermitQueue200RecordsItem[];
+};
+
+export type ListPermitQueue400 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ListPermitQueue401 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ListPermitQueue403 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ListPermitQueue404 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ListPermitQueue409 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ListPermitQueue413 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ListPermitQueue503 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ReadDailyPermitParams = {
+  scope?: ReadDailyPermitScope;
+  purpose?: typeof ReadDailyPermitPurpose[keyof typeof ReadDailyPermitPurpose];
+};
+
+export type ReadDailyPermitScope = typeof ReadDailyPermitScope[keyof typeof ReadDailyPermitScope];
+
+
+export const ReadDailyPermitScope = {
+  'company-register': 'company-register',
+} as const;
+
+export const ReadDailyPermitPurpose = {  pdf: 'pdf',
+  print: 'print',
+} as const
+export const ReadDailyPermit200VehicleStatus = {  draft: 'draft',
+  recalled: 'recalled',
+  security: 'security',
+  safety: 'safety',
+  ready: 'ready',
+  admitted: 'admitted',
+  rejected: 'rejected',
+  cancelled: 'cancelled',
+  held: 'held',
+  revoked: 'revoked',
+} as const
+export type ReadDailyPermit200Vehicle = {
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  id: string;
+  /** @maxLength 200 */
+  number: string;
+  status: typeof ReadDailyPermit200VehicleStatus[keyof typeof ReadDailyPermit200VehicleStatus];
+};
+
+export const ReadDailyPermit200Status = {  area_owner: 'area_owner',
+  safety: 'safety',
+  returned: 'returned',
+  recalled: 'recalled',
+  rejected: 'rejected',
+  approved: 'approved',
+  legacy_hold: 'legacy_hold',
+  closed: 'closed',
+  held: 'held',
+  revoked: 'revoked',
+  cancelled: 'cancelled',
+} as const
+export const ReadDailyPermit200CoverageNeeded = {  area_owner: 'area_owner',
+  safety: 'safety',
+} as const
+export const ReadDailyPermit200ReviewDecisionAction = {  approve: 'approve',
+  return: 'return',
+  reject: 'reject',
+} as const
+export type ReadDailyPermit200ReviewDecision = {
+  action: typeof ReadDailyPermit200ReviewDecisionAction[keyof typeof ReadDailyPermit200ReviewDecisionAction];
+  at: string;
+};
+
+export type ReadDailyPermit200SnapshotContentWorkersItem = {
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  id: string;
+  /** @maxLength 200 */
+  name: string;
+  /** @maxLength 200 */
+  insurer: string;
+  /** @maxLength 200 */
+  policy: string;
+  /** @maxLength 200 */
+  expiry: string;
+};
+
+export type ReadDailyPermit200SnapshotContentEvidenceSite = {
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  areaId: string;
+  unitId: string | '';
+  /** @maxLength 3000 */
+  spot: string;
+};
+
+export type ReadDailyPermit200SnapshotContentPpeConfirmation = {
+  /**
+     * @maxItems 11
+     * @items.maxLength 200
+     */
+  ids: string[];
+  /** @maxLength 300 */
+  other: string;
+  /**
+     * @maxItems 10
+     * @items.maxLength 200
+     */
+  crew: string[];
+};
+
+export const ReadDailyPermit200SnapshotContentAnswersItemValue = {  Yes: 'Yes',
+  No: 'No',
+  'N/A': 'N/A',
+} as const
+export type ReadDailyPermit200SnapshotContentAnswersItemGas = {
+  oxygenPct?: number;
+  lelPct?: number;
+  /** @maxLength 200 */
+  toxicReading?: string;
+};
+
+export type ReadDailyPermit200SnapshotContentAnswersItem = {
+  /** @maxLength 200 */
+  id: string;
+  value: typeof ReadDailyPermit200SnapshotContentAnswersItemValue[keyof typeof ReadDailyPermit200SnapshotContentAnswersItemValue];
+  /** @maxLength 500 */
+  remark: string;
+  gas?: ReadDailyPermit200SnapshotContentAnswersItemGas;
+};
+
+export type ReadDailyPermit200SnapshotContent = {
+  employeeId: string | '';
+  /** @maxLength 200 */
+  adHocEmployeeName?: string;
+  contractorId: string | '';
+  unitId: string | '';
+  /** @maxLength 3000 */
+  spot: string;
+  /** @maxLength 1500000 */
+  photo: string;
+  /**
+     * @maxItems 3
+     * @items.maxLength 1500000
+     */
+  photos?: string[];
+  /** @maxLength 3000 */
+  description: string;
+  /** @maxLength 3000 */
+  tools: string;
+  externalVehicleRequired?: boolean;
+  /** @maxLength 200 */
+  start: string;
+  /** @maxLength 200 */
+  finish: string;
+  finishOverridden?: boolean;
+  /**
+     * @minItems 1
+     * @maxItems 10
+     */
+  workers: ReadDailyPermit200SnapshotContentWorkersItem[];
+  evidenceSite?: ReadDailyPermit200SnapshotContentEvidenceSite;
+  ppeConfirmation?: ReadDailyPermit200SnapshotContentPpeConfirmation;
+  catalog: number;
+  /**
+     * @maxItems 6
+     * @items.maxLength 200
+     */
+  activities: string[];
+  /** @maxItems 51 */
+  answers: ReadDailyPermit200SnapshotContentAnswersItem[];
+  /**
+     * @maxItems 11
+     * @items.maxLength 200
+     */
+  optionalPpe?: string[];
+  /** @maxLength 300 */
+  otherPpe?: string;
+  workingHeightM?: number;
+  /**
+     * @minimum 0
+     * @maximum 3
+     */
+  step: number;
+};
+
+export type ReadDailyPermit200SnapshotCatalogPpeItem = {
+  /** @maxLength 200 */
+  id: string;
+  label: string;
+};
+
+export type ReadDailyPermit200SnapshotCatalogBaseChecksItem = {
+  /** @maxLength 200 */
+  id: string;
+  text: string;
+  critical: boolean;
+};
+
+export type ReadDailyPermit200SnapshotCatalogBase = {
+  /** @maxLength 200 */
+  id: string;
+  label: string;
+  /** @items.maxLength 200 */
+  ppe: string[];
+  checks: ReadDailyPermit200SnapshotCatalogBaseChecksItem[];
+};
+
+export type ReadDailyPermit200SnapshotCatalogActivitiesItemChecksItem = {
+  /** @maxLength 200 */
+  id: string;
+  text: string;
+  critical: boolean;
+};
+
+export type ReadDailyPermit200SnapshotCatalogActivitiesItem = {
+  /** @maxLength 200 */
+  id: string;
+  label: string;
+  /** @items.maxLength 200 */
+  ppe: string[];
+  checks: ReadDailyPermit200SnapshotCatalogActivitiesItemChecksItem[];
+};
+
+export type ReadDailyPermit200SnapshotCatalogWorkingHeight = {
+  /** @maxLength 200 */
+  activityId: string;
+  minExclusive: number;
+  maxInclusive: number;
+};
+
+export type ReadDailyPermit200SnapshotCatalogGasTest = {
+  /** @maxLength 200 */
+  checkId: string;
+  oxygenMin: number;
+  oxygenMax: number;
+  lelMin: number;
+  lelMaxExclusive: number;
+};
+
+export type ReadDailyPermit200SnapshotCatalog = {
+  version: number;
+  ppe: ReadDailyPermit200SnapshotCatalogPpeItem[];
+  base: ReadDailyPermit200SnapshotCatalogBase;
+  activities: ReadDailyPermit200SnapshotCatalogActivitiesItem[];
+  workingHeight: ReadDailyPermit200SnapshotCatalogWorkingHeight;
+  gasTest: ReadDailyPermit200SnapshotCatalogGasTest;
+};
+
+export type ReadDailyPermit200Snapshot = {
+  content: ReadDailyPermit200SnapshotContent;
+  catalog: ReadDailyPermit200SnapshotCatalog;
+  profileVersion: number;
+  requesterName: string;
+  employeeName: string;
+  contractorName: string;
+  unitName: string;
+  plantName: string;
+  areaName: string;
+  zone: string;
+  ownerName: string;
+  safetyName: string;
+};
+
+export const ReadDailyPermit200RequesterActionsItem = {  recall: 'recall',
+  cancel: 'cancel',
+} as const
+export const ReadDailyPermit200RequesterHistoryItemAction = {  recall: 'recall',
+  cancel: 'cancel',
+} as const
+export type ReadDailyPermit200RequesterHistoryItem = {
+  action: typeof ReadDailyPermit200RequesterHistoryItemAction[keyof typeof ReadDailyPermit200RequesterHistoryItemAction];
+  actorName: string;
+  decidedAt: string;
+  reason: string;
+};
+
+export const ReadDailyPermit200ActionsItem = {  approve: 'approve',
+  return: 'return',
+  reject: 'reject',
+} as const
+export const ReadDailyPermit200InterventionActionsItem = {  hold: 'hold',
+  reject: 'reject',
+  cancel: 'cancel',
+} as const
+export type ReadDailyPermit200Closure = {
+  actorName: string;
+  closedAt: string;
+  /**
+     * @minLength 1
+     * @maxLength 1500000
+     */
+  photo?: string;
+  photoUnavailable: boolean;
+};
+
+export const ReadDailyPermit200HistoryItemStatus = {  area_owner: 'area_owner',
+  safety: 'safety',
+  returned: 'returned',
+  recalled: 'recalled',
+  rejected: 'rejected',
+  approved: 'approved',
+  legacy_hold: 'legacy_hold',
+  closed: 'closed',
+  held: 'held',
+  revoked: 'revoked',
+  cancelled: 'cancelled',
+} as const
+export type ReadDailyPermit200HistoryItem = {
+  revision: number;
+  status: typeof ReadDailyPermit200HistoryItemStatus[keyof typeof ReadDailyPermit200HistoryItemStatus];
+  submittedAt: string;
+};
+
+export const ReadDailyPermit200DecisionsItemStage = {  area_owner: 'area_owner',
+  safety: 'safety',
+} as const
+export const ReadDailyPermit200DecisionsItemAction = {  approve: 'approve',
+  return: 'return',
+  reject: 'reject',
+} as const
+export type ReadDailyPermit200DecisionsItem = {
+  stage: typeof ReadDailyPermit200DecisionsItemStage[keyof typeof ReadDailyPermit200DecisionsItemStage];
+  action: typeof ReadDailyPermit200DecisionsItemAction[keyof typeof ReadDailyPermit200DecisionsItemAction];
+  actorName: string;
+  roleName: string;
+  decidedAt: string;
+  reason: string;
+  statement: string;
+  /**
+     * @items.minLength 1
+     * @items.maxLength 1500000
+     */
+  photos: string[];
+};
+
+export const ReadDailyPermit200InterventionsItemAction = {  hold: 'hold',
+  reject: 'reject',
+  cancel: 'cancel',
+} as const
+export type ReadDailyPermit200InterventionsItem = {
+  action: typeof ReadDailyPermit200InterventionsItemAction[keyof typeof ReadDailyPermit200InterventionsItemAction];
+  actorName: string;
+  roleName: string;
+  decidedAt: string;
+  reason: string;
+  /**
+     * @items.minLength 1
+     * @items.maxLength 1500000
+     */
+  photos: string[];
+  photoUnavailable: boolean;
+};
+
+export type ReadDailyPermit200 = {
+  vehicle?: ReadDailyPermit200Vehicle;
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  id: string;
+  /** @minimum 1 */
+  revision: number;
+  number: string;
+  status: typeof ReadDailyPermit200Status[keyof typeof ReadDailyPermit200Status];
+  description: string;
+  area: string;
+  plant: string;
+  unit: string;
+  spot: string;
+  contractor: string;
+  start: string;
+  finish: string;
+  zone: string;
+  updatedAt: string;
+  serverTime: string;
+  finishesAt: string;
+  windowElapsed: boolean;
+  coverageNeeded?: typeof ReadDailyPermit200CoverageNeeded[keyof typeof ReadDailyPermit200CoverageNeeded];
+  canEditReturned: boolean;
+  canClose: boolean;
+  approvalsComplete?: boolean;
+  vehicleWorkBlocked?: boolean;
+  reviewDecision?: ReadDailyPermit200ReviewDecision;
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  employeeId: string;
+  isCurrentRevision: boolean;
+  submittedAt: string;
+  snapshot: ReadDailyPermit200Snapshot;
+  requesterActions: typeof ReadDailyPermit200RequesterActionsItem[keyof typeof ReadDailyPermit200RequesterActionsItem][];
+  requesterHistory: ReadDailyPermit200RequesterHistoryItem[];
+  evidenceUnavailable: boolean;
+  actions: typeof ReadDailyPermit200ActionsItem[keyof typeof ReadDailyPermit200ActionsItem][];
+  interventionActions: typeof ReadDailyPermit200InterventionActionsItem[keyof typeof ReadDailyPermit200InterventionActionsItem][];
+  closure?: ReadDailyPermit200Closure;
+  history: ReadDailyPermit200HistoryItem[];
+  decisions: ReadDailyPermit200DecisionsItem[];
+  interventions: ReadDailyPermit200InterventionsItem[];
+};
+
+export type ReadDailyPermit400 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ReadDailyPermit401 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ReadDailyPermit403 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ReadDailyPermit404 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ReadDailyPermit409 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ReadDailyPermit413 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ReadDailyPermit503 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export const ActOnDailyRequestBodyAction = {  recall: 'recall',
+  cancel: 'cancel',
+} as const
+export type ActOnDailyRequestBody = {
+  action: typeof ActOnDailyRequestBodyAction[keyof typeof ActOnDailyRequestBodyAction];
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  operationId: string;
+  /** @maxLength 1500 */
+  reason: string;
+};
+
+export const ActOnDailyRequest200Status = {  area_owner: 'area_owner',
+  safety: 'safety',
+  returned: 'returned',
+  recalled: 'recalled',
+  rejected: 'rejected',
+  approved: 'approved',
+  legacy_hold: 'legacy_hold',
+  closed: 'closed',
+  held: 'held',
+  revoked: 'revoked',
+  cancelled: 'cancelled',
+} as const
+export type ActOnDailyRequest200 = {
+  status: typeof ActOnDailyRequest200Status[keyof typeof ActOnDailyRequest200Status];
+};
+
+export type ActOnDailyRequest400 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ActOnDailyRequest401 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ActOnDailyRequest403 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ActOnDailyRequest404 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ActOnDailyRequest409 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ActOnDailyRequest413 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ActOnDailyRequest503 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export const InterveneDailyPermitBodyAction = {  hold: 'hold',
+  reject: 'reject',
+  cancel: 'cancel',
+} as const
+export type InterveneDailyPermitBody = {
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  operationId: string;
+  action: typeof InterveneDailyPermitBodyAction[keyof typeof InterveneDailyPermitBodyAction];
+  /** @maxLength 3000 */
+  reason?: string;
+  /**
+     * @minLength 1
+     * @maxLength 1500000
+     */
+  photo?: string;
+};
+
+export const InterveneDailyPermit200Status = {  area_owner: 'area_owner',
+  safety: 'safety',
+  returned: 'returned',
+  recalled: 'recalled',
+  rejected: 'rejected',
+  approved: 'approved',
+  legacy_hold: 'legacy_hold',
+  closed: 'closed',
+  held: 'held',
+  revoked: 'revoked',
+  cancelled: 'cancelled',
+} as const
+export type InterveneDailyPermit200 = {
+  status: typeof InterveneDailyPermit200Status[keyof typeof InterveneDailyPermit200Status];
+};
+
+export type InterveneDailyPermit400 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type InterveneDailyPermit401 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type InterveneDailyPermit403 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type InterveneDailyPermit404 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type InterveneDailyPermit409 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type InterveneDailyPermit413 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type InterveneDailyPermit503 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export const DecideDailyPermitBodyStage = {  area_owner: 'area_owner',
+  safety: 'safety',
+} as const
+export const DecideDailyPermitBodyAction = {  approve: 'approve',
+  return: 'return',
+  reject: 'reject',
+} as const
+export type DecideDailyPermitBody = {
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  operationId: string;
+  stage: typeof DecideDailyPermitBodyStage[keyof typeof DecideDailyPermitBodyStage];
+  action: typeof DecideDailyPermitBodyAction[keyof typeof DecideDailyPermitBodyAction];
+  /** @maxLength 3000 */
+  reason: string;
+  /**
+     * @maxItems 3
+     * @items.minLength 1
+     * @items.maxLength 1500000
+     */
+  photos: string[];
+};
+
+export const DecideDailyPermit200Status = {  area_owner: 'area_owner',
+  safety: 'safety',
+  returned: 'returned',
+  recalled: 'recalled',
+  rejected: 'rejected',
+  approved: 'approved',
+  legacy_hold: 'legacy_hold',
+  closed: 'closed',
+  held: 'held',
+  revoked: 'revoked',
+  cancelled: 'cancelled',
+} as const
+export type DecideDailyPermit200 = {
+  status: typeof DecideDailyPermit200Status[keyof typeof DecideDailyPermit200Status];
+};
+
+export type DecideDailyPermit400 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type DecideDailyPermit401 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type DecideDailyPermit403 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type DecideDailyPermit404 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type DecideDailyPermit409 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type DecideDailyPermit413 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type DecideDailyPermit503 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type CloseDailyPermitBody = {
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  operationId: string;
+  /**
+     * @minLength 1
+     * @maxLength 1500000
+     */
+  photo?: string;
+};
+
+export type CloseDailyPermit200 = {
+  closedAt: string;
+  actorName: string;
+};
+
+export type CloseDailyPermit400 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type CloseDailyPermit401 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type CloseDailyPermit403 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type CloseDailyPermit404 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type CloseDailyPermit409 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type CloseDailyPermit413 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type CloseDailyPermit503 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type VehicleEntryOptionsParams = {
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  plantId?: string;
+};
+
+export type VehicleEntryOptions200PlantsItem = {
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  id: string;
+  name: string;
+  zone: string | null;
+};
+
+export type VehicleEntryOptions200AreasItem = {
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  id: string;
+  name: string;
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  plantId: string;
+};
+
+export type VehicleEntryOptions200SecurityItem = {
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  id: string;
+  name: string;
+};
+
+export type VehicleEntryOptions200ContractorsItem = {
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  id: string;
+  name: string;
+};
+
+export const VehicleEntryOptions200WorksItemStatus = {  area_owner: 'area_owner',
+  safety: 'safety',
+  returned: 'returned',
+  recalled: 'recalled',
+  rejected: 'rejected',
+  approved: 'approved',
+  legacy_hold: 'legacy_hold',
+  closed: 'closed',
+  held: 'held',
+  revoked: 'revoked',
+  cancelled: 'cancelled',
+} as const
+export type VehicleEntryOptions200WorksItem = {
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  id: string;
+  revision: number;
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  areaId: string;
+  /** @maxLength 200 */
+  number: string;
+  /** @maxLength 1500 */
+  description: string;
+  /** @maxLength 200 */
+  area: string;
+  status: typeof VehicleEntryOptions200WorksItemStatus[keyof typeof VehicleEntryOptions200WorksItemStatus];
+  start: string;
+  finish: string;
+};
+
+export type VehicleEntryOptions200 = {
+  plants: VehicleEntryOptions200PlantsItem[];
+  areas: VehicleEntryOptions200AreasItem[];
+  security: VehicleEntryOptions200SecurityItem[];
+  contractors: VehicleEntryOptions200ContractorsItem[];
+  works: VehicleEntryOptions200WorksItem[];
+};
+
+export type VehicleEntryOptions400 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type VehicleEntryOptions401 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type VehicleEntryOptions403 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type VehicleEntryOptions404 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type VehicleEntryOptions409 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type VehicleEntryOptions413 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type VehicleEntryOptions503 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ListVehicleEntriesParams = {
+  queue: typeof ListVehicleEntriesQueue[keyof typeof ListVehicleEntriesQueue];
+  /** @maxLength 160 */
+  q?: string;
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  plantId?: string;
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  areaId?: string;
+  /** @maxLength 30 */
+  status?: string;
+  /** @maxLength 160 */
+  contractor?: string;
+  from?: string;
+  through?: string;
+  /** @pattern ^[1-9][0-9]{0,5}$ */
+  page?: string;
+};
+
+export const ListVehicleEntriesQueue = {  'my-requests': 'my-requests',
+  'my-work': 'my-work',
+  register: 'register',
+  'company-register': 'company-register',
+} as const
+export const ListVehicleEntries200RowsItemStatus = {  draft: 'draft',
+  recalled: 'recalled',
+  security: 'security',
+  safety: 'safety',
+  ready: 'ready',
+  admitted: 'admitted',
+  rejected: 'rejected',
+  cancelled: 'cancelled',
+  held: 'held',
+  revoked: 'revoked',
+} as const
+export type ListVehicleEntries200RowsItemWindow = {
+  start: string;
+  finish: string;
+};
+
+export const ListVehicleEntries200RowsItemAction = {  verify: 'verify',
+  approve: 'approve',
+  admit: 'admit',
+} as const
+export const ListVehicleEntries200RowsItemInterventionActionsItem = {  hold: 'hold',
+  reject: 'reject',
+  cancel: 'cancel',
+  disposition: 'disposition',
+} as const
+export type ListVehicleEntries200RowsItem = {
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  id: string;
+  /** @maxLength 200 */
+  number: string;
+  status: typeof ListVehicleEntries200RowsItemStatus[keyof typeof ListVehicleEntries200RowsItemStatus];
+  /** @maxLength 1500 */
+  title: string;
+  /** @maxLength 200 */
+  plant: string;
+  /** @maxLength 200 */
+  zone: string;
+  /** @maxLength 200 */
+  registration: string;
+  workCount: number;
+  window?: ListVehicleEntries200RowsItemWindow;
+  action?: typeof ListVehicleEntries200RowsItemAction[keyof typeof ListVehicleEntries200RowsItemAction];
+  canCancel: boolean;
+  admissionBlocked?: boolean;
+  interventionActions: typeof ListVehicleEntries200RowsItemInterventionActionsItem[keyof typeof ListVehicleEntries200RowsItemInterventionActionsItem][];
+  gateDispositionPending: boolean;
+  reviewedSubmission?: number;
+};
+
+export const ListVehicleEntries200HistoryItemStatus = {  draft: 'draft',
+  recalled: 'recalled',
+  security: 'security',
+  safety: 'safety',
+  ready: 'ready',
+  admitted: 'admitted',
+  rejected: 'rejected',
+  cancelled: 'cancelled',
+  held: 'held',
+  revoked: 'revoked',
+} as const
+export type ListVehicleEntries200HistoryItemWindow = {
+  start: string;
+  finish: string;
+};
+
+export const ListVehicleEntries200HistoryItemAction = {  verify: 'verify',
+  approve: 'approve',
+  admit: 'admit',
+} as const
+export const ListVehicleEntries200HistoryItemInterventionActionsItem = {  hold: 'hold',
+  reject: 'reject',
+  cancel: 'cancel',
+  disposition: 'disposition',
+} as const
+export type ListVehicleEntries200HistoryItem = {
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  id: string;
+  /** @maxLength 200 */
+  number: string;
+  status: typeof ListVehicleEntries200HistoryItemStatus[keyof typeof ListVehicleEntries200HistoryItemStatus];
+  /** @maxLength 1500 */
+  title: string;
+  /** @maxLength 200 */
+  plant: string;
+  /** @maxLength 200 */
+  zone: string;
+  /** @maxLength 200 */
+  registration: string;
+  workCount: number;
+  window?: ListVehicleEntries200HistoryItemWindow;
+  action?: typeof ListVehicleEntries200HistoryItemAction[keyof typeof ListVehicleEntries200HistoryItemAction];
+  canCancel: boolean;
+  admissionBlocked?: boolean;
+  interventionActions: typeof ListVehicleEntries200HistoryItemInterventionActionsItem[keyof typeof ListVehicleEntries200HistoryItemInterventionActionsItem][];
+  gateDispositionPending: boolean;
+  reviewedSubmission?: number;
+};
+
+export type ListVehicleEntries200 = {
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  employeeId: string;
+  rows: ListVehicleEntries200RowsItem[];
+  history: ListVehicleEntries200HistoryItem[];
+  hasMore: boolean;
+};
+
+export type ListVehicleEntries400 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ListVehicleEntries401 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ListVehicleEntries403 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ListVehicleEntries404 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ListVehicleEntries409 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ListVehicleEntries413 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ListVehicleEntries503 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ReadVehicleEntryParams = {
+  scope?: ReadVehicleEntryScope;
+  /** @pattern ^[1-9][0-9]{0,8}$ */
+  submission?: string;
+  purpose?: typeof ReadVehicleEntryPurpose[keyof typeof ReadVehicleEntryPurpose];
+};
+
+export type ReadVehicleEntryScope = typeof ReadVehicleEntryScope[keyof typeof ReadVehicleEntryScope];
+
+
+export const ReadVehicleEntryScope = {
+  'company-register': 'company-register',
+} as const;
+
+export const ReadVehicleEntryPurpose = {  pdf: 'pdf',
+  print: 'print',
+} as const
+export const ReadVehicleEntry200Status = {  draft: 'draft',
+  recalled: 'recalled',
+  security: 'security',
+  safety: 'safety',
+  ready: 'ready',
+  admitted: 'admitted',
+  rejected: 'rejected',
+  cancelled: 'cancelled',
+  held: 'held',
+  revoked: 'revoked',
+} as const
+export type ReadVehicleEntry200Window = {
+  start: string;
+  finish: string;
+};
+
+export const ReadVehicleEntry200Action = {  verify: 'verify',
+  approve: 'approve',
+  admit: 'admit',
+} as const
+export const ReadVehicleEntry200InterventionActionsItem = {  hold: 'hold',
+  reject: 'reject',
+  cancel: 'cancel',
+  disposition: 'disposition',
+} as const
+export type ReadVehicleEntry200ContentArrivalChecks = {
+  identity: boolean;
+  documents: boolean;
+  condition: boolean;
+  lifting: boolean;
+  capacity: boolean;
+};
+
+export type ReadVehicleEntry200ContentArrival = {
+  /** @maxLength 200 */
+  registration: string;
+  /** @maxLength 200 */
+  driver: string;
+  /** @maxLength 200 */
+  licence: string;
+  /** @maxLength 200 */
+  licenceUntil: string;
+  /** @maxLength 200 */
+  registrationRecord: string;
+  /** @maxLength 200 */
+  insurance: string;
+  /** @maxLength 200 */
+  insuranceUntil: string;
+  /** @maxLength 200 */
+  pollution: string;
+  /** @maxLength 200 */
+  pollutionUntil: string;
+  /** @maxLength 200 */
+  load: string;
+  /** @maxLength 200 */
+  rating: string;
+  /** @maxLength 1500 */
+  notes: string;
+  checks: ReadVehicleEntry200ContentArrivalChecks;
+};
+
+export type ReadVehicleEntry200Content = {
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  plantId: string;
+  /**
+     * @maxItems 30
+     * @items.pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$
+     */
+  workIds: string[];
+  /** @items.pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  areaIds?: string[];
+  /** @maxLength 1500 */
+  purpose: string;
+  /** @maxLength 200 */
+  vehicleType: string;
+  contractorId: string | '';
+  securityId: string | '';
+  arrival: ReadVehicleEntry200ContentArrival;
+};
+
+export const ReadVehicleEntry200RequesterActionsItem = {  recall: 'recall',
+  cancel: 'cancel',
+} as const
+export const ReadVehicleEntry200Admission = {  available: 'available',
+  blocked: 'blocked',
+  future: 'future',
+} as const
+export const ReadVehicleEntry200HistoryItemStatus = {  draft: 'draft',
+  recalled: 'recalled',
+  security: 'security',
+  safety: 'safety',
+  ready: 'ready',
+  admitted: 'admitted',
+  rejected: 'rejected',
+  cancelled: 'cancelled',
+  held: 'held',
+  revoked: 'revoked',
+} as const
+export type ReadVehicleEntry200HistoryItem = {
+  version: number;
+  status: typeof ReadVehicleEntry200HistoryItemStatus[keyof typeof ReadVehicleEntry200HistoryItemStatus];
+  submittedAt: string;
+};
+
+export const ReadVehicleEntry200WorksItemStatus = {  area_owner: 'area_owner',
+  safety: 'safety',
+  returned: 'returned',
+  recalled: 'recalled',
+  rejected: 'rejected',
+  approved: 'approved',
+  legacy_hold: 'legacy_hold',
+  closed: 'closed',
+  held: 'held',
+  revoked: 'revoked',
+  cancelled: 'cancelled',
+} as const
+export type ReadVehicleEntry200WorksItem = {
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  id: string;
+  revision: number;
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  areaId: string;
+  /** @maxLength 200 */
+  number: string;
+  /** @maxLength 1500 */
+  description: string;
+  /** @maxLength 200 */
+  area: string;
+  status: typeof ReadVehicleEntry200WorksItemStatus[keyof typeof ReadVehicleEntry200WorksItemStatus];
+  start: string;
+  finish: string;
+  canOpen: boolean;
+  changed: boolean;
+};
+
+export const ReadVehicleEntry200DecisionsItemAction = {  save: 'save',
+  submit: 'submit',
+  verify: 'verify',
+  approve: 'approve',
+  admit: 'admit',
+  recall: 'recall',
+  requester_cancel: 'requester_cancel',
+  hold: 'hold',
+  reject: 'reject',
+  cancel: 'cancel',
+  disposition: 'disposition',
+} as const
+export type ReadVehicleEntry200DecisionsItemIntervention = {
+  roleName: string;
+  /**
+     * @minLength 1
+     * @maxLength 1500000
+     */
+  photo?: string;
+  photoUnavailable: boolean;
+};
+
+export type ReadVehicleEntry200DecisionsItem = {
+  action: typeof ReadVehicleEntry200DecisionsItemAction[keyof typeof ReadVehicleEntry200DecisionsItemAction];
+  /** @maxLength 200 */
+  actorName: string;
+  at: string;
+  /** @maxLength 1500 */
+  reason: string;
+  intervention?: ReadVehicleEntry200DecisionsItemIntervention;
+};
+
+export type ReadVehicleEntry200 = {
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  id: string;
+  /** @maxLength 200 */
+  number: string;
+  status: typeof ReadVehicleEntry200Status[keyof typeof ReadVehicleEntry200Status];
+  /** @maxLength 1500 */
+  title: string;
+  /** @maxLength 200 */
+  plant: string;
+  /** @maxLength 200 */
+  zone: string;
+  /** @maxLength 200 */
+  registration: string;
+  workCount: number;
+  window?: ReadVehicleEntry200Window;
+  action?: typeof ReadVehicleEntry200Action[keyof typeof ReadVehicleEntry200Action];
+  canCancel: boolean;
+  admissionBlocked?: boolean;
+  interventionActions: typeof ReadVehicleEntry200InterventionActionsItem[keyof typeof ReadVehicleEntry200InterventionActionsItem][];
+  gateDispositionPending: boolean;
+  reviewedSubmission?: number;
+  version: number;
+  requester: boolean;
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  employeeId: string;
+  content?: ReadVehicleEntry200Content;
+  requesterActions: typeof ReadVehicleEntry200RequesterActionsItem[keyof typeof ReadVehicleEntry200RequesterActionsItem][];
+  submission?: number;
+  isCurrentSubmission: boolean;
+  canReadCurrentSubmission: boolean;
+  admission?: typeof ReadVehicleEntry200Admission[keyof typeof ReadVehicleEntry200Admission];
+  history: ReadVehicleEntry200HistoryItem[];
+  works: ReadVehicleEntry200WorksItem[];
+  /** @maxLength 200 */
+  contractor: string;
+  /** @maxLength 200 */
+  security: string;
+  /** @maxLength 200 */
+  safety: string;
+  /** @maxLength 200 */
+  vehicleType: string;
+  /** @maxLength 200 */
+  requesterName: string;
+  decisions: ReadVehicleEntry200DecisionsItem[];
+  elapsed: boolean;
+  liftingRequired: boolean;
+  workInterrupted: boolean;
+  linkedWorkChanged: boolean;
+};
+
+export type ReadVehicleEntry400 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ReadVehicleEntry401 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ReadVehicleEntry403 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ReadVehicleEntry404 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ReadVehicleEntry409 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ReadVehicleEntry413 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ReadVehicleEntry503 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export const ActOnVehicleEntryBodyAction = {  save: 'save',
+  submit: 'submit',
+  verify: 'verify',
+  approve: 'approve',
+  admit: 'admit',
+  recall: 'recall',
+  requester_cancel: 'requester_cancel',
+  hold: 'hold',
+  reject: 'reject',
+  cancel: 'cancel',
+  disposition: 'disposition',
+} as const
+export type ActOnVehicleEntryBodyDraftArrivalChecks = {
+  identity: boolean;
+  documents: boolean;
+  condition: boolean;
+  lifting: boolean;
+  capacity: boolean;
+};
+
+export type ActOnVehicleEntryBodyDraftArrival = {
+  /** @maxLength 200 */
+  registration: string;
+  /** @maxLength 200 */
+  driver: string;
+  /** @maxLength 200 */
+  licence: string;
+  /** @maxLength 200 */
+  licenceUntil: string;
+  /** @maxLength 200 */
+  registrationRecord: string;
+  /** @maxLength 200 */
+  insurance: string;
+  /** @maxLength 200 */
+  insuranceUntil: string;
+  /** @maxLength 200 */
+  pollution: string;
+  /** @maxLength 200 */
+  pollutionUntil: string;
+  /** @maxLength 200 */
+  load: string;
+  /** @maxLength 200 */
+  rating: string;
+  /** @maxLength 1500 */
+  notes: string;
+  checks: ActOnVehicleEntryBodyDraftArrivalChecks;
+};
+
+export type ActOnVehicleEntryBodyDraft = {
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  plantId: string;
+  /**
+     * @maxItems 30
+     * @items.pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$
+     */
+  workIds: string[];
+  /** @items.pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  areaIds?: string[];
+  /** @maxLength 1500 */
+  purpose: string;
+  /** @maxLength 200 */
+  vehicleType: string;
+  contractorId: string | '';
+  securityId: string | '';
+  arrival: ActOnVehicleEntryBodyDraftArrival;
+};
+
+export type ActOnVehicleEntryBodyArrivalChecks = {
+  identity: boolean;
+  documents: boolean;
+  condition: boolean;
+  lifting: boolean;
+  capacity: boolean;
+};
+
+export type ActOnVehicleEntryBodyArrival = {
+  /** @maxLength 200 */
+  registration: string;
+  /** @maxLength 200 */
+  driver: string;
+  /** @maxLength 200 */
+  licence: string;
+  /** @maxLength 200 */
+  licenceUntil: string;
+  /** @maxLength 200 */
+  registrationRecord: string;
+  /** @maxLength 200 */
+  insurance: string;
+  /** @maxLength 200 */
+  insuranceUntil: string;
+  /** @maxLength 200 */
+  pollution: string;
+  /** @maxLength 200 */
+  pollutionUntil: string;
+  /** @maxLength 200 */
+  load: string;
+  /** @maxLength 200 */
+  rating: string;
+  /** @maxLength 1500 */
+  notes: string;
+  checks: ActOnVehicleEntryBodyArrivalChecks;
+};
+
+export type ActOnVehicleEntryBodyDraftCheckpoint = {
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  requesterId: string;
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  storageScope: string;
+};
+
+export type ActOnVehicleEntryBodyLinkedRevisionsItem = {
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  id: string;
+  /** @minimum 1 */
+  revision: number;
+};
+
+export type ActOnVehicleEntryBody = {
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  operationId: string;
+  /** @minimum 0 */
+  version: number;
+  action: typeof ActOnVehicleEntryBodyAction[keyof typeof ActOnVehicleEntryBodyAction];
+  draft?: ActOnVehicleEntryBodyDraft;
+  arrival?: ActOnVehicleEntryBodyArrival;
+  /** @maxLength 1500 */
+  reason?: string;
+  /**
+     * @minLength 1
+     * @maxLength 1500000
+     */
+  photo?: string;
+  draftCheckpoint?: ActOnVehicleEntryBodyDraftCheckpoint;
+  preserveArrival?: true;
+  /** @maxItems 30 */
+  linkedRevisions?: ActOnVehicleEntryBodyLinkedRevisionsItem[];
+};
+
+export const ActOnVehicleEntry200Status = {  draft: 'draft',
+  recalled: 'recalled',
+  security: 'security',
+  safety: 'safety',
+  ready: 'ready',
+  admitted: 'admitted',
+  rejected: 'rejected',
+  cancelled: 'cancelled',
+  held: 'held',
+  revoked: 'revoked',
+} as const
+export type ActOnVehicleEntry200 = {
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  id: string;
+  version: number;
+  status: typeof ActOnVehicleEntry200Status[keyof typeof ActOnVehicleEntry200Status];
+};
+
+export type ActOnVehicleEntry400 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ActOnVehicleEntry401 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ActOnVehicleEntry403 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ActOnVehicleEntry404 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ActOnVehicleEntry409 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ActOnVehicleEntry413 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ActOnVehicleEntry503 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ReadPermitOperation200 = {
+  revision: number;
+  action: string;
+};
+
+export type ReadPermitOperation401 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ReadPermitOperation403 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ReadPermitOperation404 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ReadPermitOperation503 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ReadAreaPlants200PlantsItem = {
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  id: string;
+  name: string;
+};
+
+export type ReadAreaPlants200 = {
+  plants: ReadAreaPlants200PlantsItem[];
+};
+
+export type ReadAreaPlants400 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ReadAreaPlants401 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ReadAreaPlants403 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ReadAreaPlants404 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ReadAreaPlants409 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ReadAreaPlants413 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ReadAreaPlants415 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ReadAreaPlants429 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ReadAreaPlants500 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ReadAreaPlants503 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ReadPlantAreas200AreasItem = {
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  id: string;
+  name: string;
+  /** @minimum 1 */
+  revision: number;
+  ownerId: string | null;
+  secondApproverId: string | null;
+};
+
+export type ReadPlantAreas200UnitsItem = {
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  id: string;
+  name: string;
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  parentId: string;
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  areaId: string;
+};
+
+export type ReadPlantAreas200UsersItem = {
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  id: string;
+  name: string;
+  email: string;
+};
+
+export type ReadPlantAreas200 = {
+  areas: ReadPlantAreas200AreasItem[];
+  units: ReadPlantAreas200UnitsItem[];
+  users: ReadPlantAreas200UsersItem[];
+};
+
+export type ReadPlantAreas400 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ReadPlantAreas401 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ReadPlantAreas403 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ReadPlantAreas404 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ReadPlantAreas409 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ReadPlantAreas413 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ReadPlantAreas415 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ReadPlantAreas429 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ReadPlantAreas500 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ReadPlantAreas503 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type CreatePermitAreaBody = {
+  /**
+     * @minLength 1
+     * @maxLength 100
+     */
+  name: string;
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  ownerId: string;
+  secondApproverId: string | null;
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  id: string;
+  /**
+     * @minItems 1
+     * @maxItems 50000
+     * @items.pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$
+     */
+  unitIds: string[];
+};
+
+export type CreatePermitArea200AreasItem = {
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  id: string;
+  name: string;
+  /** @minimum 1 */
+  revision: number;
+  ownerId: string | null;
+  secondApproverId: string | null;
+};
+
+export type CreatePermitArea200UnitsItem = {
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  id: string;
+  name: string;
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  parentId: string;
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  areaId: string;
+};
+
+export type CreatePermitArea200UsersItem = {
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  id: string;
+  name: string;
+  email: string;
+};
+
+export type CreatePermitArea200 = {
+  areas: CreatePermitArea200AreasItem[];
+  units: CreatePermitArea200UnitsItem[];
+  users: CreatePermitArea200UsersItem[];
+};
+
+export type CreatePermitArea400 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type CreatePermitArea401 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type CreatePermitArea403 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type CreatePermitArea404 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type CreatePermitArea409 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type CreatePermitArea413 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type CreatePermitArea415 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type CreatePermitArea429 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type CreatePermitArea500 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type CreatePermitArea503 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type EditPermitAreaBody = {
+  /**
+     * @minLength 1
+     * @maxLength 100
+     */
+  name: string;
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  ownerId: string;
+  secondApproverId: string | null;
+  /** @minimum 1 */
+  revision: number;
+  /**
+     * @maxItems 50000
+     * @items.pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$
+     */
+  unitIds: string[];
+};
+
+export type EditPermitArea200AreasItem = {
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  id: string;
+  name: string;
+  /** @minimum 1 */
+  revision: number;
+  ownerId: string | null;
+  secondApproverId: string | null;
+};
+
+export type EditPermitArea200UnitsItem = {
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  id: string;
+  name: string;
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  parentId: string;
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  areaId: string;
+};
+
+export type EditPermitArea200UsersItem = {
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  id: string;
+  name: string;
+  email: string;
+};
+
+export type EditPermitArea200 = {
+  areas: EditPermitArea200AreasItem[];
+  units: EditPermitArea200UnitsItem[];
+  users: EditPermitArea200UsersItem[];
+};
+
+export type EditPermitArea400 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type EditPermitArea401 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type EditPermitArea403 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type EditPermitArea404 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type EditPermitArea409 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type EditPermitArea413 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type EditPermitArea415 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type EditPermitArea429 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type EditPermitArea500 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type EditPermitArea503 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ReadAreaAssignmentsParams = {
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  areaId?: string;
+};
+
+export type ReadAreaAssignments200AreasItem = {
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  id: string;
+  name: string;
+};
+
+export type ReadAreaAssignments200EmployeesItem = {
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  id: string;
+  name: string;
+  email: string;
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  roleId: string;
+};
+
+export type ReadAreaAssignments200RolesItem = {
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  id: string;
+  name: string;
+};
+
+export const ReadAreaAssignments200AssignmentsItemStatus = {  active: 'active',
+  scheduled: 'scheduled',
+  expired: 'expired',
+  revoked: 'revoked',
+  disabled: 'disabled',
+  pending: 'pending',
+} as const
+export type ReadAreaAssignments200AssignmentsItem = {
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  id: string;
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  employeeId: string;
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  roleId: string;
+  /** @pattern ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ */
+  validFrom: string;
+  validTo: string | null;
+  employeeName: string;
+  employeeEmail: string;
+  roleName: string;
+  status: typeof ReadAreaAssignments200AssignmentsItemStatus[keyof typeof ReadAreaAssignments200AssignmentsItemStatus];
+  revocationReason: string | null;
+};
+
+export type ReadAreaAssignments200Owner = {
+  name: string;
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  employeeId: string;
+  covered: boolean;
+  detail: string;
+} | null;
+
+export type ReadAreaAssignments200SecondApprover = {
+  name: string;
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  employeeId: string;
+  covered: boolean;
+  detail: string;
+} | null;
+
+export type ReadAreaAssignments200 = {
+  timeZone: string;
+  /** @pattern ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ */
+  today: string;
+  areas: ReadAreaAssignments200AreasItem[];
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  areaId: string;
+  employees: ReadAreaAssignments200EmployeesItem[];
+  roles: ReadAreaAssignments200RolesItem[];
+  assignments: ReadAreaAssignments200AssignmentsItem[];
+  owner: ReadAreaAssignments200Owner;
+  secondApprover: ReadAreaAssignments200SecondApprover;
+};
+
+export type ReadAreaAssignments400 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ReadAreaAssignments401 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ReadAreaAssignments403 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ReadAreaAssignments404 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ReadAreaAssignments409 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ReadAreaAssignments413 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ReadAreaAssignments415 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ReadAreaAssignments429 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ReadAreaAssignments500 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ReadAreaAssignments503 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type CreateAreaAssignmentBody = {
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  id: string;
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  employeeId: string;
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  roleId: string;
+  /** @pattern ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ */
+  validFrom: string;
+  validTo: string | null;
+};
+
+export type CreateAreaAssignment200AreasItem = {
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  id: string;
+  name: string;
+};
+
+export type CreateAreaAssignment200EmployeesItem = {
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  id: string;
+  name: string;
+  email: string;
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  roleId: string;
+};
+
+export type CreateAreaAssignment200RolesItem = {
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  id: string;
+  name: string;
+};
+
+export const CreateAreaAssignment200AssignmentsItemStatus = {  active: 'active',
+  scheduled: 'scheduled',
+  expired: 'expired',
+  revoked: 'revoked',
+  disabled: 'disabled',
+  pending: 'pending',
+} as const
+export type CreateAreaAssignment200AssignmentsItem = {
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  id: string;
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  employeeId: string;
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  roleId: string;
+  /** @pattern ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ */
+  validFrom: string;
+  validTo: string | null;
+  employeeName: string;
+  employeeEmail: string;
+  roleName: string;
+  status: typeof CreateAreaAssignment200AssignmentsItemStatus[keyof typeof CreateAreaAssignment200AssignmentsItemStatus];
+  revocationReason: string | null;
+};
+
+export type CreateAreaAssignment200Owner = {
+  name: string;
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  employeeId: string;
+  covered: boolean;
+  detail: string;
+} | null;
+
+export type CreateAreaAssignment200SecondApprover = {
+  name: string;
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  employeeId: string;
+  covered: boolean;
+  detail: string;
+} | null;
+
+export type CreateAreaAssignment200 = {
+  timeZone: string;
+  /** @pattern ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ */
+  today: string;
+  areas: CreateAreaAssignment200AreasItem[];
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  areaId: string;
+  employees: CreateAreaAssignment200EmployeesItem[];
+  roles: CreateAreaAssignment200RolesItem[];
+  assignments: CreateAreaAssignment200AssignmentsItem[];
+  owner: CreateAreaAssignment200Owner;
+  secondApprover: CreateAreaAssignment200SecondApprover;
+};
+
+export type CreateAreaAssignment400 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type CreateAreaAssignment401 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type CreateAreaAssignment403 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type CreateAreaAssignment404 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type CreateAreaAssignment409 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type CreateAreaAssignment413 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type CreateAreaAssignment415 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type CreateAreaAssignment429 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type CreateAreaAssignment500 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type CreateAreaAssignment503 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type RevokeAreaAssignmentBody = {
+  /**
+     * @minLength 1
+     * @maxLength 500
+     */
+  reason: string;
+};
+
+export type RevokeAreaAssignment200AreasItem = {
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  id: string;
+  name: string;
+};
+
+export type RevokeAreaAssignment200EmployeesItem = {
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  id: string;
+  name: string;
+  email: string;
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  roleId: string;
+};
+
+export type RevokeAreaAssignment200RolesItem = {
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  id: string;
+  name: string;
+};
+
+export const RevokeAreaAssignment200AssignmentsItemStatus = {  active: 'active',
+  scheduled: 'scheduled',
+  expired: 'expired',
+  revoked: 'revoked',
+  disabled: 'disabled',
+  pending: 'pending',
+} as const
+export type RevokeAreaAssignment200AssignmentsItem = {
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  id: string;
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  employeeId: string;
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  roleId: string;
+  /** @pattern ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ */
+  validFrom: string;
+  validTo: string | null;
+  employeeName: string;
+  employeeEmail: string;
+  roleName: string;
+  status: typeof RevokeAreaAssignment200AssignmentsItemStatus[keyof typeof RevokeAreaAssignment200AssignmentsItemStatus];
+  revocationReason: string | null;
+};
+
+export type RevokeAreaAssignment200Owner = {
+  name: string;
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  employeeId: string;
+  covered: boolean;
+  detail: string;
+} | null;
+
+export type RevokeAreaAssignment200SecondApprover = {
+  name: string;
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  employeeId: string;
+  covered: boolean;
+  detail: string;
+} | null;
+
+export type RevokeAreaAssignment200 = {
+  timeZone: string;
+  /** @pattern ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ */
+  today: string;
+  areas: RevokeAreaAssignment200AreasItem[];
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  areaId: string;
+  employees: RevokeAreaAssignment200EmployeesItem[];
+  roles: RevokeAreaAssignment200RolesItem[];
+  assignments: RevokeAreaAssignment200AssignmentsItem[];
+  owner: RevokeAreaAssignment200Owner;
+  secondApprover: RevokeAreaAssignment200SecondApprover;
+};
+
+export type RevokeAreaAssignment400 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type RevokeAreaAssignment401 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type RevokeAreaAssignment403 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type RevokeAreaAssignment404 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type RevokeAreaAssignment409 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type RevokeAreaAssignment413 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type RevokeAreaAssignment415 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type RevokeAreaAssignment429 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type RevokeAreaAssignment500 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type RevokeAreaAssignment503 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ReadContractors200ContractorsItemReferenceType = typeof ReadContractors200ContractorsItemReferenceType[keyof typeof ReadContractors200ContractorsItemReferenceType] | null;
+
+
+export const ReadContractors200ContractorsItemReferenceType = {
+  'vendor-code': 'vendor-code',
+  gstin: 'gstin',
+  'registration-number': 'registration-number',
+  other: 'other',
+} as const;
+
+export type ReadContractors200ContractorsItem = {
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  id: string;
+  /**
+     * @minLength 1
+     * @maxLength 160
+     */
+  name: string;
+  referenceType: ReadContractors200ContractorsItemReferenceType;
+  referenceNumber: string | null;
+  /** @maxLength 120 */
+  contactName: string;
+  /** @maxLength 254 */
+  contactEmail: string;
+  /** @maxLength 50 */
+  contactPhone: string;
+  active: boolean;
+  /** @minimum 0 */
+  revision: number;
+};
+
+export type ReadContractors200 = {
+  contractors: ReadContractors200ContractorsItem[];
+};
+
+export type ReadContractors400 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ReadContractors401 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ReadContractors403 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ReadContractors409 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ReadContractors413 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ReadContractors415 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ReadContractors429 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ReadContractors500 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ReadContractors503 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type SaveContractorBodyReferenceType = typeof SaveContractorBodyReferenceType[keyof typeof SaveContractorBodyReferenceType] | null;
+
+
+export const SaveContractorBodyReferenceType = {
+  'vendor-code': 'vendor-code',
+  gstin: 'gstin',
+  'registration-number': 'registration-number',
+  other: 'other',
+} as const;
+
+export type SaveContractorBody = {
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  id: string;
+  /**
+     * @minLength 1
+     * @maxLength 160
+     */
+  name: string;
+  referenceType: SaveContractorBodyReferenceType;
+  referenceNumber: string | null;
+  /** @maxLength 120 */
+  contactName: string;
+  /** @maxLength 254 */
+  contactEmail: string;
+  /** @maxLength 50 */
+  contactPhone: string;
+  active: boolean;
+  /** @minimum 0 */
+  revision: number;
+};
+
+export type SaveContractor200ReferenceType = typeof SaveContractor200ReferenceType[keyof typeof SaveContractor200ReferenceType] | null;
+
+
+export const SaveContractor200ReferenceType = {
+  'vendor-code': 'vendor-code',
+  gstin: 'gstin',
+  'registration-number': 'registration-number',
+  other: 'other',
+} as const;
+
+export type SaveContractor200 = {
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  id: string;
+  /**
+     * @minLength 1
+     * @maxLength 160
+     */
+  name: string;
+  referenceType: SaveContractor200ReferenceType;
+  referenceNumber: string | null;
+  /** @maxLength 120 */
+  contactName: string;
+  /** @maxLength 254 */
+  contactEmail: string;
+  /** @maxLength 50 */
+  contactPhone: string;
+  active: boolean;
+  /** @minimum 0 */
+  revision: number;
+};
+
+export type SaveContractor400 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type SaveContractor401 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type SaveContractor403 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type SaveContractor409 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type SaveContractor413 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type SaveContractor415 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type SaveContractor429 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type SaveContractor500 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type SaveContractor503 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type LookupContractorsParams = {
+  /** @maxLength 160 */
+  q?: string;
+};
+
+export type LookupContractors200OptionsItemReferenceType = typeof LookupContractors200OptionsItemReferenceType[keyof typeof LookupContractors200OptionsItemReferenceType] | null;
+
+
+export const LookupContractors200OptionsItemReferenceType = {
+  'vendor-code': 'vendor-code',
+  gstin: 'gstin',
+  'registration-number': 'registration-number',
+  other: 'other',
+} as const;
+
+export type LookupContractors200OptionsItem = {
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  id: string;
+  /**
+     * @minLength 1
+     * @maxLength 160
+     */
+  name: string;
+  referenceType: LookupContractors200OptionsItemReferenceType;
+  referenceNumber: string | null;
+};
+
+export type LookupContractors200 = {
+  options: LookupContractors200OptionsItem[];
+};
+
+export type LookupContractors400 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type LookupContractors401 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type LookupContractors403 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type LookupContractors409 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type LookupContractors413 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type LookupContractors415 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type LookupContractors429 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type LookupContractors500 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type LookupContractors503 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export const ReadCompanyUsers200UsersItemStatus = {  pending: 'pending',
+  active: 'active',
+  disabled: 'disabled',
+} as const
+export type ReadCompanyUsers200UsersItem = {
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  id: string;
+  /**
+     * @minLength 1
+     * @maxLength 120
+     */
+  name: string;
+  /**
+     * @minLength 3
+     * @maxLength 254
+     */
+  email: string;
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  roleId: string;
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  unitId: string;
+  /** @maxLength 120 */
+  jobTitle: string;
+  /** @maxLength 50 */
+  phone: string;
+  /** @maxLength 160 */
+  location: string;
+  /** @minimum 0 */
+  revision: number;
+  status: typeof ReadCompanyUsers200UsersItemStatus[keyof typeof ReadCompanyUsers200UsersItemStatus];
+};
+
+export type ReadCompanyUsers200RolesItem = {
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  id: string;
+  name: string;
+};
+
+export type ReadCompanyUsers200UnitsItem = {
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  id: string;
+  name: string;
+};
+
+export type ReadCompanyUsers200 = {
+  users: ReadCompanyUsers200UsersItem[];
+  roles: ReadCompanyUsers200RolesItem[];
+  units: ReadCompanyUsers200UnitsItem[];
+};
+
+export type ReadCompanyUsers400 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ReadCompanyUsers401 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ReadCompanyUsers403 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ReadCompanyUsers404 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ReadCompanyUsers409 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ReadCompanyUsers413 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ReadCompanyUsers415 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ReadCompanyUsers429 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ReadCompanyUsers500 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ReadCompanyUsers503 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type SaveCompanyUserBody = {
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  id: string;
+  /**
+     * @minLength 1
+     * @maxLength 120
+     */
+  name: string;
+  /**
+     * @minLength 3
+     * @maxLength 254
+     */
+  email: string;
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  roleId: string;
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  unitId: string;
+  /** @maxLength 120 */
+  jobTitle: string;
+  /** @maxLength 50 */
+  phone: string;
+  /** @maxLength 160 */
+  location: string;
+  /** @minimum 0 */
+  revision: number;
+};
+
+export const SaveCompanyUser200Status = {  pending: 'pending',
+  active: 'active',
+  disabled: 'disabled',
+} as const
+export type SaveCompanyUser200 = {
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  id: string;
+  /**
+     * @minLength 1
+     * @maxLength 120
+     */
+  name: string;
+  /**
+     * @minLength 3
+     * @maxLength 254
+     */
+  email: string;
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  roleId: string;
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  unitId: string;
+  /** @maxLength 120 */
+  jobTitle: string;
+  /** @maxLength 50 */
+  phone: string;
+  /** @maxLength 160 */
+  location: string;
+  /** @minimum 0 */
+  revision: number;
+  status: typeof SaveCompanyUser200Status[keyof typeof SaveCompanyUser200Status];
+};
+
+export type SaveCompanyUser400 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type SaveCompanyUser401 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type SaveCompanyUser403 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type SaveCompanyUser404 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type SaveCompanyUser409 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type SaveCompanyUser413 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type SaveCompanyUser415 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type SaveCompanyUser429 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type SaveCompanyUser500 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type SaveCompanyUser503 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type CreateUserInvitation200 = {
+  url: string;
+  expiresAt: string;
+};
+
+export type CreateUserInvitation400 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type CreateUserInvitation401 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type CreateUserInvitation403 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type CreateUserInvitation404 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type CreateUserInvitation409 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type CreateUserInvitation413 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type CreateUserInvitation415 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type CreateUserInvitation429 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type CreateUserInvitation500 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type CreateUserInvitation503 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export const DisableCompanyUser200Status = {  pending: 'pending',
+  active: 'active',
+  disabled: 'disabled',
+} as const
+export type DisableCompanyUser200 = {
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  id: string;
+  /**
+     * @minLength 1
+     * @maxLength 120
+     */
+  name: string;
+  /**
+     * @minLength 3
+     * @maxLength 254
+     */
+  email: string;
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  roleId: string;
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  unitId: string;
+  /** @maxLength 120 */
+  jobTitle: string;
+  /** @maxLength 50 */
+  phone: string;
+  /** @maxLength 160 */
+  location: string;
+  /** @minimum 0 */
+  revision: number;
+  status: typeof DisableCompanyUser200Status[keyof typeof DisableCompanyUser200Status];
+};
+
+export type DisableCompanyUser400 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type DisableCompanyUser401 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type DisableCompanyUser403 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type DisableCompanyUser404 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type DisableCompanyUser409 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type DisableCompanyUser413 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type DisableCompanyUser415 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type DisableCompanyUser429 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type DisableCompanyUser500 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type DisableCompanyUser503 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ActivateCompanyUserBody = {
+  /** @pattern ^[A-Za-z0-9_-]{43}$ */
+  token: string;
+  /**
+     * @minLength 15
+     * @maxLength 128
+     */
+  password: string;
+};
+
+export type ActivateCompanyUser200 = {
+  activated: true;
+};
+
+export type ActivateCompanyUser400 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ActivateCompanyUser401 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ActivateCompanyUser403 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ActivateCompanyUser404 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ActivateCompanyUser409 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ActivateCompanyUser413 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ActivateCompanyUser415 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ActivateCompanyUser429 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ActivateCompanyUser500 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ActivateCompanyUser503 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type EnrollOfflineDraftDeviceBody = {
+  /**
+     * @minLength 1
+     * @maxLength 256
+     */
+  code: string;
+};
+
+export type EnrollOfflineDraftDevice200 = {
+  enrolled: true;
+};
+
+export type EnrollOfflineDraftDevice400 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type EnrollOfflineDraftDevice401 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type EnrollOfflineDraftDevice403 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type EnrollOfflineDraftDevice404 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type EnrollOfflineDraftDevice409 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type EnrollOfflineDraftDevice413 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type EnrollOfflineDraftDevice415 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type EnrollOfflineDraftDevice422 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type EnrollOfflineDraftDevice429 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type EnrollOfflineDraftDevice500 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type EnrollOfflineDraftDevice503 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
 export const ReadSetup200Stage = {  bootstrap: 'bootstrap',
   'sign-in': 'sign-in',
   enroll: 'enroll',
@@ -27,7 +5858,47 @@ export const ReadSetup200Stage = {  bootstrap: 'bootstrap',
   company: 'company',
   restricted: 'restricted',
   unauthorized: 'unauthorized',
+  member: 'member',
+  'member-restricted': 'member-restricted',
+  handoff: 'handoff',
 } as const
+export type ReadSetup200Account = {
+  name: string;
+  email: string;
+};
+
+export type ReadSetup200SupportContact = {
+  name: string;
+  email: string;
+};
+
+export type ReadSetup200EmployeeWorkspaceOfflineDrafts = {
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  installationId: string;
+  enrolled: boolean;
+  editForMs: number;
+};
+
+export type ReadSetup200EmployeeWorkspace = {
+  companyName: string;
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  employeeId: string;
+  /** @items.pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  draftAreaIds: string[];
+  canCreate: boolean;
+  canReview: boolean;
+  vehicleEntry?: boolean;
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  storageScope: string;
+  offlineDrafts?: ReadSetup200EmployeeWorkspaceOfflineDrafts;
+};
+
+export type ReadSetup200ProviderSetup = {
+  administratorName: string;
+  clientName: string;
+  handoffPending: boolean;
+};
+
 export const ReadSetup200LicenseStatus = {  'not-installed': 'not-installed',
   'clock-untrusted': 'clock-untrusted',
   future: 'future',
@@ -42,6 +5913,15 @@ export type ReadSetup200License = {
 
 export type ReadSetup200 = {
   stage: typeof ReadSetup200Stage[keyof typeof ReadSetup200Stage];
+  account?: ReadSetup200Account;
+  supportContact?: ReadSetup200SupportContact;
+  employeeWorkspace?: ReadSetup200EmployeeWorkspace;
+  permitPause?: boolean;
+  onboardingComplete?: true;
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  companyAdminId?: string;
+  vehicleEntry?: boolean;
+  providerSetup?: ReadSetup200ProviderSetup;
   license?: ReadSetup200License;
 };
 
@@ -314,12 +6194,816 @@ export type ImportLicense503 = {
   code: string;
 };
 
+export type ReadPermitRoles200RolesItem = {
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  id: string;
+  /**
+     * @minLength 1
+     * @maxLength 80
+     */
+  name: string;
+  /** @minimum 0 */
+  revision: number;
+  /**
+     * @maxItems 12
+     * @items.maxLength 64
+     */
+  permissions: string[];
+};
+
+export type ReadPermitRoles200GroupsItemPermissionsItem = {
+  id: string;
+  name: string;
+  description: string;
+};
+
+export type ReadPermitRoles200GroupsItem = {
+  name: string;
+  permissions: ReadPermitRoles200GroupsItemPermissionsItem[];
+};
+
+export type ReadPermitRoles200ExamplesItem = {
+  name: string;
+  /**
+     * @minItems 1
+     * @maxItems 12
+     * @items.maxLength 64
+     */
+  permissions: string[];
+};
+
+export type ReadPermitRoles200 = {
+  roles: ReadPermitRoles200RolesItem[];
+  groups: ReadPermitRoles200GroupsItem[];
+  examples: ReadPermitRoles200ExamplesItem[];
+};
+
+export type ReadPermitRoles400 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ReadPermitRoles401 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ReadPermitRoles403 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ReadPermitRoles404 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ReadPermitRoles409 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ReadPermitRoles413 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ReadPermitRoles415 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ReadPermitRoles422 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ReadPermitRoles429 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ReadPermitRoles500 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ReadPermitRoles503 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type SavePermitRoleBody = {
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  id: string;
+  /**
+     * @minLength 1
+     * @maxLength 80
+     */
+  name: string;
+  /** @minimum 0 */
+  revision: number;
+  /**
+     * @minItems 1
+     * @maxItems 12
+     * @items.maxLength 64
+     */
+  permissions: string[];
+};
+
+export type SavePermitRole200 = {
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  id: string;
+  /**
+     * @minLength 1
+     * @maxLength 80
+     */
+  name: string;
+  /** @minimum 0 */
+  revision: number;
+  /**
+     * @minItems 1
+     * @maxItems 12
+     * @items.maxLength 64
+     */
+  permissions: string[];
+};
+
+export type SavePermitRole400 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type SavePermitRole401 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type SavePermitRole403 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type SavePermitRole404 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type SavePermitRole409 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type SavePermitRole413 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type SavePermitRole415 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type SavePermitRole422 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type SavePermitRole429 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type SavePermitRole500 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type SavePermitRole503 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type DeletePermitRoleParams = {
+  /**
+   * @maxLength 10
+   * @pattern ^[1-9][0-9]*$
+   */
+  revision: string;
+};
+
+export type DeletePermitRole200Result = typeof DeletePermitRole200Result[keyof typeof DeletePermitRole200Result];
+
+
+export const DeletePermitRole200Result = {
+  deleted: 'deleted',
+} as const;
+
+export type DeletePermitRole200 = {
+  result: DeletePermitRole200Result;
+};
+
+export type DeletePermitRole400 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type DeletePermitRole401 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type DeletePermitRole403 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type DeletePermitRole404 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type DeletePermitRole409 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type DeletePermitRole413 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type DeletePermitRole415 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type DeletePermitRole422 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type DeletePermitRole429 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type DeletePermitRole500 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type DeletePermitRole503 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ReadOrganization200HierarchyLevelsItem = {
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  id: string;
+  /**
+     * @minLength 1
+     * @maxLength 80
+     */
+  name: string;
+};
+
+export type ReadOrganization200Hierarchy = {
+  /** @minimum 0 */
+  revision: number;
+  /**
+     * @minItems 2
+     * @maxItems 10
+     */
+  levels: ReadOrganization200HierarchyLevelsItem[];
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  plantId: string;
+};
+
+export type ReadOrganization200UnitsItem = {
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  id: string;
+  parentId: string | null;
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  levelId: string;
+  /**
+     * @minLength 1
+     * @maxLength 120
+     */
+  name: string;
+  timeZone: string | null;
+  /** @minimum 0 */
+  revision: number;
+};
+
+export type ReadOrganization200 = {
+  companyName: string;
+  timeZones: string[];
+  hierarchy: ReadOrganization200Hierarchy;
+  units: ReadOrganization200UnitsItem[];
+};
+
+export type ReadOrganization400 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ReadOrganization401 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ReadOrganization403 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ReadOrganization404 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ReadOrganization409 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ReadOrganization413 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ReadOrganization415 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ReadOrganization422 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ReadOrganization429 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ReadOrganization500 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ReadOrganization503 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type SaveOrganizationUnitBodyUnit = {
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  id: string;
+  parentId: string | null;
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  levelId: string;
+  /**
+     * @minLength 1
+     * @maxLength 120
+     */
+  name: string;
+  timeZone: string | null;
+  /** @minimum 0 */
+  revision: number;
+};
+
+export type SaveOrganizationUnitBody = {
+  /** @minimum 1 */
+  hierarchyRevision: number;
+  unit: SaveOrganizationUnitBodyUnit;
+};
+
+export type SaveOrganizationUnit200 = {
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  id: string;
+  parentId: string | null;
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  levelId: string;
+  /**
+     * @minLength 1
+     * @maxLength 120
+     */
+  name: string;
+  timeZone: string | null;
+  /** @minimum 0 */
+  revision: number;
+};
+
+export type SaveOrganizationUnit400 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type SaveOrganizationUnit401 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type SaveOrganizationUnit403 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type SaveOrganizationUnit404 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type SaveOrganizationUnit409 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type SaveOrganizationUnit413 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type SaveOrganizationUnit415 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type SaveOrganizationUnit422 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type SaveOrganizationUnit429 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type SaveOrganizationUnit500 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type SaveOrganizationUnit503 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ReadHierarchyLevels200HierarchyLevelsItem = {
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  id: string;
+  /**
+     * @minLength 1
+     * @maxLength 80
+     */
+  name: string;
+};
+
+export type ReadHierarchyLevels200Hierarchy = {
+  /** @minimum 0 */
+  revision: number;
+  /**
+     * @minItems 2
+     * @maxItems 10
+     */
+  levels: ReadHierarchyLevels200HierarchyLevelsItem[];
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  plantId: string;
+};
+
+export type ReadHierarchyLevels200 = {
+  hierarchy?: ReadHierarchyLevels200Hierarchy;
+};
+
+export type ReadHierarchyLevels400 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ReadHierarchyLevels401 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ReadHierarchyLevels403 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ReadHierarchyLevels404 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ReadHierarchyLevels409 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ReadHierarchyLevels413 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ReadHierarchyLevels415 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ReadHierarchyLevels422 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ReadHierarchyLevels429 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ReadHierarchyLevels500 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ReadHierarchyLevels503 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type SaveHierarchyLevelsBodyLevelsItem = {
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  id: string;
+  /**
+     * @minLength 1
+     * @maxLength 80
+     */
+  name: string;
+};
+
+export type SaveHierarchyLevelsBody = {
+  /** @minimum 0 */
+  revision: number;
+  /**
+     * @minItems 2
+     * @maxItems 10
+     */
+  levels: SaveHierarchyLevelsBodyLevelsItem[];
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  plantId: string;
+};
+
+export type SaveHierarchyLevels200LevelsItem = {
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  id: string;
+  /**
+     * @minLength 1
+     * @maxLength 80
+     */
+  name: string;
+};
+
+export type SaveHierarchyLevels200 = {
+  /** @minimum 0 */
+  revision: number;
+  /**
+     * @minItems 2
+     * @maxItems 10
+     */
+  levels: SaveHierarchyLevels200LevelsItem[];
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  plantId: string;
+};
+
+export type SaveHierarchyLevels400 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type SaveHierarchyLevels401 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type SaveHierarchyLevels403 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type SaveHierarchyLevels404 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type SaveHierarchyLevels409 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type SaveHierarchyLevels413 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type SaveHierarchyLevels415 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type SaveHierarchyLevels422 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type SaveHierarchyLevels429 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type SaveHierarchyLevels500 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type SaveHierarchyLevels503 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ReadCompanySettings200Onboarding = {
+  /** @maxLength 180 */
+  legalName: string;
+  /** @maxLength 180 */
+  parentCompany?: string;
+  /** @maxLength 500 */
+  businessAddress: string;
+  /** @maxLength 180 */
+  mainContact: string;
+  saved: boolean;
+};
+
 export type ReadCompanySettings200 = {
   /**
      * @minLength 1
      * @maxLength 120
      */
   displayName: string;
+  onboarding?: ReadCompanySettings200Onboarding;
 };
 
 export type ReadCompanySettings400 = {
@@ -399,6 +7083,17 @@ export type ReadCompanySettings503 = {
   code: string;
 };
 
+export type SaveCompanySettingsBodyOnboarding = {
+  /** @maxLength 180 */
+  legalName: string;
+  /** @maxLength 180 */
+  parentCompany?: string;
+  /** @maxLength 500 */
+  businessAddress: string;
+  /** @maxLength 180 */
+  mainContact: string;
+};
+
 export type SaveCompanySettingsBody = {
   /**
      * @minLength 1
@@ -407,6 +7102,19 @@ export type SaveCompanySettingsBody = {
   displayName: string;
   /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
   operationId: string;
+  onboarding?: SaveCompanySettingsBodyOnboarding;
+};
+
+export type SaveCompanySettings200Onboarding = {
+  /** @maxLength 180 */
+  legalName: string;
+  /** @maxLength 180 */
+  parentCompany?: string;
+  /** @maxLength 500 */
+  businessAddress: string;
+  /** @maxLength 180 */
+  mainContact: string;
+  saved: boolean;
 };
 
 export type SaveCompanySettings200 = {
@@ -415,6 +7123,7 @@ export type SaveCompanySettings200 = {
      * @maxLength 120
      */
   displayName: string;
+  onboarding?: SaveCompanySettings200Onboarding;
 };
 
 export type SaveCompanySettings400 = {
@@ -494,12 +7203,25 @@ export type SaveCompanySettings503 = {
   code: string;
 };
 
+export type ReadSettingsOperation200Onboarding = {
+  /** @maxLength 180 */
+  legalName: string;
+  /** @maxLength 180 */
+  parentCompany?: string;
+  /** @maxLength 500 */
+  businessAddress: string;
+  /** @maxLength 180 */
+  mainContact: string;
+  saved: boolean;
+};
+
 export type ReadSettingsOperation200 = {
   /**
      * @minLength 1
      * @maxLength 120
      */
   displayName: string;
+  onboarding?: ReadSettingsOperation200Onboarding;
 };
 
 export type ReadSettingsOperation400 = {
@@ -688,6 +7410,3753 @@ export const readReadiness = async ( options?: RequestInit): Promise<readReadine
 
   const data: readReadinessResponse['data'] = body ? JSON.parse(body) : {}
   return { data, status: res.status, headers: res.headers } as readReadinessResponse
+}
+
+
+
+export type readCompanyReviewResponse200 = {
+  data: ReadCompanyReview200
+  status: 200
+}
+
+export type readCompanyReviewResponse400 = {
+  data: ReadCompanyReview400
+  status: 400
+}
+
+export type readCompanyReviewResponse401 = {
+  data: ReadCompanyReview401
+  status: 401
+}
+
+export type readCompanyReviewResponse403 = {
+  data: ReadCompanyReview403
+  status: 403
+}
+
+export type readCompanyReviewResponse404 = {
+  data: ReadCompanyReview404
+  status: 404
+}
+
+export type readCompanyReviewResponse409 = {
+  data: ReadCompanyReview409
+  status: 409
+}
+
+export type readCompanyReviewResponse413 = {
+  data: ReadCompanyReview413
+  status: 413
+}
+
+export type readCompanyReviewResponse415 = {
+  data: ReadCompanyReview415
+  status: 415
+}
+
+export type readCompanyReviewResponse429 = {
+  data: ReadCompanyReview429
+  status: 429
+}
+
+export type readCompanyReviewResponse500 = {
+  data: ReadCompanyReview500
+  status: 500
+}
+
+export type readCompanyReviewResponse503 = {
+  data: ReadCompanyReview503
+  status: 503
+}
+
+export type readCompanyReviewResponseSuccess = (readCompanyReviewResponse200) & {
+  headers: Headers;
+};
+export type readCompanyReviewResponseError = (readCompanyReviewResponse400 | readCompanyReviewResponse401 | readCompanyReviewResponse403 | readCompanyReviewResponse404 | readCompanyReviewResponse409 | readCompanyReviewResponse413 | readCompanyReviewResponse415 | readCompanyReviewResponse429 | readCompanyReviewResponse500 | readCompanyReviewResponse503) & {
+  headers: Headers;
+};
+
+export type readCompanyReviewResponse = (readCompanyReviewResponseSuccess | readCompanyReviewResponseError)
+
+export const getReadCompanyReviewUrl = () => {
+
+
+
+
+  return `/api/company-settings/review`
+}
+
+export const readCompanyReview = async ( options?: RequestInit): Promise<readCompanyReviewResponse> => {
+
+  const res = await fetch(getReadCompanyReviewUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: readCompanyReviewResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as readCompanyReviewResponse
+}
+
+
+
+export type offerCompanyHandoffResponse200 = {
+  data: OfferCompanyHandoff200
+  status: 200
+}
+
+export type offerCompanyHandoffResponse400 = {
+  data: OfferCompanyHandoff400
+  status: 400
+}
+
+export type offerCompanyHandoffResponse401 = {
+  data: OfferCompanyHandoff401
+  status: 401
+}
+
+export type offerCompanyHandoffResponse403 = {
+  data: OfferCompanyHandoff403
+  status: 403
+}
+
+export type offerCompanyHandoffResponse404 = {
+  data: OfferCompanyHandoff404
+  status: 404
+}
+
+export type offerCompanyHandoffResponse409 = {
+  data: OfferCompanyHandoff409
+  status: 409
+}
+
+export type offerCompanyHandoffResponse413 = {
+  data: OfferCompanyHandoff413
+  status: 413
+}
+
+export type offerCompanyHandoffResponse415 = {
+  data: OfferCompanyHandoff415
+  status: 415
+}
+
+export type offerCompanyHandoffResponse429 = {
+  data: OfferCompanyHandoff429
+  status: 429
+}
+
+export type offerCompanyHandoffResponse500 = {
+  data: OfferCompanyHandoff500
+  status: 500
+}
+
+export type offerCompanyHandoffResponse503 = {
+  data: OfferCompanyHandoff503
+  status: 503
+}
+
+export type offerCompanyHandoffResponseSuccess = (offerCompanyHandoffResponse200) & {
+  headers: Headers;
+};
+export type offerCompanyHandoffResponseError = (offerCompanyHandoffResponse400 | offerCompanyHandoffResponse401 | offerCompanyHandoffResponse403 | offerCompanyHandoffResponse404 | offerCompanyHandoffResponse409 | offerCompanyHandoffResponse413 | offerCompanyHandoffResponse415 | offerCompanyHandoffResponse429 | offerCompanyHandoffResponse500 | offerCompanyHandoffResponse503) & {
+  headers: Headers;
+};
+
+export type offerCompanyHandoffResponse = (offerCompanyHandoffResponseSuccess | offerCompanyHandoffResponseError)
+
+export const getOfferCompanyHandoffUrl = () => {
+
+
+
+
+  return `/api/company-settings/handoff`
+}
+
+export const offerCompanyHandoff = async (offerCompanyHandoffBody: OfferCompanyHandoffBody, options?: RequestInit): Promise<offerCompanyHandoffResponse> => {
+
+  const res = await fetch(getOfferCompanyHandoffUrl(),
+  {
+    ...options,
+    ...jsonRequestOptions('POST', offerCompanyHandoffBody, options?.headers)
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: offerCompanyHandoffResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as offerCompanyHandoffResponse
+}
+
+
+
+export type cancelCompanyHandoffResponse200 = {
+  data: CancelCompanyHandoff200
+  status: 200
+}
+
+export type cancelCompanyHandoffResponse400 = {
+  data: CancelCompanyHandoff400
+  status: 400
+}
+
+export type cancelCompanyHandoffResponse401 = {
+  data: CancelCompanyHandoff401
+  status: 401
+}
+
+export type cancelCompanyHandoffResponse403 = {
+  data: CancelCompanyHandoff403
+  status: 403
+}
+
+export type cancelCompanyHandoffResponse404 = {
+  data: CancelCompanyHandoff404
+  status: 404
+}
+
+export type cancelCompanyHandoffResponse409 = {
+  data: CancelCompanyHandoff409
+  status: 409
+}
+
+export type cancelCompanyHandoffResponse413 = {
+  data: CancelCompanyHandoff413
+  status: 413
+}
+
+export type cancelCompanyHandoffResponse415 = {
+  data: CancelCompanyHandoff415
+  status: 415
+}
+
+export type cancelCompanyHandoffResponse429 = {
+  data: CancelCompanyHandoff429
+  status: 429
+}
+
+export type cancelCompanyHandoffResponse500 = {
+  data: CancelCompanyHandoff500
+  status: 500
+}
+
+export type cancelCompanyHandoffResponse503 = {
+  data: CancelCompanyHandoff503
+  status: 503
+}
+
+export type cancelCompanyHandoffResponseSuccess = (cancelCompanyHandoffResponse200) & {
+  headers: Headers;
+};
+export type cancelCompanyHandoffResponseError = (cancelCompanyHandoffResponse400 | cancelCompanyHandoffResponse401 | cancelCompanyHandoffResponse403 | cancelCompanyHandoffResponse404 | cancelCompanyHandoffResponse409 | cancelCompanyHandoffResponse413 | cancelCompanyHandoffResponse415 | cancelCompanyHandoffResponse429 | cancelCompanyHandoffResponse500 | cancelCompanyHandoffResponse503) & {
+  headers: Headers;
+};
+
+export type cancelCompanyHandoffResponse = (cancelCompanyHandoffResponseSuccess | cancelCompanyHandoffResponseError)
+
+export const getCancelCompanyHandoffUrl = () => {
+
+
+
+
+  return `/api/company-settings/handoff/cancel`
+}
+
+export const cancelCompanyHandoff = async (cancelCompanyHandoffBody: CancelCompanyHandoffBody, options?: RequestInit): Promise<cancelCompanyHandoffResponse> => {
+
+  const res = await fetch(getCancelCompanyHandoffUrl(),
+  {
+    ...options,
+    ...jsonRequestOptions('POST', cancelCompanyHandoffBody, options?.headers)
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: cancelCompanyHandoffResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as cancelCompanyHandoffResponse
+}
+
+
+
+export type readHandoffInvitationResponse200 = {
+  data: ReadHandoffInvitation200
+  status: 200
+}
+
+export type readHandoffInvitationResponse400 = {
+  data: ReadHandoffInvitation400
+  status: 400
+}
+
+export type readHandoffInvitationResponse401 = {
+  data: ReadHandoffInvitation401
+  status: 401
+}
+
+export type readHandoffInvitationResponse403 = {
+  data: ReadHandoffInvitation403
+  status: 403
+}
+
+export type readHandoffInvitationResponse404 = {
+  data: ReadHandoffInvitation404
+  status: 404
+}
+
+export type readHandoffInvitationResponse409 = {
+  data: ReadHandoffInvitation409
+  status: 409
+}
+
+export type readHandoffInvitationResponse413 = {
+  data: ReadHandoffInvitation413
+  status: 413
+}
+
+export type readHandoffInvitationResponse415 = {
+  data: ReadHandoffInvitation415
+  status: 415
+}
+
+export type readHandoffInvitationResponse429 = {
+  data: ReadHandoffInvitation429
+  status: 429
+}
+
+export type readHandoffInvitationResponse500 = {
+  data: ReadHandoffInvitation500
+  status: 500
+}
+
+export type readHandoffInvitationResponse503 = {
+  data: ReadHandoffInvitation503
+  status: 503
+}
+
+export type readHandoffInvitationResponseSuccess = (readHandoffInvitationResponse200) & {
+  headers: Headers;
+};
+export type readHandoffInvitationResponseError = (readHandoffInvitationResponse400 | readHandoffInvitationResponse401 | readHandoffInvitationResponse403 | readHandoffInvitationResponse404 | readHandoffInvitationResponse409 | readHandoffInvitationResponse413 | readHandoffInvitationResponse415 | readHandoffInvitationResponse429 | readHandoffInvitationResponse500 | readHandoffInvitationResponse503) & {
+  headers: Headers;
+};
+
+export type readHandoffInvitationResponse = (readHandoffInvitationResponseSuccess | readHandoffInvitationResponseError)
+
+export const getReadHandoffInvitationUrl = () => {
+
+
+
+
+  return `/api/setup/handoff`
+}
+
+export const readHandoffInvitation = async ( options?: RequestInit): Promise<readHandoffInvitationResponse> => {
+
+  const res = await fetch(getReadHandoffInvitationUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: readHandoffInvitationResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as readHandoffInvitationResponse
+}
+
+
+
+export type acceptCompanyHandoffResponse200 = {
+  data: AcceptCompanyHandoff200
+  status: 200
+}
+
+export type acceptCompanyHandoffResponse400 = {
+  data: AcceptCompanyHandoff400
+  status: 400
+}
+
+export type acceptCompanyHandoffResponse401 = {
+  data: AcceptCompanyHandoff401
+  status: 401
+}
+
+export type acceptCompanyHandoffResponse403 = {
+  data: AcceptCompanyHandoff403
+  status: 403
+}
+
+export type acceptCompanyHandoffResponse404 = {
+  data: AcceptCompanyHandoff404
+  status: 404
+}
+
+export type acceptCompanyHandoffResponse409 = {
+  data: AcceptCompanyHandoff409
+  status: 409
+}
+
+export type acceptCompanyHandoffResponse413 = {
+  data: AcceptCompanyHandoff413
+  status: 413
+}
+
+export type acceptCompanyHandoffResponse415 = {
+  data: AcceptCompanyHandoff415
+  status: 415
+}
+
+export type acceptCompanyHandoffResponse429 = {
+  data: AcceptCompanyHandoff429
+  status: 429
+}
+
+export type acceptCompanyHandoffResponse500 = {
+  data: AcceptCompanyHandoff500
+  status: 500
+}
+
+export type acceptCompanyHandoffResponse503 = {
+  data: AcceptCompanyHandoff503
+  status: 503
+}
+
+export type acceptCompanyHandoffResponseSuccess = (acceptCompanyHandoffResponse200) & {
+  headers: Headers;
+};
+export type acceptCompanyHandoffResponseError = (acceptCompanyHandoffResponse400 | acceptCompanyHandoffResponse401 | acceptCompanyHandoffResponse403 | acceptCompanyHandoffResponse404 | acceptCompanyHandoffResponse409 | acceptCompanyHandoffResponse413 | acceptCompanyHandoffResponse415 | acceptCompanyHandoffResponse429 | acceptCompanyHandoffResponse500 | acceptCompanyHandoffResponse503) & {
+  headers: Headers;
+};
+
+export type acceptCompanyHandoffResponse = (acceptCompanyHandoffResponseSuccess | acceptCompanyHandoffResponseError)
+
+export const getAcceptCompanyHandoffUrl = () => {
+
+
+
+
+  return `/api/setup/handoff/accept`
+}
+
+export const acceptCompanyHandoff = async (acceptCompanyHandoffBody: AcceptCompanyHandoffBody, options?: RequestInit): Promise<acceptCompanyHandoffResponse> => {
+
+  const res = await fetch(getAcceptCompanyHandoffUrl(),
+  {
+    ...options,
+    ...jsonRequestOptions('POST', acceptCompanyHandoffBody, options?.headers)
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: acceptCompanyHandoffResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as acceptCompanyHandoffResponse
+}
+
+
+
+export type readNotificationsResponse200 = {
+  data: ReadNotifications200
+  status: 200
+}
+
+export type readNotificationsResponse400 = {
+  data: ReadNotifications400
+  status: 400
+}
+
+export type readNotificationsResponse401 = {
+  data: ReadNotifications401
+  status: 401
+}
+
+export type readNotificationsResponse403 = {
+  data: ReadNotifications403
+  status: 403
+}
+
+export type readNotificationsResponse404 = {
+  data: ReadNotifications404
+  status: 404
+}
+
+export type readNotificationsResponse409 = {
+  data: ReadNotifications409
+  status: 409
+}
+
+export type readNotificationsResponse429 = {
+  data: ReadNotifications429
+  status: 429
+}
+
+export type readNotificationsResponse503 = {
+  data: ReadNotifications503
+  status: 503
+}
+
+export type readNotificationsResponseSuccess = (readNotificationsResponse200) & {
+  headers: Headers;
+};
+export type readNotificationsResponseError = (readNotificationsResponse400 | readNotificationsResponse401 | readNotificationsResponse403 | readNotificationsResponse404 | readNotificationsResponse409 | readNotificationsResponse429 | readNotificationsResponse503) & {
+  headers: Headers;
+};
+
+export type readNotificationsResponse = (readNotificationsResponseSuccess | readNotificationsResponseError)
+
+export const getReadNotificationsUrl = (params?: ReadNotificationsParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/notifications?${stringifiedParams}` : `/api/notifications`
+}
+
+export const readNotifications = async (params?: ReadNotificationsParams, options?: RequestInit): Promise<readNotificationsResponse> => {
+
+  const res = await fetch(getReadNotificationsUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: readNotificationsResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as readNotificationsResponse
+}
+
+
+
+export type openNotificationResponse200 = {
+  data: OpenNotification200
+  status: 200
+}
+
+export type openNotificationResponse400 = {
+  data: OpenNotification400
+  status: 400
+}
+
+export type openNotificationResponse401 = {
+  data: OpenNotification401
+  status: 401
+}
+
+export type openNotificationResponse403 = {
+  data: OpenNotification403
+  status: 403
+}
+
+export type openNotificationResponse404 = {
+  data: OpenNotification404
+  status: 404
+}
+
+export type openNotificationResponse409 = {
+  data: OpenNotification409
+  status: 409
+}
+
+export type openNotificationResponse429 = {
+  data: OpenNotification429
+  status: 429
+}
+
+export type openNotificationResponse503 = {
+  data: OpenNotification503
+  status: 503
+}
+
+export type openNotificationResponseSuccess = (openNotificationResponse200) & {
+  headers: Headers;
+};
+export type openNotificationResponseError = (openNotificationResponse400 | openNotificationResponse401 | openNotificationResponse403 | openNotificationResponse404 | openNotificationResponse409 | openNotificationResponse429 | openNotificationResponse503) & {
+  headers: Headers;
+};
+
+export type openNotificationResponse = (openNotificationResponseSuccess | openNotificationResponseError)
+
+export const getOpenNotificationUrl = (id: string,) => {
+
+
+
+
+  return `/api/notifications/${id}/open`
+}
+
+export const openNotification = async (id: string, options?: RequestInit): Promise<openNotificationResponse> => {
+
+  const res = await fetch(getOpenNotificationUrl(id),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: openNotificationResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as openNotificationResponse
+}
+
+
+
+export type managePhoneAlertsResponse200 = {
+  data: ManagePhoneAlerts200
+  status: 200
+}
+
+export type managePhoneAlertsResponse400 = {
+  data: ManagePhoneAlerts400
+  status: 400
+}
+
+export type managePhoneAlertsResponse401 = {
+  data: ManagePhoneAlerts401
+  status: 401
+}
+
+export type managePhoneAlertsResponse403 = {
+  data: ManagePhoneAlerts403
+  status: 403
+}
+
+export type managePhoneAlertsResponse409 = {
+  data: ManagePhoneAlerts409
+  status: 409
+}
+
+export type managePhoneAlertsResponse429 = {
+  data: ManagePhoneAlerts429
+  status: 429
+}
+
+export type managePhoneAlertsResponse503 = {
+  data: ManagePhoneAlerts503
+  status: 503
+}
+
+export type managePhoneAlertsResponseSuccess = (managePhoneAlertsResponse200) & {
+  headers: Headers;
+};
+export type managePhoneAlertsResponseError = (managePhoneAlertsResponse400 | managePhoneAlertsResponse401 | managePhoneAlertsResponse403 | managePhoneAlertsResponse409 | managePhoneAlertsResponse429 | managePhoneAlertsResponse503) & {
+  headers: Headers;
+};
+
+export type managePhoneAlertsResponse = (managePhoneAlertsResponseSuccess | managePhoneAlertsResponseError)
+
+export const getManagePhoneAlertsUrl = () => {
+
+
+
+
+  return `/api/notifications/device`
+}
+
+export const managePhoneAlerts = async (managePhoneAlertsBody: ManagePhoneAlertsBody, options?: RequestInit): Promise<managePhoneAlertsResponse> => {
+
+  const res = await fetch(getManagePhoneAlertsUrl(),
+  {
+    ...options,
+    ...jsonRequestOptions('POST', managePhoneAlertsBody, options?.headers)
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: managePhoneAlertsResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as managePhoneAlertsResponse
+}
+
+
+
+export type listDailyDraftsResponse200 = {
+  data: ListDailyDrafts200
+  status: 200
+}
+
+export type listDailyDraftsResponse400 = {
+  data: ListDailyDrafts400
+  status: 400
+}
+
+export type listDailyDraftsResponse401 = {
+  data: ListDailyDrafts401
+  status: 401
+}
+
+export type listDailyDraftsResponse403 = {
+  data: ListDailyDrafts403
+  status: 403
+}
+
+export type listDailyDraftsResponse404 = {
+  data: ListDailyDrafts404
+  status: 404
+}
+
+export type listDailyDraftsResponse409 = {
+  data: ListDailyDrafts409
+  status: 409
+}
+
+export type listDailyDraftsResponse413 = {
+  data: ListDailyDrafts413
+  status: 413
+}
+
+export type listDailyDraftsResponse503 = {
+  data: ListDailyDrafts503
+  status: 503
+}
+
+export type listDailyDraftsResponseSuccess = (listDailyDraftsResponse200) & {
+  headers: Headers;
+};
+export type listDailyDraftsResponseError = (listDailyDraftsResponse400 | listDailyDraftsResponse401 | listDailyDraftsResponse403 | listDailyDraftsResponse404 | listDailyDraftsResponse409 | listDailyDraftsResponse413 | listDailyDraftsResponse503) & {
+  headers: Headers;
+};
+
+export type listDailyDraftsResponse = (listDailyDraftsResponseSuccess | listDailyDraftsResponseError)
+
+export const getListDailyDraftsUrl = () => {
+
+
+
+
+  return `/api/daily-drafts`
+}
+
+export const listDailyDrafts = async ( options?: RequestInit): Promise<listDailyDraftsResponse> => {
+
+  const res = await fetch(getListDailyDraftsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: listDailyDraftsResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as listDailyDraftsResponse
+}
+
+
+
+export type saveDailyDraftResponse200 = {
+  data: SaveDailyDraft200
+  status: 200
+}
+
+export type saveDailyDraftResponse400 = {
+  data: SaveDailyDraft400
+  status: 400
+}
+
+export type saveDailyDraftResponse401 = {
+  data: SaveDailyDraft401
+  status: 401
+}
+
+export type saveDailyDraftResponse403 = {
+  data: SaveDailyDraft403
+  status: 403
+}
+
+export type saveDailyDraftResponse404 = {
+  data: SaveDailyDraft404
+  status: 404
+}
+
+export type saveDailyDraftResponse409 = {
+  data: SaveDailyDraft409
+  status: 409
+}
+
+export type saveDailyDraftResponse413 = {
+  data: SaveDailyDraft413
+  status: 413
+}
+
+export type saveDailyDraftResponse503 = {
+  data: SaveDailyDraft503
+  status: 503
+}
+
+export type saveDailyDraftResponseSuccess = (saveDailyDraftResponse200) & {
+  headers: Headers;
+};
+export type saveDailyDraftResponseError = (saveDailyDraftResponse400 | saveDailyDraftResponse401 | saveDailyDraftResponse403 | saveDailyDraftResponse404 | saveDailyDraftResponse409 | saveDailyDraftResponse413 | saveDailyDraftResponse503) & {
+  headers: Headers;
+};
+
+export type saveDailyDraftResponse = (saveDailyDraftResponseSuccess | saveDailyDraftResponseError)
+
+export const getSaveDailyDraftUrl = () => {
+
+
+
+
+  return `/api/daily-drafts`
+}
+
+export const saveDailyDraft = async (saveDailyDraftBody: SaveDailyDraftBody, options?: RequestInit): Promise<saveDailyDraftResponse> => {
+
+  const res = await fetch(getSaveDailyDraftUrl(),
+  {
+    ...options,
+    ...jsonRequestOptions('PUT', saveDailyDraftBody, options?.headers)
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: saveDailyDraftResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as saveDailyDraftResponse
+}
+
+
+
+export type createDraftContractorResponse200 = {
+  data: CreateDraftContractor200
+  status: 200
+}
+
+export type createDraftContractorResponse400 = {
+  data: CreateDraftContractor400
+  status: 400
+}
+
+export type createDraftContractorResponse401 = {
+  data: CreateDraftContractor401
+  status: 401
+}
+
+export type createDraftContractorResponse403 = {
+  data: CreateDraftContractor403
+  status: 403
+}
+
+export type createDraftContractorResponse404 = {
+  data: CreateDraftContractor404
+  status: 404
+}
+
+export type createDraftContractorResponse409 = {
+  data: CreateDraftContractor409
+  status: 409
+}
+
+export type createDraftContractorResponse413 = {
+  data: CreateDraftContractor413
+  status: 413
+}
+
+export type createDraftContractorResponse503 = {
+  data: CreateDraftContractor503
+  status: 503
+}
+
+export type createDraftContractorResponseSuccess = (createDraftContractorResponse200) & {
+  headers: Headers;
+};
+export type createDraftContractorResponseError = (createDraftContractorResponse400 | createDraftContractorResponse401 | createDraftContractorResponse403 | createDraftContractorResponse404 | createDraftContractorResponse409 | createDraftContractorResponse413 | createDraftContractorResponse503) & {
+  headers: Headers;
+};
+
+export type createDraftContractorResponse = (createDraftContractorResponseSuccess | createDraftContractorResponseError)
+
+export const getCreateDraftContractorUrl = () => {
+
+
+
+
+  return `/api/daily-drafts/contractors`
+}
+
+export const createDraftContractor = async (createDraftContractorBody: CreateDraftContractorBody, options?: RequestInit): Promise<createDraftContractorResponse> => {
+
+  const res = await fetch(getCreateDraftContractorUrl(),
+  {
+    ...options,
+    ...jsonRequestOptions('POST', createDraftContractorBody, options?.headers)
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: createDraftContractorResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as createDraftContractorResponse
+}
+
+
+
+export type readDailyDraftResponse200 = {
+  data: ReadDailyDraft200
+  status: 200
+}
+
+export type readDailyDraftResponse400 = {
+  data: ReadDailyDraft400
+  status: 400
+}
+
+export type readDailyDraftResponse401 = {
+  data: ReadDailyDraft401
+  status: 401
+}
+
+export type readDailyDraftResponse403 = {
+  data: ReadDailyDraft403
+  status: 403
+}
+
+export type readDailyDraftResponse404 = {
+  data: ReadDailyDraft404
+  status: 404
+}
+
+export type readDailyDraftResponse409 = {
+  data: ReadDailyDraft409
+  status: 409
+}
+
+export type readDailyDraftResponse413 = {
+  data: ReadDailyDraft413
+  status: 413
+}
+
+export type readDailyDraftResponse503 = {
+  data: ReadDailyDraft503
+  status: 503
+}
+
+export type readDailyDraftResponseSuccess = (readDailyDraftResponse200) & {
+  headers: Headers;
+};
+export type readDailyDraftResponseError = (readDailyDraftResponse400 | readDailyDraftResponse401 | readDailyDraftResponse403 | readDailyDraftResponse404 | readDailyDraftResponse409 | readDailyDraftResponse413 | readDailyDraftResponse503) & {
+  headers: Headers;
+};
+
+export type readDailyDraftResponse = (readDailyDraftResponseSuccess | readDailyDraftResponseError)
+
+export const getReadDailyDraftUrl = (id: string,) => {
+
+
+
+
+  return `/api/daily-drafts/${id}`
+}
+
+export const readDailyDraft = async (id: string, options?: RequestInit): Promise<readDailyDraftResponse> => {
+
+  const res = await fetch(getReadDailyDraftUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: readDailyDraftResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as readDailyDraftResponse
+}
+
+
+
+export type submitDailyPermitResponse200 = {
+  data: SubmitDailyPermit200
+  status: 200
+}
+
+export type submitDailyPermitResponse400 = {
+  data: SubmitDailyPermit400
+  status: 400
+}
+
+export type submitDailyPermitResponse401 = {
+  data: SubmitDailyPermit401
+  status: 401
+}
+
+export type submitDailyPermitResponse403 = {
+  data: SubmitDailyPermit403
+  status: 403
+}
+
+export type submitDailyPermitResponse404 = {
+  data: SubmitDailyPermit404
+  status: 404
+}
+
+export type submitDailyPermitResponse409 = {
+  data: SubmitDailyPermit409
+  status: 409
+}
+
+export type submitDailyPermitResponse413 = {
+  data: SubmitDailyPermit413
+  status: 413
+}
+
+export type submitDailyPermitResponse503 = {
+  data: SubmitDailyPermit503
+  status: 503
+}
+
+export type submitDailyPermitResponseSuccess = (submitDailyPermitResponse200) & {
+  headers: Headers;
+};
+export type submitDailyPermitResponseError = (submitDailyPermitResponse400 | submitDailyPermitResponse401 | submitDailyPermitResponse403 | submitDailyPermitResponse404 | submitDailyPermitResponse409 | submitDailyPermitResponse413 | submitDailyPermitResponse503) & {
+  headers: Headers;
+};
+
+export type submitDailyPermitResponse = (submitDailyPermitResponseSuccess | submitDailyPermitResponseError)
+
+export const getSubmitDailyPermitUrl = () => {
+
+
+
+
+  return `/api/daily-permits`
+}
+
+export const submitDailyPermit = async (submitDailyPermitBody: SubmitDailyPermitBody, options?: RequestInit): Promise<submitDailyPermitResponse> => {
+
+  const res = await fetch(getSubmitDailyPermitUrl(),
+  {
+    ...options,
+    ...jsonRequestOptions('POST', submitDailyPermitBody, options?.headers)
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: submitDailyPermitResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as submitDailyPermitResponse
+}
+
+
+
+export type listDailyPermitsResponse200 = {
+  data: ListDailyPermits200
+  status: 200
+}
+
+export type listDailyPermitsResponse400 = {
+  data: ListDailyPermits400
+  status: 400
+}
+
+export type listDailyPermitsResponse401 = {
+  data: ListDailyPermits401
+  status: 401
+}
+
+export type listDailyPermitsResponse403 = {
+  data: ListDailyPermits403
+  status: 403
+}
+
+export type listDailyPermitsResponse404 = {
+  data: ListDailyPermits404
+  status: 404
+}
+
+export type listDailyPermitsResponse409 = {
+  data: ListDailyPermits409
+  status: 409
+}
+
+export type listDailyPermitsResponse413 = {
+  data: ListDailyPermits413
+  status: 413
+}
+
+export type listDailyPermitsResponse503 = {
+  data: ListDailyPermits503
+  status: 503
+}
+
+export type listDailyPermitsResponseSuccess = (listDailyPermitsResponse200) & {
+  headers: Headers;
+};
+export type listDailyPermitsResponseError = (listDailyPermitsResponse400 | listDailyPermitsResponse401 | listDailyPermitsResponse403 | listDailyPermitsResponse404 | listDailyPermitsResponse409 | listDailyPermitsResponse413 | listDailyPermitsResponse503) & {
+  headers: Headers;
+};
+
+export type listDailyPermitsResponse = (listDailyPermitsResponseSuccess | listDailyPermitsResponseError)
+
+export const getListDailyPermitsUrl = (params: ListDailyPermitsParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/daily-permits?${stringifiedParams}` : `/api/daily-permits`
+}
+
+export const listDailyPermits = async (params: ListDailyPermitsParams, options?: RequestInit): Promise<listDailyPermitsResponse> => {
+
+  const res = await fetch(getListDailyPermitsUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: listDailyPermitsResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as listDailyPermitsResponse
+}
+
+
+
+export type readRequestInboxResponse200 = {
+  data: ReadRequestInbox200
+  status: 200
+}
+
+export type readRequestInboxResponse400 = {
+  data: ReadRequestInbox400
+  status: 400
+}
+
+export type readRequestInboxResponse401 = {
+  data: ReadRequestInbox401
+  status: 401
+}
+
+export type readRequestInboxResponse403 = {
+  data: ReadRequestInbox403
+  status: 403
+}
+
+export type readRequestInboxResponse404 = {
+  data: ReadRequestInbox404
+  status: 404
+}
+
+export type readRequestInboxResponse409 = {
+  data: ReadRequestInbox409
+  status: 409
+}
+
+export type readRequestInboxResponse413 = {
+  data: ReadRequestInbox413
+  status: 413
+}
+
+export type readRequestInboxResponse503 = {
+  data: ReadRequestInbox503
+  status: 503
+}
+
+export type readRequestInboxResponseSuccess = (readRequestInboxResponse200) & {
+  headers: Headers;
+};
+export type readRequestInboxResponseError = (readRequestInboxResponse400 | readRequestInboxResponse401 | readRequestInboxResponse403 | readRequestInboxResponse404 | readRequestInboxResponse409 | readRequestInboxResponse413 | readRequestInboxResponse503) & {
+  headers: Headers;
+};
+
+export type readRequestInboxResponse = (readRequestInboxResponseSuccess | readRequestInboxResponseError)
+
+export const getReadRequestInboxUrl = (params?: ReadRequestInboxParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/daily-permits/my-requests?${stringifiedParams}` : `/api/daily-permits/my-requests`
+}
+
+export const readRequestInbox = async (params?: ReadRequestInboxParams, options?: RequestInit): Promise<readRequestInboxResponse> => {
+
+  const res = await fetch(getReadRequestInboxUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: readRequestInboxResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as readRequestInboxResponse
+}
+
+
+
+export type readCompanyPermitActivityResponse200 = {
+  data: ReadCompanyPermitActivity200
+  status: 200
+}
+
+export type readCompanyPermitActivityResponse400 = {
+  data: ReadCompanyPermitActivity400
+  status: 400
+}
+
+export type readCompanyPermitActivityResponse401 = {
+  data: ReadCompanyPermitActivity401
+  status: 401
+}
+
+export type readCompanyPermitActivityResponse403 = {
+  data: ReadCompanyPermitActivity403
+  status: 403
+}
+
+export type readCompanyPermitActivityResponse404 = {
+  data: ReadCompanyPermitActivity404
+  status: 404
+}
+
+export type readCompanyPermitActivityResponse409 = {
+  data: ReadCompanyPermitActivity409
+  status: 409
+}
+
+export type readCompanyPermitActivityResponse413 = {
+  data: ReadCompanyPermitActivity413
+  status: 413
+}
+
+export type readCompanyPermitActivityResponse503 = {
+  data: ReadCompanyPermitActivity503
+  status: 503
+}
+
+export type readCompanyPermitActivityResponseSuccess = (readCompanyPermitActivityResponse200) & {
+  headers: Headers;
+};
+export type readCompanyPermitActivityResponseError = (readCompanyPermitActivityResponse400 | readCompanyPermitActivityResponse401 | readCompanyPermitActivityResponse403 | readCompanyPermitActivityResponse404 | readCompanyPermitActivityResponse409 | readCompanyPermitActivityResponse413 | readCompanyPermitActivityResponse503) & {
+  headers: Headers;
+};
+
+export type readCompanyPermitActivityResponse = (readCompanyPermitActivityResponseSuccess | readCompanyPermitActivityResponseError)
+
+export const getReadCompanyPermitActivityUrl = () => {
+
+
+
+
+  return `/api/daily-permits/activity`
+}
+
+export const readCompanyPermitActivity = async ( options?: RequestInit): Promise<readCompanyPermitActivityResponse> => {
+
+  const res = await fetch(getReadCompanyPermitActivityUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: readCompanyPermitActivityResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as readCompanyPermitActivityResponse
+}
+
+
+
+export type listPermitRequestsResponse200 = {
+  data: ListPermitRequests200
+  status: 200
+}
+
+export type listPermitRequestsResponse400 = {
+  data: ListPermitRequests400
+  status: 400
+}
+
+export type listPermitRequestsResponse401 = {
+  data: ListPermitRequests401
+  status: 401
+}
+
+export type listPermitRequestsResponse403 = {
+  data: ListPermitRequests403
+  status: 403
+}
+
+export type listPermitRequestsResponse404 = {
+  data: ListPermitRequests404
+  status: 404
+}
+
+export type listPermitRequestsResponse409 = {
+  data: ListPermitRequests409
+  status: 409
+}
+
+export type listPermitRequestsResponse413 = {
+  data: ListPermitRequests413
+  status: 413
+}
+
+export type listPermitRequestsResponse503 = {
+  data: ListPermitRequests503
+  status: 503
+}
+
+export type listPermitRequestsResponseSuccess = (listPermitRequestsResponse200) & {
+  headers: Headers;
+};
+export type listPermitRequestsResponseError = (listPermitRequestsResponse400 | listPermitRequestsResponse401 | listPermitRequestsResponse403 | listPermitRequestsResponse404 | listPermitRequestsResponse409 | listPermitRequestsResponse413 | listPermitRequestsResponse503) & {
+  headers: Headers;
+};
+
+export type listPermitRequestsResponse = (listPermitRequestsResponseSuccess | listPermitRequestsResponseError)
+
+export const getListPermitRequestsUrl = (params?: ListPermitRequestsParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/permit-requests?${stringifiedParams}` : `/api/permit-requests`
+}
+
+export const listPermitRequests = async (params?: ListPermitRequestsParams, options?: RequestInit): Promise<listPermitRequestsResponse> => {
+
+  const res = await fetch(getListPermitRequestsUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: listPermitRequestsResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as listPermitRequestsResponse
+}
+
+
+
+export type listPermitQueueResponse200 = {
+  data: ListPermitQueue200
+  status: 200
+}
+
+export type listPermitQueueResponse400 = {
+  data: ListPermitQueue400
+  status: 400
+}
+
+export type listPermitQueueResponse401 = {
+  data: ListPermitQueue401
+  status: 401
+}
+
+export type listPermitQueueResponse403 = {
+  data: ListPermitQueue403
+  status: 403
+}
+
+export type listPermitQueueResponse404 = {
+  data: ListPermitQueue404
+  status: 404
+}
+
+export type listPermitQueueResponse409 = {
+  data: ListPermitQueue409
+  status: 409
+}
+
+export type listPermitQueueResponse413 = {
+  data: ListPermitQueue413
+  status: 413
+}
+
+export type listPermitQueueResponse503 = {
+  data: ListPermitQueue503
+  status: 503
+}
+
+export type listPermitQueueResponseSuccess = (listPermitQueueResponse200) & {
+  headers: Headers;
+};
+export type listPermitQueueResponseError = (listPermitQueueResponse400 | listPermitQueueResponse401 | listPermitQueueResponse403 | listPermitQueueResponse404 | listPermitQueueResponse409 | listPermitQueueResponse413 | listPermitQueueResponse503) & {
+  headers: Headers;
+};
+
+export type listPermitQueueResponse = (listPermitQueueResponseSuccess | listPermitQueueResponseError)
+
+export const getListPermitQueueUrl = (params: ListPermitQueueParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/permit-queues?${stringifiedParams}` : `/api/permit-queues`
+}
+
+export const listPermitQueue = async (params: ListPermitQueueParams, options?: RequestInit): Promise<listPermitQueueResponse> => {
+
+  const res = await fetch(getListPermitQueueUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: listPermitQueueResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as listPermitQueueResponse
+}
+
+
+
+export type readDailyPermitResponse200 = {
+  data: ReadDailyPermit200
+  status: 200
+}
+
+export type readDailyPermitResponse400 = {
+  data: ReadDailyPermit400
+  status: 400
+}
+
+export type readDailyPermitResponse401 = {
+  data: ReadDailyPermit401
+  status: 401
+}
+
+export type readDailyPermitResponse403 = {
+  data: ReadDailyPermit403
+  status: 403
+}
+
+export type readDailyPermitResponse404 = {
+  data: ReadDailyPermit404
+  status: 404
+}
+
+export type readDailyPermitResponse409 = {
+  data: ReadDailyPermit409
+  status: 409
+}
+
+export type readDailyPermitResponse413 = {
+  data: ReadDailyPermit413
+  status: 413
+}
+
+export type readDailyPermitResponse503 = {
+  data: ReadDailyPermit503
+  status: 503
+}
+
+export type readDailyPermitResponseSuccess = (readDailyPermitResponse200) & {
+  headers: Headers;
+};
+export type readDailyPermitResponseError = (readDailyPermitResponse400 | readDailyPermitResponse401 | readDailyPermitResponse403 | readDailyPermitResponse404 | readDailyPermitResponse409 | readDailyPermitResponse413 | readDailyPermitResponse503) & {
+  headers: Headers;
+};
+
+export type readDailyPermitResponse = (readDailyPermitResponseSuccess | readDailyPermitResponseError)
+
+export const getReadDailyPermitUrl = (id: string,
+    revision: string,
+    params?: ReadDailyPermitParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/daily-permits/${id}/${revision}?${stringifiedParams}` : `/api/daily-permits/${id}/${revision}`
+}
+
+export const readDailyPermit = async (id: string,
+    revision: string,
+    params?: ReadDailyPermitParams, options?: RequestInit): Promise<readDailyPermitResponse> => {
+
+  const res = await fetch(getReadDailyPermitUrl(id,revision,params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: readDailyPermitResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as readDailyPermitResponse
+}
+
+
+
+export type actOnDailyRequestResponse200 = {
+  data: ActOnDailyRequest200
+  status: 200
+}
+
+export type actOnDailyRequestResponse400 = {
+  data: ActOnDailyRequest400
+  status: 400
+}
+
+export type actOnDailyRequestResponse401 = {
+  data: ActOnDailyRequest401
+  status: 401
+}
+
+export type actOnDailyRequestResponse403 = {
+  data: ActOnDailyRequest403
+  status: 403
+}
+
+export type actOnDailyRequestResponse404 = {
+  data: ActOnDailyRequest404
+  status: 404
+}
+
+export type actOnDailyRequestResponse409 = {
+  data: ActOnDailyRequest409
+  status: 409
+}
+
+export type actOnDailyRequestResponse413 = {
+  data: ActOnDailyRequest413
+  status: 413
+}
+
+export type actOnDailyRequestResponse503 = {
+  data: ActOnDailyRequest503
+  status: 503
+}
+
+export type actOnDailyRequestResponseSuccess = (actOnDailyRequestResponse200) & {
+  headers: Headers;
+};
+export type actOnDailyRequestResponseError = (actOnDailyRequestResponse400 | actOnDailyRequestResponse401 | actOnDailyRequestResponse403 | actOnDailyRequestResponse404 | actOnDailyRequestResponse409 | actOnDailyRequestResponse413 | actOnDailyRequestResponse503) & {
+  headers: Headers;
+};
+
+export type actOnDailyRequestResponse = (actOnDailyRequestResponseSuccess | actOnDailyRequestResponseError)
+
+export const getActOnDailyRequestUrl = (id: string,
+    revision: string,) => {
+
+
+
+
+  return `/api/daily-permits/${id}/${revision}/requester-action`
+}
+
+export const actOnDailyRequest = async (id: string,
+    revision: string,
+    actOnDailyRequestBody: ActOnDailyRequestBody, options?: RequestInit): Promise<actOnDailyRequestResponse> => {
+
+  const res = await fetch(getActOnDailyRequestUrl(id,revision),
+  {
+    ...options,
+    ...jsonRequestOptions('POST', actOnDailyRequestBody, options?.headers)
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: actOnDailyRequestResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as actOnDailyRequestResponse
+}
+
+
+
+export type interveneDailyPermitResponse200 = {
+  data: InterveneDailyPermit200
+  status: 200
+}
+
+export type interveneDailyPermitResponse400 = {
+  data: InterveneDailyPermit400
+  status: 400
+}
+
+export type interveneDailyPermitResponse401 = {
+  data: InterveneDailyPermit401
+  status: 401
+}
+
+export type interveneDailyPermitResponse403 = {
+  data: InterveneDailyPermit403
+  status: 403
+}
+
+export type interveneDailyPermitResponse404 = {
+  data: InterveneDailyPermit404
+  status: 404
+}
+
+export type interveneDailyPermitResponse409 = {
+  data: InterveneDailyPermit409
+  status: 409
+}
+
+export type interveneDailyPermitResponse413 = {
+  data: InterveneDailyPermit413
+  status: 413
+}
+
+export type interveneDailyPermitResponse503 = {
+  data: InterveneDailyPermit503
+  status: 503
+}
+
+export type interveneDailyPermitResponseSuccess = (interveneDailyPermitResponse200) & {
+  headers: Headers;
+};
+export type interveneDailyPermitResponseError = (interveneDailyPermitResponse400 | interveneDailyPermitResponse401 | interveneDailyPermitResponse403 | interveneDailyPermitResponse404 | interveneDailyPermitResponse409 | interveneDailyPermitResponse413 | interveneDailyPermitResponse503) & {
+  headers: Headers;
+};
+
+export type interveneDailyPermitResponse = (interveneDailyPermitResponseSuccess | interveneDailyPermitResponseError)
+
+export const getInterveneDailyPermitUrl = (id: string,
+    revision: string,) => {
+
+
+
+
+  return `/api/daily-permits/${id}/${revision}/intervention`
+}
+
+export const interveneDailyPermit = async (id: string,
+    revision: string,
+    interveneDailyPermitBody: InterveneDailyPermitBody, options?: RequestInit): Promise<interveneDailyPermitResponse> => {
+
+  const res = await fetch(getInterveneDailyPermitUrl(id,revision),
+  {
+    ...options,
+    ...jsonRequestOptions('POST', interveneDailyPermitBody, options?.headers)
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: interveneDailyPermitResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as interveneDailyPermitResponse
+}
+
+
+
+export type decideDailyPermitResponse200 = {
+  data: DecideDailyPermit200
+  status: 200
+}
+
+export type decideDailyPermitResponse400 = {
+  data: DecideDailyPermit400
+  status: 400
+}
+
+export type decideDailyPermitResponse401 = {
+  data: DecideDailyPermit401
+  status: 401
+}
+
+export type decideDailyPermitResponse403 = {
+  data: DecideDailyPermit403
+  status: 403
+}
+
+export type decideDailyPermitResponse404 = {
+  data: DecideDailyPermit404
+  status: 404
+}
+
+export type decideDailyPermitResponse409 = {
+  data: DecideDailyPermit409
+  status: 409
+}
+
+export type decideDailyPermitResponse413 = {
+  data: DecideDailyPermit413
+  status: 413
+}
+
+export type decideDailyPermitResponse503 = {
+  data: DecideDailyPermit503
+  status: 503
+}
+
+export type decideDailyPermitResponseSuccess = (decideDailyPermitResponse200) & {
+  headers: Headers;
+};
+export type decideDailyPermitResponseError = (decideDailyPermitResponse400 | decideDailyPermitResponse401 | decideDailyPermitResponse403 | decideDailyPermitResponse404 | decideDailyPermitResponse409 | decideDailyPermitResponse413 | decideDailyPermitResponse503) & {
+  headers: Headers;
+};
+
+export type decideDailyPermitResponse = (decideDailyPermitResponseSuccess | decideDailyPermitResponseError)
+
+export const getDecideDailyPermitUrl = (id: string,
+    revision: string,) => {
+
+
+
+
+  return `/api/daily-permits/${id}/${revision}/decision`
+}
+
+export const decideDailyPermit = async (id: string,
+    revision: string,
+    decideDailyPermitBody: DecideDailyPermitBody, options?: RequestInit): Promise<decideDailyPermitResponse> => {
+
+  const res = await fetch(getDecideDailyPermitUrl(id,revision),
+  {
+    ...options,
+    ...jsonRequestOptions('POST', decideDailyPermitBody, options?.headers)
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: decideDailyPermitResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as decideDailyPermitResponse
+}
+
+
+
+export type closeDailyPermitResponse200 = {
+  data: CloseDailyPermit200
+  status: 200
+}
+
+export type closeDailyPermitResponse400 = {
+  data: CloseDailyPermit400
+  status: 400
+}
+
+export type closeDailyPermitResponse401 = {
+  data: CloseDailyPermit401
+  status: 401
+}
+
+export type closeDailyPermitResponse403 = {
+  data: CloseDailyPermit403
+  status: 403
+}
+
+export type closeDailyPermitResponse404 = {
+  data: CloseDailyPermit404
+  status: 404
+}
+
+export type closeDailyPermitResponse409 = {
+  data: CloseDailyPermit409
+  status: 409
+}
+
+export type closeDailyPermitResponse413 = {
+  data: CloseDailyPermit413
+  status: 413
+}
+
+export type closeDailyPermitResponse503 = {
+  data: CloseDailyPermit503
+  status: 503
+}
+
+export type closeDailyPermitResponseSuccess = (closeDailyPermitResponse200) & {
+  headers: Headers;
+};
+export type closeDailyPermitResponseError = (closeDailyPermitResponse400 | closeDailyPermitResponse401 | closeDailyPermitResponse403 | closeDailyPermitResponse404 | closeDailyPermitResponse409 | closeDailyPermitResponse413 | closeDailyPermitResponse503) & {
+  headers: Headers;
+};
+
+export type closeDailyPermitResponse = (closeDailyPermitResponseSuccess | closeDailyPermitResponseError)
+
+export const getCloseDailyPermitUrl = (id: string,
+    revision: string,) => {
+
+
+
+
+  return `/api/daily-permits/${id}/${revision}/close`
+}
+
+export const closeDailyPermit = async (id: string,
+    revision: string,
+    closeDailyPermitBody: CloseDailyPermitBody, options?: RequestInit): Promise<closeDailyPermitResponse> => {
+
+  const res = await fetch(getCloseDailyPermitUrl(id,revision),
+  {
+    ...options,
+    ...jsonRequestOptions('POST', closeDailyPermitBody, options?.headers)
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: closeDailyPermitResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as closeDailyPermitResponse
+}
+
+
+
+export type vehicleEntryOptionsResponse200 = {
+  data: VehicleEntryOptions200
+  status: 200
+}
+
+export type vehicleEntryOptionsResponse400 = {
+  data: VehicleEntryOptions400
+  status: 400
+}
+
+export type vehicleEntryOptionsResponse401 = {
+  data: VehicleEntryOptions401
+  status: 401
+}
+
+export type vehicleEntryOptionsResponse403 = {
+  data: VehicleEntryOptions403
+  status: 403
+}
+
+export type vehicleEntryOptionsResponse404 = {
+  data: VehicleEntryOptions404
+  status: 404
+}
+
+export type vehicleEntryOptionsResponse409 = {
+  data: VehicleEntryOptions409
+  status: 409
+}
+
+export type vehicleEntryOptionsResponse413 = {
+  data: VehicleEntryOptions413
+  status: 413
+}
+
+export type vehicleEntryOptionsResponse503 = {
+  data: VehicleEntryOptions503
+  status: 503
+}
+
+export type vehicleEntryOptionsResponseSuccess = (vehicleEntryOptionsResponse200) & {
+  headers: Headers;
+};
+export type vehicleEntryOptionsResponseError = (vehicleEntryOptionsResponse400 | vehicleEntryOptionsResponse401 | vehicleEntryOptionsResponse403 | vehicleEntryOptionsResponse404 | vehicleEntryOptionsResponse409 | vehicleEntryOptionsResponse413 | vehicleEntryOptionsResponse503) & {
+  headers: Headers;
+};
+
+export type vehicleEntryOptionsResponse = (vehicleEntryOptionsResponseSuccess | vehicleEntryOptionsResponseError)
+
+export const getVehicleEntryOptionsUrl = (params?: VehicleEntryOptionsParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/vehicle-permits/options?${stringifiedParams}` : `/api/vehicle-permits/options`
+}
+
+export const vehicleEntryOptions = async (params?: VehicleEntryOptionsParams, options?: RequestInit): Promise<vehicleEntryOptionsResponse> => {
+
+  const res = await fetch(getVehicleEntryOptionsUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: vehicleEntryOptionsResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as vehicleEntryOptionsResponse
+}
+
+
+
+export type listVehicleEntriesResponse200 = {
+  data: ListVehicleEntries200
+  status: 200
+}
+
+export type listVehicleEntriesResponse400 = {
+  data: ListVehicleEntries400
+  status: 400
+}
+
+export type listVehicleEntriesResponse401 = {
+  data: ListVehicleEntries401
+  status: 401
+}
+
+export type listVehicleEntriesResponse403 = {
+  data: ListVehicleEntries403
+  status: 403
+}
+
+export type listVehicleEntriesResponse404 = {
+  data: ListVehicleEntries404
+  status: 404
+}
+
+export type listVehicleEntriesResponse409 = {
+  data: ListVehicleEntries409
+  status: 409
+}
+
+export type listVehicleEntriesResponse413 = {
+  data: ListVehicleEntries413
+  status: 413
+}
+
+export type listVehicleEntriesResponse503 = {
+  data: ListVehicleEntries503
+  status: 503
+}
+
+export type listVehicleEntriesResponseSuccess = (listVehicleEntriesResponse200) & {
+  headers: Headers;
+};
+export type listVehicleEntriesResponseError = (listVehicleEntriesResponse400 | listVehicleEntriesResponse401 | listVehicleEntriesResponse403 | listVehicleEntriesResponse404 | listVehicleEntriesResponse409 | listVehicleEntriesResponse413 | listVehicleEntriesResponse503) & {
+  headers: Headers;
+};
+
+export type listVehicleEntriesResponse = (listVehicleEntriesResponseSuccess | listVehicleEntriesResponseError)
+
+export const getListVehicleEntriesUrl = (params: ListVehicleEntriesParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/vehicle-permits?${stringifiedParams}` : `/api/vehicle-permits`
+}
+
+export const listVehicleEntries = async (params: ListVehicleEntriesParams, options?: RequestInit): Promise<listVehicleEntriesResponse> => {
+
+  const res = await fetch(getListVehicleEntriesUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: listVehicleEntriesResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as listVehicleEntriesResponse
+}
+
+
+
+export type readVehicleEntryResponse200 = {
+  data: ReadVehicleEntry200
+  status: 200
+}
+
+export type readVehicleEntryResponse400 = {
+  data: ReadVehicleEntry400
+  status: 400
+}
+
+export type readVehicleEntryResponse401 = {
+  data: ReadVehicleEntry401
+  status: 401
+}
+
+export type readVehicleEntryResponse403 = {
+  data: ReadVehicleEntry403
+  status: 403
+}
+
+export type readVehicleEntryResponse404 = {
+  data: ReadVehicleEntry404
+  status: 404
+}
+
+export type readVehicleEntryResponse409 = {
+  data: ReadVehicleEntry409
+  status: 409
+}
+
+export type readVehicleEntryResponse413 = {
+  data: ReadVehicleEntry413
+  status: 413
+}
+
+export type readVehicleEntryResponse503 = {
+  data: ReadVehicleEntry503
+  status: 503
+}
+
+export type readVehicleEntryResponseSuccess = (readVehicleEntryResponse200) & {
+  headers: Headers;
+};
+export type readVehicleEntryResponseError = (readVehicleEntryResponse400 | readVehicleEntryResponse401 | readVehicleEntryResponse403 | readVehicleEntryResponse404 | readVehicleEntryResponse409 | readVehicleEntryResponse413 | readVehicleEntryResponse503) & {
+  headers: Headers;
+};
+
+export type readVehicleEntryResponse = (readVehicleEntryResponseSuccess | readVehicleEntryResponseError)
+
+export const getReadVehicleEntryUrl = (id: string,
+    params?: ReadVehicleEntryParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/vehicle-permits/${id}?${stringifiedParams}` : `/api/vehicle-permits/${id}`
+}
+
+export const readVehicleEntry = async (id: string,
+    params?: ReadVehicleEntryParams, options?: RequestInit): Promise<readVehicleEntryResponse> => {
+
+  const res = await fetch(getReadVehicleEntryUrl(id,params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: readVehicleEntryResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as readVehicleEntryResponse
+}
+
+
+
+export type actOnVehicleEntryResponse200 = {
+  data: ActOnVehicleEntry200
+  status: 200
+}
+
+export type actOnVehicleEntryResponse400 = {
+  data: ActOnVehicleEntry400
+  status: 400
+}
+
+export type actOnVehicleEntryResponse401 = {
+  data: ActOnVehicleEntry401
+  status: 401
+}
+
+export type actOnVehicleEntryResponse403 = {
+  data: ActOnVehicleEntry403
+  status: 403
+}
+
+export type actOnVehicleEntryResponse404 = {
+  data: ActOnVehicleEntry404
+  status: 404
+}
+
+export type actOnVehicleEntryResponse409 = {
+  data: ActOnVehicleEntry409
+  status: 409
+}
+
+export type actOnVehicleEntryResponse413 = {
+  data: ActOnVehicleEntry413
+  status: 413
+}
+
+export type actOnVehicleEntryResponse503 = {
+  data: ActOnVehicleEntry503
+  status: 503
+}
+
+export type actOnVehicleEntryResponseSuccess = (actOnVehicleEntryResponse200) & {
+  headers: Headers;
+};
+export type actOnVehicleEntryResponseError = (actOnVehicleEntryResponse400 | actOnVehicleEntryResponse401 | actOnVehicleEntryResponse403 | actOnVehicleEntryResponse404 | actOnVehicleEntryResponse409 | actOnVehicleEntryResponse413 | actOnVehicleEntryResponse503) & {
+  headers: Headers;
+};
+
+export type actOnVehicleEntryResponse = (actOnVehicleEntryResponseSuccess | actOnVehicleEntryResponseError)
+
+export const getActOnVehicleEntryUrl = (id: string,) => {
+
+
+
+
+  return `/api/vehicle-permits/${id}/actions`
+}
+
+export const actOnVehicleEntry = async (id: string,
+    actOnVehicleEntryBody: ActOnVehicleEntryBody, options?: RequestInit): Promise<actOnVehicleEntryResponse> => {
+
+  const res = await fetch(getActOnVehicleEntryUrl(id),
+  {
+    ...options,
+    ...jsonRequestOptions('POST', actOnVehicleEntryBody, options?.headers)
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: actOnVehicleEntryResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as actOnVehicleEntryResponse
+}
+
+
+
+export type readPermitOperationResponse200 = {
+  data: ReadPermitOperation200
+  status: 200
+}
+
+export type readPermitOperationResponse401 = {
+  data: ReadPermitOperation401
+  status: 401
+}
+
+export type readPermitOperationResponse403 = {
+  data: ReadPermitOperation403
+  status: 403
+}
+
+export type readPermitOperationResponse404 = {
+  data: ReadPermitOperation404
+  status: 404
+}
+
+export type readPermitOperationResponse503 = {
+  data: ReadPermitOperation503
+  status: 503
+}
+
+export type readPermitOperationResponseSuccess = (readPermitOperationResponse200) & {
+  headers: Headers;
+};
+export type readPermitOperationResponseError = (readPermitOperationResponse401 | readPermitOperationResponse403 | readPermitOperationResponse404 | readPermitOperationResponse503) & {
+  headers: Headers;
+};
+
+export type readPermitOperationResponse = (readPermitOperationResponseSuccess | readPermitOperationResponseError)
+
+export const getReadPermitOperationUrl = (kind: 'daily' | 'vehicle',
+    id: string,
+    operationId: string,) => {
+
+
+
+
+  return `/api/permit-operations/${kind}/${id}/${operationId}`
+}
+
+export const readPermitOperation = async (kind: 'daily' | 'vehicle',
+    id: string,
+    operationId: string, options?: RequestInit): Promise<readPermitOperationResponse> => {
+
+  const res = await fetch(getReadPermitOperationUrl(kind,id,operationId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: readPermitOperationResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as readPermitOperationResponse
+}
+
+
+
+export type readAreaPlantsResponse200 = {
+  data: ReadAreaPlants200
+  status: 200
+}
+
+export type readAreaPlantsResponse400 = {
+  data: ReadAreaPlants400
+  status: 400
+}
+
+export type readAreaPlantsResponse401 = {
+  data: ReadAreaPlants401
+  status: 401
+}
+
+export type readAreaPlantsResponse403 = {
+  data: ReadAreaPlants403
+  status: 403
+}
+
+export type readAreaPlantsResponse404 = {
+  data: ReadAreaPlants404
+  status: 404
+}
+
+export type readAreaPlantsResponse409 = {
+  data: ReadAreaPlants409
+  status: 409
+}
+
+export type readAreaPlantsResponse413 = {
+  data: ReadAreaPlants413
+  status: 413
+}
+
+export type readAreaPlantsResponse415 = {
+  data: ReadAreaPlants415
+  status: 415
+}
+
+export type readAreaPlantsResponse429 = {
+  data: ReadAreaPlants429
+  status: 429
+}
+
+export type readAreaPlantsResponse500 = {
+  data: ReadAreaPlants500
+  status: 500
+}
+
+export type readAreaPlantsResponse503 = {
+  data: ReadAreaPlants503
+  status: 503
+}
+
+export type readAreaPlantsResponseSuccess = (readAreaPlantsResponse200) & {
+  headers: Headers;
+};
+export type readAreaPlantsResponseError = (readAreaPlantsResponse400 | readAreaPlantsResponse401 | readAreaPlantsResponse403 | readAreaPlantsResponse404 | readAreaPlantsResponse409 | readAreaPlantsResponse413 | readAreaPlantsResponse415 | readAreaPlantsResponse429 | readAreaPlantsResponse500 | readAreaPlantsResponse503) & {
+  headers: Headers;
+};
+
+export type readAreaPlantsResponse = (readAreaPlantsResponseSuccess | readAreaPlantsResponseError)
+
+export const getReadAreaPlantsUrl = () => {
+
+
+
+
+  return `/api/company-settings/areas`
+}
+
+export const readAreaPlants = async ( options?: RequestInit): Promise<readAreaPlantsResponse> => {
+
+  const res = await fetch(getReadAreaPlantsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: readAreaPlantsResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as readAreaPlantsResponse
+}
+
+
+
+export type readPlantAreasResponse200 = {
+  data: ReadPlantAreas200
+  status: 200
+}
+
+export type readPlantAreasResponse400 = {
+  data: ReadPlantAreas400
+  status: 400
+}
+
+export type readPlantAreasResponse401 = {
+  data: ReadPlantAreas401
+  status: 401
+}
+
+export type readPlantAreasResponse403 = {
+  data: ReadPlantAreas403
+  status: 403
+}
+
+export type readPlantAreasResponse404 = {
+  data: ReadPlantAreas404
+  status: 404
+}
+
+export type readPlantAreasResponse409 = {
+  data: ReadPlantAreas409
+  status: 409
+}
+
+export type readPlantAreasResponse413 = {
+  data: ReadPlantAreas413
+  status: 413
+}
+
+export type readPlantAreasResponse415 = {
+  data: ReadPlantAreas415
+  status: 415
+}
+
+export type readPlantAreasResponse429 = {
+  data: ReadPlantAreas429
+  status: 429
+}
+
+export type readPlantAreasResponse500 = {
+  data: ReadPlantAreas500
+  status: 500
+}
+
+export type readPlantAreasResponse503 = {
+  data: ReadPlantAreas503
+  status: 503
+}
+
+export type readPlantAreasResponseSuccess = (readPlantAreasResponse200) & {
+  headers: Headers;
+};
+export type readPlantAreasResponseError = (readPlantAreasResponse400 | readPlantAreasResponse401 | readPlantAreasResponse403 | readPlantAreasResponse404 | readPlantAreasResponse409 | readPlantAreasResponse413 | readPlantAreasResponse415 | readPlantAreasResponse429 | readPlantAreasResponse500 | readPlantAreasResponse503) & {
+  headers: Headers;
+};
+
+export type readPlantAreasResponse = (readPlantAreasResponseSuccess | readPlantAreasResponseError)
+
+export const getReadPlantAreasUrl = (plantId: string,) => {
+
+
+
+
+  return `/api/company-settings/areas/${plantId}`
+}
+
+export const readPlantAreas = async (plantId: string, options?: RequestInit): Promise<readPlantAreasResponse> => {
+
+  const res = await fetch(getReadPlantAreasUrl(plantId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: readPlantAreasResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as readPlantAreasResponse
+}
+
+
+
+export type createPermitAreaResponse200 = {
+  data: CreatePermitArea200
+  status: 200
+}
+
+export type createPermitAreaResponse400 = {
+  data: CreatePermitArea400
+  status: 400
+}
+
+export type createPermitAreaResponse401 = {
+  data: CreatePermitArea401
+  status: 401
+}
+
+export type createPermitAreaResponse403 = {
+  data: CreatePermitArea403
+  status: 403
+}
+
+export type createPermitAreaResponse404 = {
+  data: CreatePermitArea404
+  status: 404
+}
+
+export type createPermitAreaResponse409 = {
+  data: CreatePermitArea409
+  status: 409
+}
+
+export type createPermitAreaResponse413 = {
+  data: CreatePermitArea413
+  status: 413
+}
+
+export type createPermitAreaResponse415 = {
+  data: CreatePermitArea415
+  status: 415
+}
+
+export type createPermitAreaResponse429 = {
+  data: CreatePermitArea429
+  status: 429
+}
+
+export type createPermitAreaResponse500 = {
+  data: CreatePermitArea500
+  status: 500
+}
+
+export type createPermitAreaResponse503 = {
+  data: CreatePermitArea503
+  status: 503
+}
+
+export type createPermitAreaResponseSuccess = (createPermitAreaResponse200) & {
+  headers: Headers;
+};
+export type createPermitAreaResponseError = (createPermitAreaResponse400 | createPermitAreaResponse401 | createPermitAreaResponse403 | createPermitAreaResponse404 | createPermitAreaResponse409 | createPermitAreaResponse413 | createPermitAreaResponse415 | createPermitAreaResponse429 | createPermitAreaResponse500 | createPermitAreaResponse503) & {
+  headers: Headers;
+};
+
+export type createPermitAreaResponse = (createPermitAreaResponseSuccess | createPermitAreaResponseError)
+
+export const getCreatePermitAreaUrl = (plantId: string,) => {
+
+
+
+
+  return `/api/company-settings/areas/${plantId}`
+}
+
+export const createPermitArea = async (plantId: string,
+    createPermitAreaBody: CreatePermitAreaBody, options?: RequestInit): Promise<createPermitAreaResponse> => {
+
+  const res = await fetch(getCreatePermitAreaUrl(plantId),
+  {
+    ...options,
+    ...jsonRequestOptions('POST', createPermitAreaBody, options?.headers)
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: createPermitAreaResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as createPermitAreaResponse
+}
+
+
+
+export type editPermitAreaResponse200 = {
+  data: EditPermitArea200
+  status: 200
+}
+
+export type editPermitAreaResponse400 = {
+  data: EditPermitArea400
+  status: 400
+}
+
+export type editPermitAreaResponse401 = {
+  data: EditPermitArea401
+  status: 401
+}
+
+export type editPermitAreaResponse403 = {
+  data: EditPermitArea403
+  status: 403
+}
+
+export type editPermitAreaResponse404 = {
+  data: EditPermitArea404
+  status: 404
+}
+
+export type editPermitAreaResponse409 = {
+  data: EditPermitArea409
+  status: 409
+}
+
+export type editPermitAreaResponse413 = {
+  data: EditPermitArea413
+  status: 413
+}
+
+export type editPermitAreaResponse415 = {
+  data: EditPermitArea415
+  status: 415
+}
+
+export type editPermitAreaResponse429 = {
+  data: EditPermitArea429
+  status: 429
+}
+
+export type editPermitAreaResponse500 = {
+  data: EditPermitArea500
+  status: 500
+}
+
+export type editPermitAreaResponse503 = {
+  data: EditPermitArea503
+  status: 503
+}
+
+export type editPermitAreaResponseSuccess = (editPermitAreaResponse200) & {
+  headers: Headers;
+};
+export type editPermitAreaResponseError = (editPermitAreaResponse400 | editPermitAreaResponse401 | editPermitAreaResponse403 | editPermitAreaResponse404 | editPermitAreaResponse409 | editPermitAreaResponse413 | editPermitAreaResponse415 | editPermitAreaResponse429 | editPermitAreaResponse500 | editPermitAreaResponse503) & {
+  headers: Headers;
+};
+
+export type editPermitAreaResponse = (editPermitAreaResponseSuccess | editPermitAreaResponseError)
+
+export const getEditPermitAreaUrl = (plantId: string,
+    areaId: string,) => {
+
+
+
+
+  return `/api/company-settings/areas/${plantId}/${areaId}`
+}
+
+export const editPermitArea = async (plantId: string,
+    areaId: string,
+    editPermitAreaBody: EditPermitAreaBody, options?: RequestInit): Promise<editPermitAreaResponse> => {
+
+  const res = await fetch(getEditPermitAreaUrl(plantId,areaId),
+  {
+    ...options,
+    ...jsonRequestOptions('PUT', editPermitAreaBody, options?.headers)
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: editPermitAreaResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as editPermitAreaResponse
+}
+
+
+
+export type readAreaAssignmentsResponse200 = {
+  data: ReadAreaAssignments200
+  status: 200
+}
+
+export type readAreaAssignmentsResponse400 = {
+  data: ReadAreaAssignments400
+  status: 400
+}
+
+export type readAreaAssignmentsResponse401 = {
+  data: ReadAreaAssignments401
+  status: 401
+}
+
+export type readAreaAssignmentsResponse403 = {
+  data: ReadAreaAssignments403
+  status: 403
+}
+
+export type readAreaAssignmentsResponse404 = {
+  data: ReadAreaAssignments404
+  status: 404
+}
+
+export type readAreaAssignmentsResponse409 = {
+  data: ReadAreaAssignments409
+  status: 409
+}
+
+export type readAreaAssignmentsResponse413 = {
+  data: ReadAreaAssignments413
+  status: 413
+}
+
+export type readAreaAssignmentsResponse415 = {
+  data: ReadAreaAssignments415
+  status: 415
+}
+
+export type readAreaAssignmentsResponse429 = {
+  data: ReadAreaAssignments429
+  status: 429
+}
+
+export type readAreaAssignmentsResponse500 = {
+  data: ReadAreaAssignments500
+  status: 500
+}
+
+export type readAreaAssignmentsResponse503 = {
+  data: ReadAreaAssignments503
+  status: 503
+}
+
+export type readAreaAssignmentsResponseSuccess = (readAreaAssignmentsResponse200) & {
+  headers: Headers;
+};
+export type readAreaAssignmentsResponseError = (readAreaAssignmentsResponse400 | readAreaAssignmentsResponse401 | readAreaAssignmentsResponse403 | readAreaAssignmentsResponse404 | readAreaAssignmentsResponse409 | readAreaAssignmentsResponse413 | readAreaAssignmentsResponse415 | readAreaAssignmentsResponse429 | readAreaAssignmentsResponse500 | readAreaAssignmentsResponse503) & {
+  headers: Headers;
+};
+
+export type readAreaAssignmentsResponse = (readAreaAssignmentsResponseSuccess | readAreaAssignmentsResponseError)
+
+export const getReadAreaAssignmentsUrl = (plantId: string,
+    params?: ReadAreaAssignmentsParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/company-settings/assignments/${plantId}?${stringifiedParams}` : `/api/company-settings/assignments/${plantId}`
+}
+
+export const readAreaAssignments = async (plantId: string,
+    params?: ReadAreaAssignmentsParams, options?: RequestInit): Promise<readAreaAssignmentsResponse> => {
+
+  const res = await fetch(getReadAreaAssignmentsUrl(plantId,params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: readAreaAssignmentsResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as readAreaAssignmentsResponse
+}
+
+
+
+export type createAreaAssignmentResponse200 = {
+  data: CreateAreaAssignment200
+  status: 200
+}
+
+export type createAreaAssignmentResponse400 = {
+  data: CreateAreaAssignment400
+  status: 400
+}
+
+export type createAreaAssignmentResponse401 = {
+  data: CreateAreaAssignment401
+  status: 401
+}
+
+export type createAreaAssignmentResponse403 = {
+  data: CreateAreaAssignment403
+  status: 403
+}
+
+export type createAreaAssignmentResponse404 = {
+  data: CreateAreaAssignment404
+  status: 404
+}
+
+export type createAreaAssignmentResponse409 = {
+  data: CreateAreaAssignment409
+  status: 409
+}
+
+export type createAreaAssignmentResponse413 = {
+  data: CreateAreaAssignment413
+  status: 413
+}
+
+export type createAreaAssignmentResponse415 = {
+  data: CreateAreaAssignment415
+  status: 415
+}
+
+export type createAreaAssignmentResponse429 = {
+  data: CreateAreaAssignment429
+  status: 429
+}
+
+export type createAreaAssignmentResponse500 = {
+  data: CreateAreaAssignment500
+  status: 500
+}
+
+export type createAreaAssignmentResponse503 = {
+  data: CreateAreaAssignment503
+  status: 503
+}
+
+export type createAreaAssignmentResponseSuccess = (createAreaAssignmentResponse200) & {
+  headers: Headers;
+};
+export type createAreaAssignmentResponseError = (createAreaAssignmentResponse400 | createAreaAssignmentResponse401 | createAreaAssignmentResponse403 | createAreaAssignmentResponse404 | createAreaAssignmentResponse409 | createAreaAssignmentResponse413 | createAreaAssignmentResponse415 | createAreaAssignmentResponse429 | createAreaAssignmentResponse500 | createAreaAssignmentResponse503) & {
+  headers: Headers;
+};
+
+export type createAreaAssignmentResponse = (createAreaAssignmentResponseSuccess | createAreaAssignmentResponseError)
+
+export const getCreateAreaAssignmentUrl = (plantId: string,
+    areaId: string,) => {
+
+
+
+
+  return `/api/company-settings/assignments/${plantId}/${areaId}`
+}
+
+export const createAreaAssignment = async (plantId: string,
+    areaId: string,
+    createAreaAssignmentBody: CreateAreaAssignmentBody, options?: RequestInit): Promise<createAreaAssignmentResponse> => {
+
+  const res = await fetch(getCreateAreaAssignmentUrl(plantId,areaId),
+  {
+    ...options,
+    ...jsonRequestOptions('POST', createAreaAssignmentBody, options?.headers)
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: createAreaAssignmentResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as createAreaAssignmentResponse
+}
+
+
+
+export type revokeAreaAssignmentResponse200 = {
+  data: RevokeAreaAssignment200
+  status: 200
+}
+
+export type revokeAreaAssignmentResponse400 = {
+  data: RevokeAreaAssignment400
+  status: 400
+}
+
+export type revokeAreaAssignmentResponse401 = {
+  data: RevokeAreaAssignment401
+  status: 401
+}
+
+export type revokeAreaAssignmentResponse403 = {
+  data: RevokeAreaAssignment403
+  status: 403
+}
+
+export type revokeAreaAssignmentResponse404 = {
+  data: RevokeAreaAssignment404
+  status: 404
+}
+
+export type revokeAreaAssignmentResponse409 = {
+  data: RevokeAreaAssignment409
+  status: 409
+}
+
+export type revokeAreaAssignmentResponse413 = {
+  data: RevokeAreaAssignment413
+  status: 413
+}
+
+export type revokeAreaAssignmentResponse415 = {
+  data: RevokeAreaAssignment415
+  status: 415
+}
+
+export type revokeAreaAssignmentResponse429 = {
+  data: RevokeAreaAssignment429
+  status: 429
+}
+
+export type revokeAreaAssignmentResponse500 = {
+  data: RevokeAreaAssignment500
+  status: 500
+}
+
+export type revokeAreaAssignmentResponse503 = {
+  data: RevokeAreaAssignment503
+  status: 503
+}
+
+export type revokeAreaAssignmentResponseSuccess = (revokeAreaAssignmentResponse200) & {
+  headers: Headers;
+};
+export type revokeAreaAssignmentResponseError = (revokeAreaAssignmentResponse400 | revokeAreaAssignmentResponse401 | revokeAreaAssignmentResponse403 | revokeAreaAssignmentResponse404 | revokeAreaAssignmentResponse409 | revokeAreaAssignmentResponse413 | revokeAreaAssignmentResponse415 | revokeAreaAssignmentResponse429 | revokeAreaAssignmentResponse500 | revokeAreaAssignmentResponse503) & {
+  headers: Headers;
+};
+
+export type revokeAreaAssignmentResponse = (revokeAreaAssignmentResponseSuccess | revokeAreaAssignmentResponseError)
+
+export const getRevokeAreaAssignmentUrl = (plantId: string,
+    areaId: string,
+    id: string,) => {
+
+
+
+
+  return `/api/company-settings/assignments/${plantId}/${areaId}/${id}/revoke`
+}
+
+export const revokeAreaAssignment = async (plantId: string,
+    areaId: string,
+    id: string,
+    revokeAreaAssignmentBody: RevokeAreaAssignmentBody, options?: RequestInit): Promise<revokeAreaAssignmentResponse> => {
+
+  const res = await fetch(getRevokeAreaAssignmentUrl(plantId,areaId,id),
+  {
+    ...options,
+    ...jsonRequestOptions('POST', revokeAreaAssignmentBody, options?.headers)
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: revokeAreaAssignmentResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as revokeAreaAssignmentResponse
+}
+
+
+
+export type readContractorsResponse200 = {
+  data: ReadContractors200
+  status: 200
+}
+
+export type readContractorsResponse400 = {
+  data: ReadContractors400
+  status: 400
+}
+
+export type readContractorsResponse401 = {
+  data: ReadContractors401
+  status: 401
+}
+
+export type readContractorsResponse403 = {
+  data: ReadContractors403
+  status: 403
+}
+
+export type readContractorsResponse409 = {
+  data: ReadContractors409
+  status: 409
+}
+
+export type readContractorsResponse413 = {
+  data: ReadContractors413
+  status: 413
+}
+
+export type readContractorsResponse415 = {
+  data: ReadContractors415
+  status: 415
+}
+
+export type readContractorsResponse429 = {
+  data: ReadContractors429
+  status: 429
+}
+
+export type readContractorsResponse500 = {
+  data: ReadContractors500
+  status: 500
+}
+
+export type readContractorsResponse503 = {
+  data: ReadContractors503
+  status: 503
+}
+
+export type readContractorsResponseSuccess = (readContractorsResponse200) & {
+  headers: Headers;
+};
+export type readContractorsResponseError = (readContractorsResponse400 | readContractorsResponse401 | readContractorsResponse403 | readContractorsResponse409 | readContractorsResponse413 | readContractorsResponse415 | readContractorsResponse429 | readContractorsResponse500 | readContractorsResponse503) & {
+  headers: Headers;
+};
+
+export type readContractorsResponse = (readContractorsResponseSuccess | readContractorsResponseError)
+
+export const getReadContractorsUrl = () => {
+
+
+
+
+  return `/api/company-settings/contractors`
+}
+
+export const readContractors = async ( options?: RequestInit): Promise<readContractorsResponse> => {
+
+  const res = await fetch(getReadContractorsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: readContractorsResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as readContractorsResponse
+}
+
+
+
+export type saveContractorResponse200 = {
+  data: SaveContractor200
+  status: 200
+}
+
+export type saveContractorResponse400 = {
+  data: SaveContractor400
+  status: 400
+}
+
+export type saveContractorResponse401 = {
+  data: SaveContractor401
+  status: 401
+}
+
+export type saveContractorResponse403 = {
+  data: SaveContractor403
+  status: 403
+}
+
+export type saveContractorResponse409 = {
+  data: SaveContractor409
+  status: 409
+}
+
+export type saveContractorResponse413 = {
+  data: SaveContractor413
+  status: 413
+}
+
+export type saveContractorResponse415 = {
+  data: SaveContractor415
+  status: 415
+}
+
+export type saveContractorResponse429 = {
+  data: SaveContractor429
+  status: 429
+}
+
+export type saveContractorResponse500 = {
+  data: SaveContractor500
+  status: 500
+}
+
+export type saveContractorResponse503 = {
+  data: SaveContractor503
+  status: 503
+}
+
+export type saveContractorResponseSuccess = (saveContractorResponse200) & {
+  headers: Headers;
+};
+export type saveContractorResponseError = (saveContractorResponse400 | saveContractorResponse401 | saveContractorResponse403 | saveContractorResponse409 | saveContractorResponse413 | saveContractorResponse415 | saveContractorResponse429 | saveContractorResponse500 | saveContractorResponse503) & {
+  headers: Headers;
+};
+
+export type saveContractorResponse = (saveContractorResponseSuccess | saveContractorResponseError)
+
+export const getSaveContractorUrl = () => {
+
+
+
+
+  return `/api/company-settings/contractors`
+}
+
+export const saveContractor = async (saveContractorBody: SaveContractorBody, options?: RequestInit): Promise<saveContractorResponse> => {
+
+  const res = await fetch(getSaveContractorUrl(),
+  {
+    ...options,
+    ...jsonRequestOptions('PUT', saveContractorBody, options?.headers)
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: saveContractorResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as saveContractorResponse
+}
+
+
+
+export type lookupContractorsResponse200 = {
+  data: LookupContractors200
+  status: 200
+}
+
+export type lookupContractorsResponse400 = {
+  data: LookupContractors400
+  status: 400
+}
+
+export type lookupContractorsResponse401 = {
+  data: LookupContractors401
+  status: 401
+}
+
+export type lookupContractorsResponse403 = {
+  data: LookupContractors403
+  status: 403
+}
+
+export type lookupContractorsResponse409 = {
+  data: LookupContractors409
+  status: 409
+}
+
+export type lookupContractorsResponse413 = {
+  data: LookupContractors413
+  status: 413
+}
+
+export type lookupContractorsResponse415 = {
+  data: LookupContractors415
+  status: 415
+}
+
+export type lookupContractorsResponse429 = {
+  data: LookupContractors429
+  status: 429
+}
+
+export type lookupContractorsResponse500 = {
+  data: LookupContractors500
+  status: 500
+}
+
+export type lookupContractorsResponse503 = {
+  data: LookupContractors503
+  status: 503
+}
+
+export type lookupContractorsResponseSuccess = (lookupContractorsResponse200) & {
+  headers: Headers;
+};
+export type lookupContractorsResponseError = (lookupContractorsResponse400 | lookupContractorsResponse401 | lookupContractorsResponse403 | lookupContractorsResponse409 | lookupContractorsResponse413 | lookupContractorsResponse415 | lookupContractorsResponse429 | lookupContractorsResponse500 | lookupContractorsResponse503) & {
+  headers: Headers;
+};
+
+export type lookupContractorsResponse = (lookupContractorsResponseSuccess | lookupContractorsResponseError)
+
+export const getLookupContractorsUrl = (params?: LookupContractorsParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/company-settings/contractors/lookup?${stringifiedParams}` : `/api/company-settings/contractors/lookup`
+}
+
+export const lookupContractors = async (params?: LookupContractorsParams, options?: RequestInit): Promise<lookupContractorsResponse> => {
+
+  const res = await fetch(getLookupContractorsUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: lookupContractorsResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as lookupContractorsResponse
+}
+
+
+
+export type readCompanyUsersResponse200 = {
+  data: ReadCompanyUsers200
+  status: 200
+}
+
+export type readCompanyUsersResponse400 = {
+  data: ReadCompanyUsers400
+  status: 400
+}
+
+export type readCompanyUsersResponse401 = {
+  data: ReadCompanyUsers401
+  status: 401
+}
+
+export type readCompanyUsersResponse403 = {
+  data: ReadCompanyUsers403
+  status: 403
+}
+
+export type readCompanyUsersResponse404 = {
+  data: ReadCompanyUsers404
+  status: 404
+}
+
+export type readCompanyUsersResponse409 = {
+  data: ReadCompanyUsers409
+  status: 409
+}
+
+export type readCompanyUsersResponse413 = {
+  data: ReadCompanyUsers413
+  status: 413
+}
+
+export type readCompanyUsersResponse415 = {
+  data: ReadCompanyUsers415
+  status: 415
+}
+
+export type readCompanyUsersResponse429 = {
+  data: ReadCompanyUsers429
+  status: 429
+}
+
+export type readCompanyUsersResponse500 = {
+  data: ReadCompanyUsers500
+  status: 500
+}
+
+export type readCompanyUsersResponse503 = {
+  data: ReadCompanyUsers503
+  status: 503
+}
+
+export type readCompanyUsersResponseSuccess = (readCompanyUsersResponse200) & {
+  headers: Headers;
+};
+export type readCompanyUsersResponseError = (readCompanyUsersResponse400 | readCompanyUsersResponse401 | readCompanyUsersResponse403 | readCompanyUsersResponse404 | readCompanyUsersResponse409 | readCompanyUsersResponse413 | readCompanyUsersResponse415 | readCompanyUsersResponse429 | readCompanyUsersResponse500 | readCompanyUsersResponse503) & {
+  headers: Headers;
+};
+
+export type readCompanyUsersResponse = (readCompanyUsersResponseSuccess | readCompanyUsersResponseError)
+
+export const getReadCompanyUsersUrl = () => {
+
+
+
+
+  return `/api/company-settings/users`
+}
+
+export const readCompanyUsers = async ( options?: RequestInit): Promise<readCompanyUsersResponse> => {
+
+  const res = await fetch(getReadCompanyUsersUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: readCompanyUsersResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as readCompanyUsersResponse
+}
+
+
+
+export type saveCompanyUserResponse200 = {
+  data: SaveCompanyUser200
+  status: 200
+}
+
+export type saveCompanyUserResponse400 = {
+  data: SaveCompanyUser400
+  status: 400
+}
+
+export type saveCompanyUserResponse401 = {
+  data: SaveCompanyUser401
+  status: 401
+}
+
+export type saveCompanyUserResponse403 = {
+  data: SaveCompanyUser403
+  status: 403
+}
+
+export type saveCompanyUserResponse404 = {
+  data: SaveCompanyUser404
+  status: 404
+}
+
+export type saveCompanyUserResponse409 = {
+  data: SaveCompanyUser409
+  status: 409
+}
+
+export type saveCompanyUserResponse413 = {
+  data: SaveCompanyUser413
+  status: 413
+}
+
+export type saveCompanyUserResponse415 = {
+  data: SaveCompanyUser415
+  status: 415
+}
+
+export type saveCompanyUserResponse429 = {
+  data: SaveCompanyUser429
+  status: 429
+}
+
+export type saveCompanyUserResponse500 = {
+  data: SaveCompanyUser500
+  status: 500
+}
+
+export type saveCompanyUserResponse503 = {
+  data: SaveCompanyUser503
+  status: 503
+}
+
+export type saveCompanyUserResponseSuccess = (saveCompanyUserResponse200) & {
+  headers: Headers;
+};
+export type saveCompanyUserResponseError = (saveCompanyUserResponse400 | saveCompanyUserResponse401 | saveCompanyUserResponse403 | saveCompanyUserResponse404 | saveCompanyUserResponse409 | saveCompanyUserResponse413 | saveCompanyUserResponse415 | saveCompanyUserResponse429 | saveCompanyUserResponse500 | saveCompanyUserResponse503) & {
+  headers: Headers;
+};
+
+export type saveCompanyUserResponse = (saveCompanyUserResponseSuccess | saveCompanyUserResponseError)
+
+export const getSaveCompanyUserUrl = () => {
+
+
+
+
+  return `/api/company-settings/users`
+}
+
+export const saveCompanyUser = async (saveCompanyUserBody: SaveCompanyUserBody, options?: RequestInit): Promise<saveCompanyUserResponse> => {
+
+  const res = await fetch(getSaveCompanyUserUrl(),
+  {
+    ...options,
+    ...jsonRequestOptions('PUT', saveCompanyUserBody, options?.headers)
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: saveCompanyUserResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as saveCompanyUserResponse
+}
+
+
+
+export type createUserInvitationResponse200 = {
+  data: CreateUserInvitation200
+  status: 200
+}
+
+export type createUserInvitationResponse400 = {
+  data: CreateUserInvitation400
+  status: 400
+}
+
+export type createUserInvitationResponse401 = {
+  data: CreateUserInvitation401
+  status: 401
+}
+
+export type createUserInvitationResponse403 = {
+  data: CreateUserInvitation403
+  status: 403
+}
+
+export type createUserInvitationResponse404 = {
+  data: CreateUserInvitation404
+  status: 404
+}
+
+export type createUserInvitationResponse409 = {
+  data: CreateUserInvitation409
+  status: 409
+}
+
+export type createUserInvitationResponse413 = {
+  data: CreateUserInvitation413
+  status: 413
+}
+
+export type createUserInvitationResponse415 = {
+  data: CreateUserInvitation415
+  status: 415
+}
+
+export type createUserInvitationResponse429 = {
+  data: CreateUserInvitation429
+  status: 429
+}
+
+export type createUserInvitationResponse500 = {
+  data: CreateUserInvitation500
+  status: 500
+}
+
+export type createUserInvitationResponse503 = {
+  data: CreateUserInvitation503
+  status: 503
+}
+
+export type createUserInvitationResponseSuccess = (createUserInvitationResponse200) & {
+  headers: Headers;
+};
+export type createUserInvitationResponseError = (createUserInvitationResponse400 | createUserInvitationResponse401 | createUserInvitationResponse403 | createUserInvitationResponse404 | createUserInvitationResponse409 | createUserInvitationResponse413 | createUserInvitationResponse415 | createUserInvitationResponse429 | createUserInvitationResponse500 | createUserInvitationResponse503) & {
+  headers: Headers;
+};
+
+export type createUserInvitationResponse = (createUserInvitationResponseSuccess | createUserInvitationResponseError)
+
+export const getCreateUserInvitationUrl = (id: string,) => {
+
+
+
+
+  return `/api/company-settings/users/${id}/invitation`
+}
+
+export const createUserInvitation = async (id: string, options?: RequestInit): Promise<createUserInvitationResponse> => {
+
+  const res = await fetch(getCreateUserInvitationUrl(id),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: createUserInvitationResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as createUserInvitationResponse
+}
+
+
+
+export type disableCompanyUserResponse200 = {
+  data: DisableCompanyUser200
+  status: 200
+}
+
+export type disableCompanyUserResponse400 = {
+  data: DisableCompanyUser400
+  status: 400
+}
+
+export type disableCompanyUserResponse401 = {
+  data: DisableCompanyUser401
+  status: 401
+}
+
+export type disableCompanyUserResponse403 = {
+  data: DisableCompanyUser403
+  status: 403
+}
+
+export type disableCompanyUserResponse404 = {
+  data: DisableCompanyUser404
+  status: 404
+}
+
+export type disableCompanyUserResponse409 = {
+  data: DisableCompanyUser409
+  status: 409
+}
+
+export type disableCompanyUserResponse413 = {
+  data: DisableCompanyUser413
+  status: 413
+}
+
+export type disableCompanyUserResponse415 = {
+  data: DisableCompanyUser415
+  status: 415
+}
+
+export type disableCompanyUserResponse429 = {
+  data: DisableCompanyUser429
+  status: 429
+}
+
+export type disableCompanyUserResponse500 = {
+  data: DisableCompanyUser500
+  status: 500
+}
+
+export type disableCompanyUserResponse503 = {
+  data: DisableCompanyUser503
+  status: 503
+}
+
+export type disableCompanyUserResponseSuccess = (disableCompanyUserResponse200) & {
+  headers: Headers;
+};
+export type disableCompanyUserResponseError = (disableCompanyUserResponse400 | disableCompanyUserResponse401 | disableCompanyUserResponse403 | disableCompanyUserResponse404 | disableCompanyUserResponse409 | disableCompanyUserResponse413 | disableCompanyUserResponse415 | disableCompanyUserResponse429 | disableCompanyUserResponse500 | disableCompanyUserResponse503) & {
+  headers: Headers;
+};
+
+export type disableCompanyUserResponse = (disableCompanyUserResponseSuccess | disableCompanyUserResponseError)
+
+export const getDisableCompanyUserUrl = (id: string,) => {
+
+
+
+
+  return `/api/company-settings/users/${id}/disable`
+}
+
+export const disableCompanyUser = async (id: string, options?: RequestInit): Promise<disableCompanyUserResponse> => {
+
+  const res = await fetch(getDisableCompanyUserUrl(id),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: disableCompanyUserResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as disableCompanyUserResponse
+}
+
+
+
+export type activateCompanyUserResponse200 = {
+  data: ActivateCompanyUser200
+  status: 200
+}
+
+export type activateCompanyUserResponse400 = {
+  data: ActivateCompanyUser400
+  status: 400
+}
+
+export type activateCompanyUserResponse401 = {
+  data: ActivateCompanyUser401
+  status: 401
+}
+
+export type activateCompanyUserResponse403 = {
+  data: ActivateCompanyUser403
+  status: 403
+}
+
+export type activateCompanyUserResponse404 = {
+  data: ActivateCompanyUser404
+  status: 404
+}
+
+export type activateCompanyUserResponse409 = {
+  data: ActivateCompanyUser409
+  status: 409
+}
+
+export type activateCompanyUserResponse413 = {
+  data: ActivateCompanyUser413
+  status: 413
+}
+
+export type activateCompanyUserResponse415 = {
+  data: ActivateCompanyUser415
+  status: 415
+}
+
+export type activateCompanyUserResponse429 = {
+  data: ActivateCompanyUser429
+  status: 429
+}
+
+export type activateCompanyUserResponse500 = {
+  data: ActivateCompanyUser500
+  status: 500
+}
+
+export type activateCompanyUserResponse503 = {
+  data: ActivateCompanyUser503
+  status: 503
+}
+
+export type activateCompanyUserResponseSuccess = (activateCompanyUserResponse200) & {
+  headers: Headers;
+};
+export type activateCompanyUserResponseError = (activateCompanyUserResponse400 | activateCompanyUserResponse401 | activateCompanyUserResponse403 | activateCompanyUserResponse404 | activateCompanyUserResponse409 | activateCompanyUserResponse413 | activateCompanyUserResponse415 | activateCompanyUserResponse429 | activateCompanyUserResponse500 | activateCompanyUserResponse503) & {
+  headers: Headers;
+};
+
+export type activateCompanyUserResponse = (activateCompanyUserResponseSuccess | activateCompanyUserResponseError)
+
+export const getActivateCompanyUserUrl = () => {
+
+
+
+
+  return `/api/user-activation`
+}
+
+export const activateCompanyUser = async (activateCompanyUserBody: ActivateCompanyUserBody, options?: RequestInit): Promise<activateCompanyUserResponse> => {
+
+  const res = await fetch(getActivateCompanyUserUrl(),
+  {
+    ...options,
+    ...jsonRequestOptions('POST', activateCompanyUserBody, options?.headers)
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: activateCompanyUserResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as activateCompanyUserResponse
+}
+
+
+
+export type enrollOfflineDraftDeviceResponse200 = {
+  data: EnrollOfflineDraftDevice200
+  status: 200
+}
+
+export type enrollOfflineDraftDeviceResponse400 = {
+  data: EnrollOfflineDraftDevice400
+  status: 400
+}
+
+export type enrollOfflineDraftDeviceResponse401 = {
+  data: EnrollOfflineDraftDevice401
+  status: 401
+}
+
+export type enrollOfflineDraftDeviceResponse403 = {
+  data: EnrollOfflineDraftDevice403
+  status: 403
+}
+
+export type enrollOfflineDraftDeviceResponse404 = {
+  data: EnrollOfflineDraftDevice404
+  status: 404
+}
+
+export type enrollOfflineDraftDeviceResponse409 = {
+  data: EnrollOfflineDraftDevice409
+  status: 409
+}
+
+export type enrollOfflineDraftDeviceResponse413 = {
+  data: EnrollOfflineDraftDevice413
+  status: 413
+}
+
+export type enrollOfflineDraftDeviceResponse415 = {
+  data: EnrollOfflineDraftDevice415
+  status: 415
+}
+
+export type enrollOfflineDraftDeviceResponse422 = {
+  data: EnrollOfflineDraftDevice422
+  status: 422
+}
+
+export type enrollOfflineDraftDeviceResponse429 = {
+  data: EnrollOfflineDraftDevice429
+  status: 429
+}
+
+export type enrollOfflineDraftDeviceResponse500 = {
+  data: EnrollOfflineDraftDevice500
+  status: 500
+}
+
+export type enrollOfflineDraftDeviceResponse503 = {
+  data: EnrollOfflineDraftDevice503
+  status: 503
+}
+
+export type enrollOfflineDraftDeviceResponseSuccess = (enrollOfflineDraftDeviceResponse200) & {
+  headers: Headers;
+};
+export type enrollOfflineDraftDeviceResponseError = (enrollOfflineDraftDeviceResponse400 | enrollOfflineDraftDeviceResponse401 | enrollOfflineDraftDeviceResponse403 | enrollOfflineDraftDeviceResponse404 | enrollOfflineDraftDeviceResponse409 | enrollOfflineDraftDeviceResponse413 | enrollOfflineDraftDeviceResponse415 | enrollOfflineDraftDeviceResponse422 | enrollOfflineDraftDeviceResponse429 | enrollOfflineDraftDeviceResponse500 | enrollOfflineDraftDeviceResponse503) & {
+  headers: Headers;
+};
+
+export type enrollOfflineDraftDeviceResponse = (enrollOfflineDraftDeviceResponseSuccess | enrollOfflineDraftDeviceResponseError)
+
+export const getEnrollOfflineDraftDeviceUrl = () => {
+
+
+
+
+  return `/api/setup/managed-drafts`
+}
+
+export const enrollOfflineDraftDevice = async (enrollOfflineDraftDeviceBody: EnrollOfflineDraftDeviceBody, options?: RequestInit): Promise<enrollOfflineDraftDeviceResponse> => {
+
+  const res = await fetch(getEnrollOfflineDraftDeviceUrl(),
+  {
+    ...options,
+    ...jsonRequestOptions('POST', enrollOfflineDraftDeviceBody, options?.headers)
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: enrollOfflineDraftDeviceResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as enrollOfflineDraftDeviceResponse
 }
 
 
@@ -977,6 +11446,688 @@ export const importLicense = async (importLicenseBody: ImportLicenseBody, option
 
   const data: importLicenseResponse['data'] = body ? JSON.parse(body) : {}
   return { data, status: res.status, headers: res.headers } as importLicenseResponse
+}
+
+
+
+export type readPermitRolesResponse200 = {
+  data: ReadPermitRoles200
+  status: 200
+}
+
+export type readPermitRolesResponse400 = {
+  data: ReadPermitRoles400
+  status: 400
+}
+
+export type readPermitRolesResponse401 = {
+  data: ReadPermitRoles401
+  status: 401
+}
+
+export type readPermitRolesResponse403 = {
+  data: ReadPermitRoles403
+  status: 403
+}
+
+export type readPermitRolesResponse404 = {
+  data: ReadPermitRoles404
+  status: 404
+}
+
+export type readPermitRolesResponse409 = {
+  data: ReadPermitRoles409
+  status: 409
+}
+
+export type readPermitRolesResponse413 = {
+  data: ReadPermitRoles413
+  status: 413
+}
+
+export type readPermitRolesResponse415 = {
+  data: ReadPermitRoles415
+  status: 415
+}
+
+export type readPermitRolesResponse422 = {
+  data: ReadPermitRoles422
+  status: 422
+}
+
+export type readPermitRolesResponse429 = {
+  data: ReadPermitRoles429
+  status: 429
+}
+
+export type readPermitRolesResponse500 = {
+  data: ReadPermitRoles500
+  status: 500
+}
+
+export type readPermitRolesResponse503 = {
+  data: ReadPermitRoles503
+  status: 503
+}
+
+export type readPermitRolesResponseSuccess = (readPermitRolesResponse200) & {
+  headers: Headers;
+};
+export type readPermitRolesResponseError = (readPermitRolesResponse400 | readPermitRolesResponse401 | readPermitRolesResponse403 | readPermitRolesResponse404 | readPermitRolesResponse409 | readPermitRolesResponse413 | readPermitRolesResponse415 | readPermitRolesResponse422 | readPermitRolesResponse429 | readPermitRolesResponse500 | readPermitRolesResponse503) & {
+  headers: Headers;
+};
+
+export type readPermitRolesResponse = (readPermitRolesResponseSuccess | readPermitRolesResponseError)
+
+export const getReadPermitRolesUrl = () => {
+
+
+
+
+  return `/api/company-settings/roles`
+}
+
+export const readPermitRoles = async ( options?: RequestInit): Promise<readPermitRolesResponse> => {
+
+  const res = await fetch(getReadPermitRolesUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: readPermitRolesResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as readPermitRolesResponse
+}
+
+
+
+export type savePermitRoleResponse200 = {
+  data: SavePermitRole200
+  status: 200
+}
+
+export type savePermitRoleResponse400 = {
+  data: SavePermitRole400
+  status: 400
+}
+
+export type savePermitRoleResponse401 = {
+  data: SavePermitRole401
+  status: 401
+}
+
+export type savePermitRoleResponse403 = {
+  data: SavePermitRole403
+  status: 403
+}
+
+export type savePermitRoleResponse404 = {
+  data: SavePermitRole404
+  status: 404
+}
+
+export type savePermitRoleResponse409 = {
+  data: SavePermitRole409
+  status: 409
+}
+
+export type savePermitRoleResponse413 = {
+  data: SavePermitRole413
+  status: 413
+}
+
+export type savePermitRoleResponse415 = {
+  data: SavePermitRole415
+  status: 415
+}
+
+export type savePermitRoleResponse422 = {
+  data: SavePermitRole422
+  status: 422
+}
+
+export type savePermitRoleResponse429 = {
+  data: SavePermitRole429
+  status: 429
+}
+
+export type savePermitRoleResponse500 = {
+  data: SavePermitRole500
+  status: 500
+}
+
+export type savePermitRoleResponse503 = {
+  data: SavePermitRole503
+  status: 503
+}
+
+export type savePermitRoleResponseSuccess = (savePermitRoleResponse200) & {
+  headers: Headers;
+};
+export type savePermitRoleResponseError = (savePermitRoleResponse400 | savePermitRoleResponse401 | savePermitRoleResponse403 | savePermitRoleResponse404 | savePermitRoleResponse409 | savePermitRoleResponse413 | savePermitRoleResponse415 | savePermitRoleResponse422 | savePermitRoleResponse429 | savePermitRoleResponse500 | savePermitRoleResponse503) & {
+  headers: Headers;
+};
+
+export type savePermitRoleResponse = (savePermitRoleResponseSuccess | savePermitRoleResponseError)
+
+export const getSavePermitRoleUrl = () => {
+
+
+
+
+  return `/api/company-settings/roles`
+}
+
+export const savePermitRole = async (savePermitRoleBody: SavePermitRoleBody, options?: RequestInit): Promise<savePermitRoleResponse> => {
+
+  const res = await fetch(getSavePermitRoleUrl(),
+  {
+    ...options,
+    ...jsonRequestOptions('PUT', savePermitRoleBody, options?.headers)
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: savePermitRoleResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as savePermitRoleResponse
+}
+
+
+
+export type deletePermitRoleResponse200 = {
+  data: DeletePermitRole200
+  status: 200
+}
+
+export type deletePermitRoleResponse400 = {
+  data: DeletePermitRole400
+  status: 400
+}
+
+export type deletePermitRoleResponse401 = {
+  data: DeletePermitRole401
+  status: 401
+}
+
+export type deletePermitRoleResponse403 = {
+  data: DeletePermitRole403
+  status: 403
+}
+
+export type deletePermitRoleResponse404 = {
+  data: DeletePermitRole404
+  status: 404
+}
+
+export type deletePermitRoleResponse409 = {
+  data: DeletePermitRole409
+  status: 409
+}
+
+export type deletePermitRoleResponse413 = {
+  data: DeletePermitRole413
+  status: 413
+}
+
+export type deletePermitRoleResponse415 = {
+  data: DeletePermitRole415
+  status: 415
+}
+
+export type deletePermitRoleResponse422 = {
+  data: DeletePermitRole422
+  status: 422
+}
+
+export type deletePermitRoleResponse429 = {
+  data: DeletePermitRole429
+  status: 429
+}
+
+export type deletePermitRoleResponse500 = {
+  data: DeletePermitRole500
+  status: 500
+}
+
+export type deletePermitRoleResponse503 = {
+  data: DeletePermitRole503
+  status: 503
+}
+
+export type deletePermitRoleResponseSuccess = (deletePermitRoleResponse200) & {
+  headers: Headers;
+};
+export type deletePermitRoleResponseError = (deletePermitRoleResponse400 | deletePermitRoleResponse401 | deletePermitRoleResponse403 | deletePermitRoleResponse404 | deletePermitRoleResponse409 | deletePermitRoleResponse413 | deletePermitRoleResponse415 | deletePermitRoleResponse422 | deletePermitRoleResponse429 | deletePermitRoleResponse500 | deletePermitRoleResponse503) & {
+  headers: Headers;
+};
+
+export type deletePermitRoleResponse = (deletePermitRoleResponseSuccess | deletePermitRoleResponseError)
+
+export const getDeletePermitRoleUrl = (id: string,
+    params: DeletePermitRoleParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/company-settings/roles/${id}?${stringifiedParams}` : `/api/company-settings/roles/${id}`
+}
+
+export const deletePermitRole = async (id: string,
+    params: DeletePermitRoleParams, options?: RequestInit): Promise<deletePermitRoleResponse> => {
+
+  const res = await fetch(getDeletePermitRoleUrl(id,params),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: deletePermitRoleResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as deletePermitRoleResponse
+}
+
+
+
+export type readOrganizationResponse200 = {
+  data: ReadOrganization200
+  status: 200
+}
+
+export type readOrganizationResponse400 = {
+  data: ReadOrganization400
+  status: 400
+}
+
+export type readOrganizationResponse401 = {
+  data: ReadOrganization401
+  status: 401
+}
+
+export type readOrganizationResponse403 = {
+  data: ReadOrganization403
+  status: 403
+}
+
+export type readOrganizationResponse404 = {
+  data: ReadOrganization404
+  status: 404
+}
+
+export type readOrganizationResponse409 = {
+  data: ReadOrganization409
+  status: 409
+}
+
+export type readOrganizationResponse413 = {
+  data: ReadOrganization413
+  status: 413
+}
+
+export type readOrganizationResponse415 = {
+  data: ReadOrganization415
+  status: 415
+}
+
+export type readOrganizationResponse422 = {
+  data: ReadOrganization422
+  status: 422
+}
+
+export type readOrganizationResponse429 = {
+  data: ReadOrganization429
+  status: 429
+}
+
+export type readOrganizationResponse500 = {
+  data: ReadOrganization500
+  status: 500
+}
+
+export type readOrganizationResponse503 = {
+  data: ReadOrganization503
+  status: 503
+}
+
+export type readOrganizationResponseSuccess = (readOrganizationResponse200) & {
+  headers: Headers;
+};
+export type readOrganizationResponseError = (readOrganizationResponse400 | readOrganizationResponse401 | readOrganizationResponse403 | readOrganizationResponse404 | readOrganizationResponse409 | readOrganizationResponse413 | readOrganizationResponse415 | readOrganizationResponse422 | readOrganizationResponse429 | readOrganizationResponse500 | readOrganizationResponse503) & {
+  headers: Headers;
+};
+
+export type readOrganizationResponse = (readOrganizationResponseSuccess | readOrganizationResponseError)
+
+export const getReadOrganizationUrl = () => {
+
+
+
+
+  return `/api/company-settings/structure`
+}
+
+export const readOrganization = async ( options?: RequestInit): Promise<readOrganizationResponse> => {
+
+  const res = await fetch(getReadOrganizationUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: readOrganizationResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as readOrganizationResponse
+}
+
+
+
+export type saveOrganizationUnitResponse200 = {
+  data: SaveOrganizationUnit200
+  status: 200
+}
+
+export type saveOrganizationUnitResponse400 = {
+  data: SaveOrganizationUnit400
+  status: 400
+}
+
+export type saveOrganizationUnitResponse401 = {
+  data: SaveOrganizationUnit401
+  status: 401
+}
+
+export type saveOrganizationUnitResponse403 = {
+  data: SaveOrganizationUnit403
+  status: 403
+}
+
+export type saveOrganizationUnitResponse404 = {
+  data: SaveOrganizationUnit404
+  status: 404
+}
+
+export type saveOrganizationUnitResponse409 = {
+  data: SaveOrganizationUnit409
+  status: 409
+}
+
+export type saveOrganizationUnitResponse413 = {
+  data: SaveOrganizationUnit413
+  status: 413
+}
+
+export type saveOrganizationUnitResponse415 = {
+  data: SaveOrganizationUnit415
+  status: 415
+}
+
+export type saveOrganizationUnitResponse422 = {
+  data: SaveOrganizationUnit422
+  status: 422
+}
+
+export type saveOrganizationUnitResponse429 = {
+  data: SaveOrganizationUnit429
+  status: 429
+}
+
+export type saveOrganizationUnitResponse500 = {
+  data: SaveOrganizationUnit500
+  status: 500
+}
+
+export type saveOrganizationUnitResponse503 = {
+  data: SaveOrganizationUnit503
+  status: 503
+}
+
+export type saveOrganizationUnitResponseSuccess = (saveOrganizationUnitResponse200) & {
+  headers: Headers;
+};
+export type saveOrganizationUnitResponseError = (saveOrganizationUnitResponse400 | saveOrganizationUnitResponse401 | saveOrganizationUnitResponse403 | saveOrganizationUnitResponse404 | saveOrganizationUnitResponse409 | saveOrganizationUnitResponse413 | saveOrganizationUnitResponse415 | saveOrganizationUnitResponse422 | saveOrganizationUnitResponse429 | saveOrganizationUnitResponse500 | saveOrganizationUnitResponse503) & {
+  headers: Headers;
+};
+
+export type saveOrganizationUnitResponse = (saveOrganizationUnitResponseSuccess | saveOrganizationUnitResponseError)
+
+export const getSaveOrganizationUnitUrl = () => {
+
+
+
+
+  return `/api/company-settings/structure`
+}
+
+export const saveOrganizationUnit = async (saveOrganizationUnitBody: SaveOrganizationUnitBody, options?: RequestInit): Promise<saveOrganizationUnitResponse> => {
+
+  const res = await fetch(getSaveOrganizationUnitUrl(),
+  {
+    ...options,
+    ...jsonRequestOptions('PUT', saveOrganizationUnitBody, options?.headers)
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: saveOrganizationUnitResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as saveOrganizationUnitResponse
+}
+
+
+
+export type readHierarchyLevelsResponse200 = {
+  data: ReadHierarchyLevels200
+  status: 200
+}
+
+export type readHierarchyLevelsResponse400 = {
+  data: ReadHierarchyLevels400
+  status: 400
+}
+
+export type readHierarchyLevelsResponse401 = {
+  data: ReadHierarchyLevels401
+  status: 401
+}
+
+export type readHierarchyLevelsResponse403 = {
+  data: ReadHierarchyLevels403
+  status: 403
+}
+
+export type readHierarchyLevelsResponse404 = {
+  data: ReadHierarchyLevels404
+  status: 404
+}
+
+export type readHierarchyLevelsResponse409 = {
+  data: ReadHierarchyLevels409
+  status: 409
+}
+
+export type readHierarchyLevelsResponse413 = {
+  data: ReadHierarchyLevels413
+  status: 413
+}
+
+export type readHierarchyLevelsResponse415 = {
+  data: ReadHierarchyLevels415
+  status: 415
+}
+
+export type readHierarchyLevelsResponse422 = {
+  data: ReadHierarchyLevels422
+  status: 422
+}
+
+export type readHierarchyLevelsResponse429 = {
+  data: ReadHierarchyLevels429
+  status: 429
+}
+
+export type readHierarchyLevelsResponse500 = {
+  data: ReadHierarchyLevels500
+  status: 500
+}
+
+export type readHierarchyLevelsResponse503 = {
+  data: ReadHierarchyLevels503
+  status: 503
+}
+
+export type readHierarchyLevelsResponseSuccess = (readHierarchyLevelsResponse200) & {
+  headers: Headers;
+};
+export type readHierarchyLevelsResponseError = (readHierarchyLevelsResponse400 | readHierarchyLevelsResponse401 | readHierarchyLevelsResponse403 | readHierarchyLevelsResponse404 | readHierarchyLevelsResponse409 | readHierarchyLevelsResponse413 | readHierarchyLevelsResponse415 | readHierarchyLevelsResponse422 | readHierarchyLevelsResponse429 | readHierarchyLevelsResponse500 | readHierarchyLevelsResponse503) & {
+  headers: Headers;
+};
+
+export type readHierarchyLevelsResponse = (readHierarchyLevelsResponseSuccess | readHierarchyLevelsResponseError)
+
+export const getReadHierarchyLevelsUrl = () => {
+
+
+
+
+  return `/api/company-settings/hierarchy`
+}
+
+export const readHierarchyLevels = async ( options?: RequestInit): Promise<readHierarchyLevelsResponse> => {
+
+  const res = await fetch(getReadHierarchyLevelsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: readHierarchyLevelsResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as readHierarchyLevelsResponse
+}
+
+
+
+export type saveHierarchyLevelsResponse200 = {
+  data: SaveHierarchyLevels200
+  status: 200
+}
+
+export type saveHierarchyLevelsResponse400 = {
+  data: SaveHierarchyLevels400
+  status: 400
+}
+
+export type saveHierarchyLevelsResponse401 = {
+  data: SaveHierarchyLevels401
+  status: 401
+}
+
+export type saveHierarchyLevelsResponse403 = {
+  data: SaveHierarchyLevels403
+  status: 403
+}
+
+export type saveHierarchyLevelsResponse404 = {
+  data: SaveHierarchyLevels404
+  status: 404
+}
+
+export type saveHierarchyLevelsResponse409 = {
+  data: SaveHierarchyLevels409
+  status: 409
+}
+
+export type saveHierarchyLevelsResponse413 = {
+  data: SaveHierarchyLevels413
+  status: 413
+}
+
+export type saveHierarchyLevelsResponse415 = {
+  data: SaveHierarchyLevels415
+  status: 415
+}
+
+export type saveHierarchyLevelsResponse422 = {
+  data: SaveHierarchyLevels422
+  status: 422
+}
+
+export type saveHierarchyLevelsResponse429 = {
+  data: SaveHierarchyLevels429
+  status: 429
+}
+
+export type saveHierarchyLevelsResponse500 = {
+  data: SaveHierarchyLevels500
+  status: 500
+}
+
+export type saveHierarchyLevelsResponse503 = {
+  data: SaveHierarchyLevels503
+  status: 503
+}
+
+export type saveHierarchyLevelsResponseSuccess = (saveHierarchyLevelsResponse200) & {
+  headers: Headers;
+};
+export type saveHierarchyLevelsResponseError = (saveHierarchyLevelsResponse400 | saveHierarchyLevelsResponse401 | saveHierarchyLevelsResponse403 | saveHierarchyLevelsResponse404 | saveHierarchyLevelsResponse409 | saveHierarchyLevelsResponse413 | saveHierarchyLevelsResponse415 | saveHierarchyLevelsResponse422 | saveHierarchyLevelsResponse429 | saveHierarchyLevelsResponse500 | saveHierarchyLevelsResponse503) & {
+  headers: Headers;
+};
+
+export type saveHierarchyLevelsResponse = (saveHierarchyLevelsResponseSuccess | saveHierarchyLevelsResponseError)
+
+export const getSaveHierarchyLevelsUrl = () => {
+
+
+
+
+  return `/api/company-settings/hierarchy`
+}
+
+export const saveHierarchyLevels = async (saveHierarchyLevelsBody: SaveHierarchyLevelsBody, options?: RequestInit): Promise<saveHierarchyLevelsResponse> => {
+
+  const res = await fetch(getSaveHierarchyLevelsUrl(),
+  {
+    ...options,
+    ...jsonRequestOptions('PUT', saveHierarchyLevelsBody, options?.headers)
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: saveHierarchyLevelsResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as saveHierarchyLevelsResponse
 }
 
 

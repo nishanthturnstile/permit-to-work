@@ -11,7 +11,8 @@
     "api:check-generated": "pnpm --filter @ptw/api build && node scripts/generate-api.mjs --check",
     "build": "pnpm --filter @ptw/api build && pnpm --filter @ptw/web build",
     "check": "pnpm --filter @ptw/api build && pnpm --filter @ptw/web exec vp check src vite.config.ts && pnpm run api:check-generated",
-    "test:acceptance": "playwright test"
+    "test:acceptance": "playwright test",
+    "test:design-system": "playwright test --config tests/design-system/playwright.config.mjs"
   },
   "devDependencies": {
     "@playwright/test": "1.66.1",

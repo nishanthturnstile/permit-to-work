@@ -1,0 +1,8 @@
+services:
+  api:
+    environment:
+      PTW_OFFLINE_DEVICE_KEY_FILE: /run/secrets/offline_device_key
+    secrets: [offline_device_key]
+secrets:
+  offline_device_key:
+    file: ${PTW_LOCAL_DIR:?Set PTW_LOCAL_DIR}/offline-device-key
