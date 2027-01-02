@@ -79,7 +79,7 @@ T002 adds the company contractor directory and stable lookup. Contractor sponsor
 
 ### REQ-005
 
-**Prepare the work.** Capture scope, exact location and affected asset if applicable, assigned employee, crew, proposed window, risk assessment reference and required controls. Include Contractor Name for contractor-led work and Number of People. Count a complete roster automatically, or record a headcount where the plant allows a count without a full roster. Search employees in the local directory. Save incomplete drafts. Check the Initiator's mandatory fields before submission and check later-stage evidence when that actor acts.
+**Prepare the work.** Capture scope, exact location, assigned employee, crew, proposed window and required controls. Include Contractor Name for contractor-led work and Number of People. In Flowlink's Daily Work Permit, start with one planned worker and require a name for every planned worker at submission, up to ten. Search employees in the local directory. Save incomplete drafts. Check the Initiator's mandatory fields before submission and check later-stage evidence when that actor acts.
 
 **Default finish.** Selecting a finish date prefills **18:00 in the plant's local time**. The Initiator can explicitly choose a different finish in the draft within the permitted profile, including planned work after 18:00, or choose a supported permit type for a different shift. Reviewers approve the actual requested window. Reject submission or approval at or after the requested finish across permit types. On the standard shift, plan to submit, approve and finish work before 18:00. After issue, a later finish requires the extension in [REQ-010](#req-010) or a new authorization. Material amendments require recorded review and fresh signoffs.
 
@@ -239,6 +239,8 @@ For this plant's holiday PTW and lifting profiles with both approvals, route **I
 **Give Security a scoped intervention on every permit type.** Only Security records and verifies alcohol and fitness results. Use the plant's defined checks and disclose only the minimum outcome needed for the next decision. A missing or failed required check blocks the applicable admission or Start. Other roles cannot set those results or use their own attestations to replace them. Security verification is distinct from technical lifting review or a Safety approval.
 
 Authorized Security can reject or cancel an approved or active PTW, Lifting, Vehicle Entry or custom permit in its plant scope, including Vehicle Entry pending the gate decision after Safety approval. Require a description of the reason and at least one photo of the issue for the formal decision. Provide an immediate stop or hold while evidence is collected, and use the plant stop-work procedure if the server is unavailable. A committed rejection or cancellation ends authority immediately. Block Start, further entry and pending dependent extensions, and hold linked work that requires this permit. Keep original approvals, the evidence and the decision history. An admitted vehicle or started job still needs its recorded disposition or verified hand-back.
+
+For Flowlink's issued Daily Work Permits, grant Safety intervention within an assigned area and Security intervention across a plant through its Default Area. An authorized officer first places work on hold, then records rejection or cancellation with a reason and a new issue photo. Keep linked Vehicle Entry records and their decisions visible. Prevent admission while a linked Daily Work Permit is on hold or has ended.
 
 ### REQ-017
 

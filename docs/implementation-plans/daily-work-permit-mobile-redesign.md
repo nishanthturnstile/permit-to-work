@@ -33,7 +33,7 @@ The usual permit has **one or two additional activities**. That gives the reques
 ### 2. Job & crew
 
 - Put work description, start, finish and the first worker in that order. Keep date and time paired, stacking when text or a narrow screen would clip a value. Keep plant time visible and make a next-day finish explicit.
-- Keep one required named worker and the existing limit of ten. Show the count beside **Workers**. Keep insurance inside each worker row. Use one **Additional job details** disclosure for tools, affected asset and risk reference. Summarize populated fields when folded.
+- Default to one planned worker beside Exact location. Use that count to show one required name per worker in Job and crew, up to ten. Keep insurance inside each worker row and show Tools and equipment directly below Work description.
 
 ### 3. Safety
 

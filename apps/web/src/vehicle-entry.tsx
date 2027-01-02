@@ -1,28 +1,14 @@
-import { useEffect, useId, useMemo, useRef, useState } from "react";
-import { Link, useBlocker } from "@tanstack/react-router";
-import { ArrowLeft, ClipboardCheck, FilePenLine, Plus, Truck } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Link } from "@tanstack/react-router";
+import { ArrowLeft, Check, ClipboardCheck, FilePenLine, Pause, Plus, Truck, X } from "lucide-react";
 import {
   actOnVehicleEntry,
-  listVehicleEntries,
   readVehicleEntry,
-  vehicleEntryOptions,
   type ActOnVehicleEntryBody,
-  type ListVehicleEntries200,
   type ListVehicleEntriesParams,
   type ReadVehicleEntry200,
-  type VehicleEntryOptions200,
 } from "@ptw/api-client";
 import { Button, buttonVariants } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
-import {
-  Field,
-  FieldDescription,
-  FieldGroup,
-  FieldLabel,
-  FieldLegend,
-  FieldSet,
-} from "@/components/ui/field";
 import {
   Dialog,
   DialogContent,
@@ -32,22 +18,31 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { Message } from "@/components/message";
-import {
-  PermitInboxRow,
-  PermitInboxSection,
-  PermitReviewHistory,
-  PermitStatusTag,
-} from "@/components/permit-inbox";
+import { PermitStatusTag } from "@/components/permit-inbox";
 import { permitStatus } from "./permit-status";
-import { VehicleAreasPicker, VehicleCheckRow, VehicleWorkPicker } from "./vehicle-work-picker";
+import { PermitInterventionActions } from "./permit-intervention-actions";
+import { WorksitePhotoPreview } from "./worksite-camera";
+import {
+  EntryWindow,
+  VehicleDocumentSummary,
+  VehicleFacts,
+  VehicleLinkedWork,
+  vehicleTime,
+  type VehicleArrival,
+  type VehicleDraft,
+} from "./vehicle-form";
+import {
+  ArrivalChecksSummary,
+  ArrivalVerification,
+  VehicleDeclineActions,
+} from "./vehicle-arrival";
+import { VehicleRequest } from "./vehicle-request";
 
-type Draft = NonNullable<ActOnVehicleEntryBody["draft"]>;
-type Arrival = Draft["arrival"];
 type Record = ReadVehicleEntry200;
 type Action = ActOnVehicleEntryBody["action"];
 type Queue = ListVehicleEntriesParams["queue"];
 type Status = Record["status"];
-const emptyArrival: Arrival = {
+const emptyArrival: VehicleArrival = {
   registration: "",
   driver: "",
   licence: "",
@@ -62,7 +57,7 @@ const emptyArrival: Arrival = {
   notes: "",
   checks: { identity: false, documents: false, condition: false, lifting: false, capacity: false },
 };
-const blankDraft: Draft = {
+const blankDraft: VehicleDraft = {
   plantId: "",
   workIds: [],
   purpose: "",
@@ -71,7 +66,7 @@ const blankDraft: Draft = {
   securityId: "",
   arrival: emptyArrival,
 };
-const actionLabels = {
+export const vehicleActionLabel = {
   verify: "Verify arriving vehicle",
   approve: "Review Vehicle Entry",
   admit: "Record admission",
@@ -94,15 +89,13 @@ export function vehicleStatus(status: Status) {
       return { ...permitStatus("approved"), label: "Admitted", icon: Truck };
     case "rejected":
       return permitStatus("rejected");
+    case "cancelled":
+      return permitStatus("cancelled");
+    case "held":
+      return permitStatus("held");
+    case "revoked":
+      return permitStatus("revoked");
   }
-}
-
-function when(value: string, zone?: string) {
-  return new Intl.DateTimeFormat("en-IN", {
-    timeZone: zone || undefined,
-    dateStyle: "medium",
-    timeStyle: "short",
-  }).format(new Date(value));
 }
 
 export function PermitTypePicker({
@@ -154,463 +147,50 @@ export function PermitTypePicker({
   );
 }
 
-export function VehicleQueue({
-  query,
-  employeeId,
-  verifiedAt,
-  open,
-  showEmpty,
-}: {
-  query: ListVehicleEntriesParams;
-  employeeId: string;
-  verifiedAt: number;
-  open: (id: string) => void;
-  showEmpty?: boolean;
-}) {
-  const [result, setResult] = useState<ListVehicleEntries200>();
-  const [error, setError] = useState("");
-  const [page, setPage] = useState(1);
-  const [retry, setRetry] = useState(0);
-  const { queue, q, plantId, areaId, contractor, status, from, through } = query;
-  useEffect(() => {
-    const controller = new AbortController();
-    listVehicleEntries(
-      { queue, q, plantId, areaId, contractor, status, from, through, page: String(page) },
-      { signal: controller.signal },
-    )
-      .then((response) => {
-        if (controller.signal.aborted) return;
-        if (response.status === 200 && response.data.employeeId === employeeId) {
-          setResult(response.data);
-          setError("");
-        } else {
-          throw new Error(
-            response.status === 200 ? "Your workspace access changed." : response.data.title,
-          );
-        }
-      })
-      .catch((failure: Error) => {
-        if (!controller.signal.aborted) {
-          setError(failure.message);
-          setResult(undefined);
-        }
-      });
-    return () => controller.abort();
-  }, [
-    queue,
-    q,
-    plantId,
-    areaId,
-    contractor,
-    status,
-    from,
-    through,
-    page,
-    employeeId,
-    retry,
-    verifiedAt,
-  ]);
-  if (error)
-    return (
-      <div className="grid justify-items-start gap-2">
-        <Message kind="error">{error}</Message>
-        <Button size="sm" variant="outline" onClick={() => setRetry(retry + 1)}>
-          Retry vehicle permits
-        </Button>
-      </div>
-    );
-  if (!result) return showEmpty ? <p role="status">Loading vehicle permits…</p> : null;
-  if (!result.rows.length && !result.history.length && page === 1)
-    return showEmpty ? <p role="status">No Vehicle Entry Permits match this view.</p> : null;
-  const row = (entry: ListVehicleEntries200["rows"][number]) => (
-    <li key={entry.id}>
-      <PermitInboxRow
-        title={entry.title}
-        place={[entry.registration, entry.plant].filter(Boolean).join(" · ")}
-        status={vehicleStatus(entry.status)}
-        identity={entry.number}
-        onClick={() => open(entry.id)}
-      >
-        <span className="permit-inbox-time">
-          {entry.workCount} linked {entry.workCount === 1 ? "permit" : "permits"}
-        </span>
-        {entry.action && <span className="permit-inbox-next">{actionLabels[entry.action]}</span>}
-        {entry.window && (
-          <span className="permit-inbox-time">
-            {when(entry.window.start, entry.zone)} – {when(entry.window.finish, entry.zone)}
-          </span>
-        )}
-      </PermitInboxRow>
-    </li>
-  );
+function VehicleWarnings({ record }: { record: Record }) {
   return (
-    <div className="permit-inbox">
-      {!!result.rows.length && (
-        <PermitInboxSection
-          title={queue === "my-work" ? "Vehicle actions" : "Vehicle Entry Permits"}
-        >
-          {result.rows.map(row)}
-        </PermitInboxSection>
+    <>
+      {record.gateDispositionPending && (
+        <Message kind="warning">This vehicle was admitted. Gate disposition is pending.</Message>
       )}
-      {!!result.history.length && (
-        <PermitReviewHistory>
-          <ul className="permit-inbox-list" aria-label="Vehicle review history">
-            {result.history.map(row)}
-          </ul>
-        </PermitReviewHistory>
+      {record.status === "held" && (
+        <Message kind="warning">Vehicle entry and dependent work are on hold.</Message>
       )}
-      {(page > 1 || result.hasMore) && (
-        <nav aria-label="Vehicle permit pages" className="flex flex-wrap gap-2 py-2">
-          <Button
-            size="sm"
-            variant="outline"
-            disabled={page === 1}
-            onClick={() => setPage(page - 1)}
+      {record.workInterrupted && (
+        <Message kind="warning">
+          {record.status === "admitted"
+            ? "Linked work is on hold or has ended. Follow the plant gate disposition procedure for this admitted vehicle."
+            : "A linked Daily Work Permit is on hold or has ended. This vehicle permit cannot proceed."}
+        </Message>
+      )}
+      {record.elapsed &&
+        (record.status === "security" ||
+          record.status === "safety" ||
+          record.status === "ready") && <Message kind="warning">Entry window elapsed.</Message>}
+    </>
+  );
+}
+
+function LinkedWork({ record, queue }: { record: Record; queue: Queue }) {
+  return (
+    <VehicleLinkedWork
+      works={record.works}
+      zone={record.zone}
+      title={(work) =>
+        work.canOpen ? (
+          <Link
+            to="/workspace"
+            hash={queueHash(queue)}
+            search={{ permit: work.id, revision: work.revision, fromVehicle: record.id }}
+            className="text-primary underline underline-offset-4"
           >
-            Previous
-          </Button>
-          <Button
-            size="sm"
-            variant="outline"
-            disabled={!result.hasMore}
-            onClick={() => setPage(page + 1)}
-          >
-            Next
-          </Button>
-        </nav>
-      )}
-    </div>
-  );
-}
-
-function Control({
-  label,
-  value,
-  onChange,
-  type = "text",
-}: {
-  label: string;
-  value: string;
-  onChange: (value: string) => void;
-  type?: "text" | "date";
-}) {
-  const id = useId();
-  return (
-    <Field>
-      <FieldLabel htmlFor={id}>{label}</FieldLabel>
-      <Input
-        id={id}
-        type={type}
-        value={value}
-        maxLength={200}
-        onChange={(event) => onChange(event.target.value)}
-      />
-    </Field>
-  );
-}
-
-function VehicleEditor({
-  initial,
-  busy,
-  send,
-}: {
-  initial: Draft;
-  busy: boolean;
-  send: (action: "save" | "submit", draft: Draft) => void;
-}) {
-  const [draft, setDraft] = useState(initial);
-  const [loaded, setLoaded] = useState<{ plantId: string; options: VehicleEntryOptions200 }>();
-  const [error, setError] = useState("");
-  const [retry, setRetry] = useState(0);
-  const dirty = draft !== initial;
-  useBlocker({
-    shouldBlockFn: () => dirty && !busy && !window.confirm("Leave without saving changes?"),
-    enableBeforeUnload: dirty && !busy,
-  });
-  useEffect(() => {
-    const abort = new AbortController();
-    vehicleEntryOptions(draft.plantId ? { plantId: draft.plantId } : undefined, {
-      signal: abort.signal,
-    })
-      .then((response) => {
-        if (abort.signal.aborted) return;
-        if (response.status !== 200) throw new Error(response.data.title);
-        setLoaded({ plantId: draft.plantId, options: response.data });
-        setError("");
-      })
-      .catch((failure: Error) => {
-        if (!abort.signal.aborted) setError(failure.message);
-      });
-    return () => abort.abort();
-  }, [draft.plantId, retry]);
-  const patch = (fields: Partial<Draft>) => setDraft((value) => ({ ...value, ...fields }));
-  const options = loaded?.options;
-  const plantOptions = loaded?.plantId === draft.plantId ? options : undefined;
-  const works = plantOptions?.works ?? [];
-  const selected = works.filter(({ id }) => draft.workIds.includes(id));
-  const areas = options?.areas ?? [];
-  const lockedAreas = new Set(selected.map(({ areaId }) => areaId));
-  const areaIds = draft.areaIds ?? [...lockedAreas];
-  const activeAreas = areas.filter(({ id }) => areaIds.includes(id));
-  const areaUnavailable = !!options && activeAreas.length !== areaIds.length;
-  const workUnavailable = !!plantOptions && selected.length !== draft.workIds.length;
-  const eligible = works.filter(({ areaId }) => areaIds.includes(areaId));
-  const changeAreas = (ids: string[]) => {
-    const plantId = areas.find(({ id }) => id === ids[0])?.plantId ?? "";
-    patch({
-      areaIds: ids,
-      plantId,
-      ...(plantId !== draft.plantId && { workIds: [], securityId: "" }),
-    });
-  };
-  const readyToSave =
-    !!plantOptions && !!activeAreas.length && !areaUnavailable && !workUnavailable;
-  const start = selected.map(({ start }) => start).sort()[0];
-  const finish = selected
-    .map(({ finish }) => finish)
-    .sort()
-    .at(-1);
-  const zone = options?.plants.find(({ id }) => id === draft.plantId)?.zone ?? undefined;
-  return (
-    <div className="grid gap-4">
-      {error && (
-        <div>
-          <Message kind="error">{error}</Message>
-          <Button variant="outline" onClick={() => setRetry(retry + 1)}>
-            Retry options
-          </Button>
-        </div>
-      )}
-      <FieldSet disabled={busy}>
-        <FieldLegend>Link work permits</FieldLegend>
-        <FieldGroup>
-          <VehicleAreasPicker
-            areas={areas}
-            plants={options?.plants ?? []}
-            selected={areaIds}
-            locked={lockedAreas}
-            disabled={busy || !options || (!!draft.workIds.length && !plantOptions)}
-            change={changeAreas}
-          />
-          {areaUnavailable && (
-            <Message kind="warning">
-              An area is no longer available.{" "}
-              <Button
-                size="sm"
-                variant="outline"
-                onClick={() => changeAreas(activeAreas.map(({ id }) => id))}
-              >
-                Clear unavailable areas
-              </Button>
-            </Message>
-          )}
-          {!!activeAreas.length && (
-            <>
-              <VehicleWorkPicker
-                works={eligible}
-                selected={selected.map(({ id }) => id)}
-                disabled={busy || !plantOptions}
-                change={(workIds) => patch({ workIds })}
-              />
-              <div className="rounded-md bg-muted p-3" aria-live="polite">
-                <strong>Entry window</strong>
-                <p>
-                  {start && finish
-                    ? when(start, zone) + " – " + when(finish, zone)
-                    : "Select work permits to calculate the window."}
-                </p>
-              </div>
-            </>
-          )}
-          {workUnavailable && (
-            <Message kind="warning">
-              A selected permit is no longer available.{" "}
-              <Button
-                size="sm"
-                variant="outline"
-                onClick={() => patch({ workIds: selected.map(({ id }) => id) })}
-              >
-                Clear unavailable permits
-              </Button>
-            </Message>
-          )}
-        </FieldGroup>
-      </FieldSet>
-      <FieldSet disabled={busy}>
-        <FieldLegend>Vehicle and visit details</FieldLegend>
-        <FieldGroup>
-          <Control
-            label="Purpose of entry"
-            value={draft.purpose}
-            onChange={(purpose) => patch({ purpose })}
-          />
-          <Control
-            label="Vehicle type or equipment"
-            value={draft.vehicleType}
-            onChange={(vehicleType) => patch({ vehicleType })}
-          />
-          <Field>
-            <FieldLabel htmlFor="vehicle-contractor">Contractor or carrier</FieldLabel>
-            <NativeSelect
-              id="vehicle-contractor"
-              value={draft.contractorId}
-              onChange={(event) => patch({ contractorId: event.target.value })}
-            >
-              <NativeSelectOption value="">No contractor selected</NativeSelectOption>
-              {plantOptions?.contractors.map((item) => (
-                <NativeSelectOption key={item.id} value={item.id}>
-                  {item.name}
-                </NativeSelectOption>
-              ))}
-            </NativeSelect>
-          </Field>
-          <Control
-            label="Vehicle registration (if known)"
-            value={draft.arrival.registration}
-            onChange={(registration) => patch({ arrival: { ...draft.arrival, registration } })}
-          />
-          <Control
-            label="Driver name (if known)"
-            value={draft.arrival.driver}
-            onChange={(driver) => patch({ arrival: { ...draft.arrival, driver } })}
-          />
-          <details>
-            <summary className="cursor-pointer py-2 font-semibold">
-              Document details (if known)
-            </summary>
-            <FieldGroup>
-              {arrivalFields.slice(2).map(([key, label, type]) => (
-                <Control
-                  key={key}
-                  label={label}
-                  type={type}
-                  value={draft.arrival[key]}
-                  onChange={(entry) => patch({ arrival: { ...draft.arrival, [key]: entry } })}
-                />
-              ))}
-            </FieldGroup>
-          </details>
-          <Field>
-            <FieldLabel htmlFor="vehicle-security">Security officer</FieldLabel>
-            <NativeSelect
-              id="vehicle-security"
-              value={draft.securityId}
-              onChange={(event) => patch({ securityId: event.target.value })}
-            >
-              <NativeSelectOption value="">Choose a Security officer</NativeSelectOption>
-              {plantOptions?.security.map((item) => (
-                <NativeSelectOption key={item.id} value={item.id}>
-                  {item.name}
-                </NativeSelectOption>
-              ))}
-            </NativeSelect>
-            <FieldDescription>
-              Security completes the arrival checks before Safety reviews the permit.
-            </FieldDescription>
-          </Field>
-        </FieldGroup>
-      </FieldSet>
-      <div className="flex flex-wrap gap-2">
-        <Button
-          variant="outline"
-          disabled={busy || !readyToSave}
-          onClick={() => send("save", { ...draft, areaIds })}
-        >
-          Save draft
-        </Button>
-        <Button
-          disabled={
-            busy ||
-            !readyToSave ||
-            !selected.length ||
-            !draft.purpose.trim() ||
-            !draft.vehicleType.trim() ||
-            !draft.securityId
-          }
-          onClick={() => send("submit", { ...draft, areaIds })}
-        >
-          Submit to Security
-        </Button>
-      </div>
-    </div>
-  );
-}
-
-const arrivalFields = [
-  ["registration", "Vehicle registration"],
-  ["driver", "Driver name"],
-  ["licence", "Driving licence reference"],
-  ["licenceUntil", "Driving licence valid until", "date"],
-  ["registrationRecord", "Vehicle registration document"],
-  ["insurance", "Insurance reference"],
-  ["insuranceUntil", "Insurance valid until", "date"],
-  ["pollution", "PUC reference (if applicable)"],
-  ["pollutionUntil", "PUC valid until", "date"],
-] as const;
-
-function ArrivalForm({
-  value,
-  change,
-  busy,
-  liftingRequired,
-}: {
-  value: Arrival;
-  change: (value: Arrival) => void;
-  busy: boolean;
-  liftingRequired: boolean;
-}) {
-  const checks = value.checks;
-  const check = (key: keyof Arrival["checks"], label: string) => (
-    <VehicleCheckRow
-      label={label}
-      checked={checks[key]}
-      change={(checked) => change({ ...value, checks: { ...checks, [key]: checked } })}
-    />
-  );
-  return (
-    <FieldSet disabled={busy}>
-      <FieldLegend>Arrival verification</FieldLegend>
-      <FieldGroup>
-        {arrivalFields.map(([key, label, type]) => (
-          <Control
-            key={key}
-            label={label}
-            type={type}
-            value={value[key]}
-            onChange={(entry) => change({ ...value, [key]: entry })}
-          />
-        ))}
-        <FieldDescription>Starter checklist for the local preview.</FieldDescription>
-        {check("identity", "Vehicle and driver match")}
-        {check("documents", "Applicable documents verified")}
-        {check("condition", "Vehicle condition verified")}
-        {liftingRequired ? (
-          <FieldDescription>Lifting or rigging is required by the linked work.</FieldDescription>
+            {work.number} · {work.description}
+          </Link>
         ) : (
-          check("lifting", "Lifting or rigging applies")
-        )}
-        {checks.lifting && (
-          <>
-            <Control
-              label="Planned load (kg)"
-              value={value.load}
-              onChange={(load) => change({ ...value, load })}
-            />
-            <Control
-              label="Documented equipment rating (kg)"
-              value={value.rating}
-              onChange={(rating) => change({ ...value, rating })}
-            />
-            {check("capacity", "Capacity check passed")}
-          </>
-        )}
-        <Control
-          label="Verification notes (optional)"
-          value={value.notes}
-          onChange={(notes) => change({ ...value, notes })}
-        />
-      </FieldGroup>
-    </FieldSet>
+          work.number + " · " + work.description
+        )
+      }
+    />
   );
 }
 
@@ -625,167 +205,209 @@ function VehicleReview({
   busy: boolean;
   send: (action: Action, patch?: Partial<ActOnVehicleEntryBody>) => void;
 }) {
-  const [arrival, setArrival] = useState(() => {
-    const input = record.content?.arrival ?? emptyArrival;
-    return record.liftingRequired
-      ? { ...input, checks: { ...input.checks, lifting: true } }
-      : input;
-  });
-  const [rejecting, setRejecting] = useState(false);
-  const [reason, setReason] = useState("");
+  const [disposition, setDisposition] = useState("");
+  const arrival = record.content?.arrival;
   const decisionLabels: Partial<{ [key in Action]: string }> = {
     verify: "Security verified",
     approve: "Safety approved",
     admit: "Entry recorded",
     reject: "Rejected",
+    cancel: "Cancelled at the gate",
+    hold: "Vehicle entry placed on hold",
+    disposition: "Gate disposition recorded",
   };
   return (
-    <div className="grid gap-4">
-      <section className="permit-detail-card grid gap-2" aria-label="Vehicle status">
-        <div>
+    <>
+      <VehicleWarnings record={record} />
+      <section className="permit-detail-card" aria-label="Vehicle status">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
           <PermitStatusTag status={vehicleStatus(record.status)} />
+          {record.status === "security" && record.security && (
+            <span>Assigned to {record.security}</span>
+          )}
+          {record.status === "safety" && record.safety && <span>Assigned to {record.safety}</span>}
         </div>
-        {record.elapsed && record.status !== "admitted" && (
-          <Message kind="warning">Entry window elapsed.</Message>
-        )}
-        {record.window && (
-          <p>
-            <strong>Entry window</strong>
-            <br />
-            {when(record.window.start, record.zone)} – {when(record.window.finish, record.zone)}
-          </p>
-        )}
-        {record.plant && <p>{record.plant}</p>}
-        {record.registration && <p>Vehicle · {record.registration}</p>}
-        {record.contractor && <p>Contractor · {record.contractor}</p>}
-        {record.status === "security" && record.security && <p>Assigned to {record.security}</p>}
-        {record.status === "safety" && record.safety && <p>Assigned to {record.safety}</p>}
+        {record.window && <EntryWindow {...record.window} zone={record.zone} />}
+        <VehicleFacts
+          fields={[
+            ...(record.plant ? ([["Plant", record.plant]] as const) : []),
+            ...(record.content?.vehicleType
+              ? ([["Vehicle or equipment", record.content.vehicleType]] as const)
+              : []),
+            ...(record.registration
+              ? ([["Vehicle registration", record.registration]] as const)
+              : []),
+            ...(record.contractor ? ([["Contractor or carrier", record.contractor]] as const) : []),
+          ]}
+        />
       </section>
-      <section className="permit-detail-card grid gap-2" aria-label="Linked Daily Work Permits">
-        <h2>Linked Daily Work Permits · {record.workCount}</h2>
-        {record.works.map((work) => (
-          <div key={work.id} className="grid gap-1 border-b pb-2 last:border-b-0">
-            {work.canOpen ? (
-              <Link
-                to="/workspace"
-                hash={queueHash(queue)}
-                search={{ permit: work.id, revision: work.revision, fromVehicle: record.id }}
-                className="font-semibold text-primary underline underline-offset-4"
-              >
-                {work.number} · {work.description}
-              </Link>
-            ) : (
-              <strong>
-                {work.number} · {work.description}
-              </strong>
-            )}
-            <span>
-              {work.area} · {permitStatus(work.status).label}
-            </span>
-            <span className="text-sm text-muted-foreground">
-              {when(work.start, record.zone)} – {when(work.finish, record.zone)}
-            </span>
-          </div>
-        ))}
-      </section>
-      {!!record.decisions.length && (
-        <section className="permit-detail-card grid gap-2" aria-label="Vehicle decisions">
-          <h2>Vehicle decisions</h2>
-          {record.decisions.map((entry) => (
-            <div key={entry.action}>
-              <strong>{decisionLabels[entry.action]}</strong>
-              <p>
-                {entry.actorName} · {when(entry.at, record.zone)}
-              </p>
-              {entry.reason && <p>{entry.reason}</p>}
-            </div>
-          ))}
-        </section>
-      )}
-      {record.action && (
-        <section className="permit-detail-card grid gap-3" aria-label="Vehicle action">
-          {record.action === "verify" && (
-            <ArrivalForm
-              value={arrival}
-              change={setArrival}
-              busy={busy}
-              liftingRequired={record.liftingRequired}
-            />
+      <div className="vehicle-record">
+        <div className="vehicle-panel">
+          {record.canCancel && (
+            <section className="permit-detail-card" aria-label="Security decision">
+              <h2>Gate decision</h2>
+              <VehicleDeclineActions
+                busy={busy}
+                canReject={false}
+                canCancel
+                send={(action, reason) => send(action, { reason })}
+              />
+            </section>
           )}
-          {record.action === "approve" && (
-            <div>
+          {record.action === "approve" && arrival && (
+            <section className="permit-detail-card" aria-label="Safety review">
               <h2>Security verification</h2>
-              <p>
-                {arrival.driver} · {arrival.registration}
-              </p>
-              <p>Vehicle, driver and applicable documents verified.</p>
-              <details>
-                <summary className="cursor-pointer py-2 font-semibold">Verified documents</summary>
-                <dl className="grid gap-1">
-                  {arrivalFields
-                    .slice(2)
-                    .filter(([key]) => arrival[key])
-                    .map(([key, label]) => (
-                      <div key={key} className="flex flex-wrap gap-x-2">
-                        <dt className="font-semibold">{label}</dt>
-                        <dd>{arrival[key]}</dd>
-                      </div>
-                    ))}
-                </dl>
+              <VehicleFacts
+                fields={[
+                  ["Security officer", record.security],
+                  ["Vehicle registration", arrival.registration],
+                  ["Driver", arrival.driver],
+                  [
+                    "Vehicle and driver match",
+                    arrival.checks.identity ? "Confirmed" : "Needs confirmation",
+                  ],
+                  [
+                    "Applicable documents",
+                    arrival.checks.documents ? "Verified" : "Needs verification",
+                  ],
+                ]}
+              />
+              <details className="vehicle-docs-disclosure">
+                <summary>Verified documents</summary>
+                <VehicleDocumentSummary arrival={arrival} />
               </details>
-              {arrival.checks.lifting && (
-                <p>
-                  Capacity check passed · Planned load {arrival.load} kg · Rated {arrival.rating} kg
-                </p>
-              )}
-              {arrival.notes && <p>{arrival.notes}</p>}
-            </div>
+              <div className="vehicle-section">
+                <h3>Arrival checks</h3>
+                <ArrivalChecksSummary arrival={arrival} />
+              </div>
+              <div className="vehicle-decline-actions">
+                <VehicleDeclineActions
+                  busy={busy}
+                  canReject
+                  canCancel={false}
+                  send={(action, reason) => send(action, { reason })}
+                />
+                <Button disabled={busy || record.workInterrupted} onClick={() => send("approve")}>
+                  Approve vehicle entry
+                </Button>
+              </div>
+            </section>
           )}
-          {record.action === "admit" && (
-            <div>
+          {record.action === "admit" && arrival && (
+            <section className="permit-detail-card" aria-label="Gate admission">
               <h2>Confirm admission</h2>
-              <p>
+              <p className="font-semibold">
                 {arrival.registration} · {arrival.driver}
               </p>
               <p>Confirm the vehicle and driver at the gate match the Security verification.</p>
-            </div>
-          )}
-          <div className="flex flex-wrap gap-2">
-            <Button
-              disabled={busy}
-              onClick={() => {
-                if (record.action === "verify") send("verify", { arrival });
-                if (record.action === "approve") send("approve");
-                if (record.action === "admit") send("admit");
-              }}
-            >
-              {record.action === "verify"
-                ? "Verify and send to Safety"
-                : record.action === "approve"
-                  ? "Approve vehicle entry"
-                  : "Record admission"}
-            </Button>
-            {record.action !== "admit" && (
-              <Button variant="outline" disabled={busy} onClick={() => setRejecting(!rejecting)}>
-                Reject vehicle entry
-              </Button>
-            )}
-          </div>
-          {rejecting && (
-            <FieldGroup>
-              <Control label="Reason for rejection" value={reason} onChange={setReason} />
               <Button
-                variant="destructive"
-                disabled={busy || !reason.trim()}
-                onClick={() => send("reject", { reason })}
+                className="justify-self-start"
+                disabled={busy || record.workInterrupted}
+                onClick={() => send("admit")}
               >
-                Confirm rejection
+                Record admission
               </Button>
-            </FieldGroup>
+            </section>
           )}
-        </section>
-      )}
-    </div>
+          <section className="permit-detail-card" aria-label="Linked Daily Work Permits">
+            <h2>Linked Daily Work Permits ({record.workCount})</h2>
+            <LinkedWork record={record} queue={queue} />
+          </section>
+        </div>
+        <div className="vehicle-panel">
+          {!!record.decisions.length && (
+            <section className="permit-detail-card" aria-label="Vehicle decisions">
+              <h2>Vehicle decisions</h2>
+              <ol className="permit-detail-timeline">
+                {record.decisions.map((entry) => {
+                  const stopped = entry.action === "reject" || entry.action === "cancel";
+                  const marker = stopped
+                    ? "reject"
+                    : entry.action === "hold"
+                      ? "return"
+                      : "approve";
+                  const Icon = stopped
+                    ? X
+                    : entry.action === "hold"
+                      ? Pause
+                      : entry.action === "admit"
+                        ? Truck
+                        : Check;
+                  return (
+                    <li key={entry.action}>
+                      <span className="permit-timeline-marker" data-action={marker}>
+                        <Icon size={15} aria-hidden="true" />
+                      </span>
+                      <div className="permit-timeline-entry">
+                        <strong>
+                          {entry.intervention && entry.action === "cancel"
+                            ? "Cancelled after approval"
+                            : entry.intervention && entry.action === "reject"
+                              ? "Rejected after approval"
+                              : decisionLabels[entry.action]}
+                        </strong>
+                        <p className="dw-caption">
+                          {entry.actorName}
+                          {entry.intervention ? " · " + entry.intervention.roleName : ""} ·{" "}
+                          <time dateTime={entry.at}>{vehicleTime(entry.at, record.zone)}</time>
+                        </p>
+                        {entry.reason && <p className="whitespace-pre-wrap">{entry.reason}</p>}
+                        {entry.intervention?.photo && (
+                          <WorksitePhotoPreview
+                            label="Issue photo"
+                            photo={entry.intervention.photo}
+                          />
+                        )}
+                        {entry.intervention?.photoUnavailable && <p>Issue photo unavailable.</p>}
+                      </div>
+                    </li>
+                  );
+                })}
+              </ol>
+            </section>
+          )}
+          {!!record.interventionActions.length && (
+            <section className="permit-detail-card" aria-label="Vehicle intervention">
+              <h2>Vehicle intervention</h2>
+              <PermitInterventionActions
+                actions={record.interventionActions.filter((choice) => choice !== "disposition")}
+                busy={busy}
+                holdDescription="Place the permit on hold to block entry and pause the linked work while you document the issue."
+                reasonLimit={1500}
+                onSubmit={send}
+              />
+              {record.interventionActions.includes("disposition") && (
+                <form
+                  className="grid gap-2"
+                  onSubmit={(event) => {
+                    event.preventDefault();
+                    if (disposition.trim()) send("disposition", { reason: disposition.trim() });
+                  }}
+                >
+                  <label className="grid gap-1">
+                    Gate disposition
+                    <textarea
+                      className="dw-control"
+                      required
+                      maxLength={1500}
+                      value={disposition}
+                      onChange={(event) => setDisposition(event.target.value)}
+                    />
+                  </label>
+                  <Button
+                    type="submit"
+                    className="justify-self-start"
+                    disabled={busy || !disposition.trim()}
+                  >
+                    Record gate disposition
+                  </Button>
+                </form>
+              )}
+            </section>
+          )}
+        </div>
+      </div>
+    </>
   );
 }
 
@@ -795,12 +417,14 @@ export function VehicleEntryScreen({
   employeeId,
   back,
   saved,
+  onDecision,
 }: {
   id: string;
   queue: Queue;
   employeeId: string;
   back: () => void;
-  saved: () => void;
+  saved: (action: "save" | "submit", id: string) => void;
+  onDecision?: (action: Exclude<Action, "save" | "submit">) => void;
 }) {
   const createdId = useMemo(() => crypto.randomUUID(), []);
   const [record, setRecord] = useState<Record>();
@@ -851,17 +475,20 @@ export function VehicleEntryScreen({
       if (response.status !== 200) throw new Error(response.data.title);
       pending.current = undefined;
       if (action === "save" || action === "submit") {
-        saved();
+        saved(action, response.data.id);
         return;
       }
+      onDecision?.(action);
       setNotice(
-        action === "admit"
-          ? "Vehicle admission recorded."
-          : action === "approve"
-            ? "Approved and sent to Security."
-            : action === "verify"
-              ? "Verified and sent to Safety."
-              : "Vehicle entry rejected.",
+        {
+          admit: "Vehicle admission recorded.",
+          approve: "Approved and sent to Security.",
+          verify: "Verified and sent to Safety.",
+          cancel: "Vehicle permit cancelled.",
+          reject: "Vehicle entry rejected.",
+          hold: "Vehicle permit placed on hold.",
+          disposition: "Gate disposition recorded.",
+        }[action],
       );
       setRetry((value) => value + 1);
     } catch (failure) {
@@ -871,6 +498,37 @@ export function VehicleEntryScreen({
     } finally {
       setBusy(false);
     }
+  }
+
+  if (id === "new" || (record?.status === "draft" && record.content)) {
+    return (
+      <VehicleRequest
+        initial={record?.content ?? blankDraft}
+        busy={busy}
+        error={writeError}
+        backLabel={queueLabel(queue)}
+        back={back}
+        send={(action, draft) => void send(action, { draft })}
+      />
+    );
+  }
+
+  if (record?.action === "verify" && record.content) {
+    return (
+      <ArrivalVerification
+        record={record}
+        key={record.version}
+        initial={record.content.arrival}
+        busy={busy}
+        error={writeError}
+        backLabel={queueLabel(queue)}
+        back={back}
+        warnings={<VehicleWarnings record={record} />}
+        linkedWork={<LinkedWork record={record} queue={queue} />}
+        verify={(arrival) => void send("verify", { arrival })}
+        decline={(action, reason) => void send(action, { reason })}
+      />
+    );
   }
 
   return (
@@ -894,13 +552,6 @@ export function VehicleEntryScreen({
       )}
       {writeError && <Message kind="error">{writeError}</Message>}
       {notice && <Message kind="success">{notice}</Message>}
-      {(id === "new" || (record?.status === "draft" && record.content)) && (
-        <VehicleEditor
-          initial={record?.content ?? blankDraft}
-          busy={busy}
-          send={(action, draft) => void send(action, { draft })}
-        />
-      )}
       {record && record.status !== "draft" && (
         <VehicleReview
           key={record.version}
@@ -922,11 +573,17 @@ export function VehicleWorkStatus({
 }: {
   vehicle: NonNullable<import("@ptw/api-client").ReadDailyPermit200["vehicle"]> | undefined;
   queue: Queue;
-  work: { id: string; revision: number };
+  work: { id: string; revision: number; vehicleWorkBlocked?: boolean };
 }) {
   return (
     <section className="permit-detail-card grid gap-2" aria-label="Vehicle entry">
       <h2>Vehicle entry</h2>
+      {work.vehicleWorkBlocked && (
+        <Message kind="warning">
+          Vehicle intervention has put this work on hold. Work can proceed once a replacement
+          vehicle is admitted and the work permit is still valid.
+        </Message>
+      )}
       {vehicle ? (
         <>
           <div>

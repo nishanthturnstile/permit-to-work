@@ -15,32 +15,36 @@ Open [Action Inbox in the development gallery](http://127.0.0.1:5173/design-syst
 
 ### My Requests
 
-Use these groups in order. A record appears once. Omit empty groups when other content exists.
+Use a single list for Daily Work and Vehicle Entry. Select a request status above the list and show the count in each view. Start in **Needs action** when the requester has an action available, then prefer **In progress**. Open **Drafts** or **History** when those are the only populated views.
+
+Search across statuses by job, permit number or vehicle registration. The requester can narrow the results by status or permit type. Put the permit type on the row alongside the location and keep the record's actual state visible. Preserve the search, type, view and page when returning from a request.
 
 | Group | Membership and order | Row emphasis |
 | --- | --- | --- |
-| **Needs your action** | Returned requests the requester can edit, then elapsed issued permits or legacy holds the requester can close. Newest returned first. For elapsed permits, show the oldest elapsed window first. | **Edit and resubmit** or **Close if work is complete** as a text cue. The whole row opens detail. |
-| **In progress** | Submitted requests awaiting review and issued permits with a current or future approved window. Include visible returned, elapsed or held records here when the requester lacks the required action permission. Show newest activity first. | Name the review stage, window or restriction. Pending requests whose requested window elapsed remain pending and retain the elapsed label. |
+| **Needs action** | Returned requests the requester can edit, then elapsed issued permits or legacy holds the requester can close. Newest returned first. For elapsed permits, show the oldest elapsed window first. | **Edit and resubmit** or **Close if work is complete** as a text cue. The whole row opens detail. |
+| **In progress** | Submitted requests awaiting review and issued permits with a current or future approved window. Include visible returned, elapsed or held records here when the requester lacks the required action permission. Include Vehicle Entry submissions through admission, and any vehicle with gate disposition outstanding. Show newest activity first. | Name the review stage or restriction. Pending requests whose requested window elapsed remain pending and retain the elapsed label. |
 | **Drafts** | Never-submitted drafts, newest saved first. A returned draft with a visible submitted record appears once under that submission. If only the returned draft is visible, label it **Returned draft** and place it under **Needs your action** when editable or **Drafts** when read-only. | **Continue draft** where useful, and last saved date and time. Use **Untitled work** when there is no description. |
-| **History** | Closed and rejected submissions, newest activity first. Use a disclosure with a 48 px target, collapsed on initial entry. When history is the only populated group, open it initially. | State, permit identity and event date. Open the read-only record for attribution and reasons. |
+| **History** | Closed, rejected, revoked and cancelled submissions, newest activity first. Keep records with gate disposition outstanding in **In progress**. | State, permit identity and event date. Open the read-only record for attribution and reasons. |
 
-Use current authorized capability to decide what belongs under **Needs your action**. For an issued request inside its approved window, offer closure in detail when available and keep the item under **In progress**. For an issued request with an elapsed window, make the elapsed state visible wherever the request is listed. The elapsed window and the recorded closure are independent states.
+Use current authorized capability to decide what belongs under **Needs action**. For an issued request inside its approved window, offer closure in detail when available and keep the item under **In progress**. For an issued request with an elapsed window, make the elapsed state visible wherever the request is listed. The elapsed window and the recorded closure are independent states.
 
 The list supplies `canEditReturned` and `canClose` for the latest revision in My Requests. The server rechecks authority against the exact revision when the user acts. [Permit list contract](../../apps/api/src/daily-permit-list.ts) · [Permit detail contract](../../apps/api/src/daily-approvals.ts)
 
-The inbox API reads all groups from one snapshot and orders the authorized result set before pagination. Each request group pages independently. Editable returned drafts follow the same action ordering and pagination as returned submissions. Section totals cover the full authorized group, including unloaded pages. [My Work and Register workflow](../implementation-plans/my-work-and-register.md)
+The requests API reads the counts and selected view from one snapshot. It combines both permit types before ordering and paging in groups of five. Editable returned drafts follow the same action ordering as returned submissions. Counts cover all matching records the requester can see, including unloaded pages. [My Work and Register workflow](../implementation-plans/my-work-and-register.md)
 
 ### My Work
 
-Keep assigned reviews at the top with a count. Show **Review history** below the queue as a disclosure and link to it from the assigned section when both groups have items. Each history row pairs the reviewer’s decision with the status of the submission they reviewed. After a decision, open the history and return focus to the reviewed permit. Search applies to both groups. Each group has its own count and shows eight permits per page.
+Use one list for Daily Work reviews and Vehicle Entry tasks. Open **Assigned** when there are actionable items, then **Needs attention** or **Review history** when those are the only available views. Show counts for each view and five permits per page. Search covers all three views. After a review decision, open the history and return focus to the reviewed permit.
 
-Use the same row anatomy. Show assigned Area Owner and Safety reviews with the stage named. Put actionable reviews first, sorted by earliest review cutoff. Use a **Needs attention** group for assigned items with an elapsed review window or a known coverage or evidence blocker, with a specific explanation. A blocked record can remain readable for context. The detail action set comes from the server.
+Name the review stage or gate action and show the earliest deadlines first. Put elapsed review windows, missing approval coverage, holds and outstanding gate disposition in **Needs attention** when they are in the user's queue. A blocked record remains readable for context. The detail action set comes from the server.
 
 Use a search field with a visible label and a **Filters** button. Open filters in a sheet so the queue keeps its place. Stage plant, area and task changes until **Apply filters**. Results and out-of-scope cases follow the existing assignment rules.
 
 ### Register
 
-Use a status-led list with the full approved work window and the named plant, area and work unit where available. Keep **Open permits** as the employee default. **All issued** includes closed records. Preserve elapsed issued permits and legacy holds in Open permits until closure. Place Search and **Filters** in one row. The filter sheet holds Status, Permit type when Vehicle Entry is enabled, and the plant, area, contractor and work-window fields. The Company Admin Register follows its separate company-wide read-only scope.
+Use one status-led list for both permit types, with the work or entry window and the available location details. Start employees in **Open permits**, with quick views for **On hold**, **History**, and **All permits**. Open permits includes elapsed permits and holds that remain open. The Company Admin Register starts in **All submissions** and offers **Pending**, **Open permits**, and **History** within its company-wide read-only scope.
+
+Search by job, permit number, or vehicle registration. Place Search and **Filters** in one row. The filter sheet holds Status, Permit type when Vehicle Entry is enabled, and the plant, area, contractor and work-window fields. Preserve the filters, page and focused row when returning from a record.
 
 ## Row anatomy
 

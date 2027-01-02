@@ -12,8 +12,6 @@ import {
   ArrowLeft,
   CalendarClock,
   Check,
-  ChevronRight,
-  ClipboardList,
   Download,
   Gavel,
   History,
@@ -24,32 +22,36 @@ import {
 } from "lucide-react";
 import {
   decideDailyPermit,
-  listDailyPermits,
+  listPermitQueue,
   readDailyPermit,
-  readRequestInbox,
+  listPermitRequests,
   type DecideDailyPermitBody,
   type ListDailyPermits200,
+  type ListPermitQueue200 as BrowseQueue,
   type ListDailyPermitsParams,
   type ReadDailyPermit200 as Permit,
-  type ReadRequestInbox200 as RequestInbox,
+  type ListPermitRequests200 as RequestInbox,
 } from "@ptw/api-client";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Message } from "@/components/message";
-import {
-  PermitInboxEmpty,
-  PermitInboxRow,
-  PermitInboxSection,
-  PermitReviewHistory,
-  PermitStatusTag,
-} from "@/components/permit-inbox";
+import { PermitInboxRow } from "@/components/permit-inbox";
 import { permitStatus, permitStatusLabels as labels } from "./permit-status";
 import { DailyReview } from "./daily-review";
 import { dailySafety } from "./daily-safety";
 import { WorksiteCamera, WorksitePhotoPreview } from "./worksite-camera";
 import { PermitListFilters, type PermitFilters } from "./permit-list-filters";
 import { DailyPermitClosure } from "./daily-permit-closure";
-import { VehicleEntryScreen, VehicleQueue, VehicleWorkStatus } from "./vehicle-entry";
+import { DailyPermitIntervention } from "./daily-permit-intervention";
+import {
+  VehicleEntryScreen,
+  VehicleWorkStatus,
+  vehicleStatus,
+  vehicleActionLabel,
+} from "./vehicle-entry";
+import { vehicleTime } from "./vehicle-form";
+import { MyRequests, type RequestType, type RequestView } from "./my-requests";
+import { PermitQueueViews } from "./permit-queue-views";
 import "./daily-permit.css";
 import "./permit-detail.css";
 
@@ -57,11 +59,33 @@ type Summary = ListDailyPermits200["permits"][number];
 type PermitKey = Pick<Summary, "id" | "revision">;
 type QueuePosition = { id: string; top: number };
 type Filters = PermitFilters;
-const registerDefaults: Filters = { status: "open" };
 const emptyFilters: Filters = {};
-const requestGroups = ["action", "progress", "history"] as const;
-type RequestGroup = (typeof requestGroups)[number];
-const firstRequestPages = { action: 1, progress: 1, history: 1 };
+type BrowseView = BrowseQueue["view"];
+const workViews: { view: BrowseView; label: string }[] = [
+  { view: "assigned", label: "Assigned" },
+  { view: "attention", label: "Needs attention" },
+  { view: "reviewed", label: "Review history" },
+];
+const registerViews: { view: BrowseView; label: string }[] = [
+  { view: "open", label: "Open permits" },
+  { view: "held", label: "On hold" },
+  { view: "history", label: "History" },
+  { view: "all", label: "All permits" },
+];
+const companyViews: { view: BrowseView; label: string }[] = [
+  { view: "all", label: "All submissions" },
+  { view: "pending", label: "Pending" },
+  { view: "open", label: "Open permits" },
+  { view: "history", label: "History" },
+];
+type RequestCriteria = {
+  q: string;
+  page: number;
+  permitType?: RequestType;
+  view?: RequestView;
+  searchView?: RequestView;
+};
+const firstRequestCriteria: RequestCriteria = { q: "", page: 1 };
 const wideWorkspace = () => window.matchMedia("(min-width: 82rem)");
 function subscribeToWorkspaceWidth(update: () => void) {
   const query = wideWorkspace();
@@ -82,7 +106,9 @@ function focusedInboxRow() {
 function focusInboxRow(id: string) {
   const target =
     document.getElementById(id) ??
-    document.querySelector<HTMLElement>(".permit-inbox-band, .permit-main h1");
+    document.querySelector<HTMLElement>(
+      ".permit-queue-result-heading h2, .permit-inbox-band, .permit-main h1",
+    );
   target?.focus({ preventScroll: true });
   target?.scrollIntoView({ block: "nearest" });
 }
@@ -124,7 +150,7 @@ function PermitPdfButton({
         throw new Error("Your workspace access changed.");
       await downloadPermitPdf(
         response.data,
-        statusText(response.data, response.data.windowElapsed),
+        displayedPermitStatus(response.data, response.data.windowElapsed).label,
         labels,
       );
     } catch (failure) {
@@ -153,59 +179,18 @@ function PermitPdfButton({
     </>
   );
 }
-function statusText(permit: Summary, cutoffReached: boolean) {
-  return permitStatus(permit.status, permit.windowElapsed || cutoffReached).label;
+function displayedPermitStatus(permit: Summary, cutoffReached: boolean) {
+  if (permit.status === "approved" && permit.vehicleWorkBlocked)
+    return { ...permitStatus("held"), label: "On hold · Vehicle entry" };
+  return permitStatus(permit.status, permit.windowElapsed || cutoffReached);
 }
 
 function plantDate(value: string, zone: string) {
   return new Intl.DateTimeFormat("en-IN", {
-    timeZone: zone,
+    timeZone: zone || undefined,
     dateStyle: "medium",
     timeStyle: "short",
   }).format(new Date(value));
-}
-
-function PermitPages({
-  label,
-  shownPage,
-  hasMore,
-  requestedPage,
-  onPage,
-  total,
-  size,
-}: {
-  label: string;
-  shownPage: number;
-  hasMore: boolean;
-  requestedPage: number;
-  onPage: (next: number) => void;
-  total?: number;
-  size?: number;
-}) {
-  if (shownPage === 1 && !hasMore) return null;
-  const pageLabel =
-    size && total
-      ? `${(shownPage - 1) * size + 1}–${Math.min(total, shownPage * size)} of ${total}`
-      : `Page ${shownPage}`;
-  return (
-    <nav aria-label={label} className="permit-list-pages permit-inbox-pages">
-      <Button
-        variant="outline"
-        disabled={shownPage === 1 || requestedPage !== shownPage}
-        onClick={() => onPage(shownPage - 1)}
-      >
-        Previous
-      </Button>
-      <span aria-live="polite">{pageLabel}</span>
-      <Button
-        variant="outline"
-        disabled={!hasMore || requestedPage !== shownPage}
-        onClick={() => onPage(shownPage + 1)}
-      >
-        Next
-      </Button>
-    </nav>
-  );
 }
 
 export function DailyPermitRecords({
@@ -218,9 +203,9 @@ export function DailyPermitRecords({
   intro,
   editor,
   editorOrigin,
+  editorResult,
   empty,
   openDraft,
-  canReview,
   vehicleEntry,
 }: {
   queue: ListDailyPermitsParams["queue"];
@@ -232,53 +217,53 @@ export function DailyPermitRecords({
   intro?: ReactNode;
   editor?: ReactNode;
   editorOrigin?: QueuePosition;
+  editorResult?: "drafts" | "progress";
   empty?: ReactNode;
   openDraft?: (id: string, source?: HTMLButtonElement) => void;
-  canReview?: boolean;
   vehicleEntry?: boolean;
 }) {
   const companyRegister = queue === "company-register";
   const browse = queue !== "my-requests";
-  const defaults = queue === "register" ? registerDefaults : emptyFilters;
+  const work = queue === "my-work";
   const navigate = useNavigate({ from: "/workspace" });
   const {
     permit: linkedId,
     revision: linkedRevision,
     vehicle,
     fromVehicle,
+    requestView: initialRequestView,
   } = useLocation().search as {
     permit?: string;
     revision?: number;
     vehicle?: string;
     fromVehicle?: string;
+    requestView?: RequestView;
   };
   const vehicleId = vehicleEntry ? vehicle : undefined;
   const hash = companyRegister ? "register" : queue;
-  const openVehicle = (id: string) => void navigate({ hash, search: { vehicle: id } });
+  const openVehicle = (id: string) =>
+    void navigate({ hash, search: { vehicle: id }, resetScroll: false });
   const wide = useSyncExternalStore(subscribeToWorkspaceWidth, hasWideWorkspace);
   const split = wide && browse;
   const recordHeading = useRef<HTMLHeadingElement>(null);
-  const assignedHeading = useRef<HTMLHeadingElement>(null);
-  const reviewHistoryHeading = useRef<HTMLElement>(null);
+  const requestHeading = useRef<HTMLHeadingElement>(null);
   const listPosition = useRef<QueuePosition>(undefined);
   const refreshFocus = useRef<string>(undefined);
   const editorOpen = !!editor;
   const generation = useRef(0);
-  const [list, setList] = useState<ListDailyPermits200>();
-  const showReviewHistory = queue === "my-work" && !!canReview;
-  const [reviewPage, setReviewPage] = useState(1);
-  const [reviewHistoryOpen, setReviewHistoryOpen] = useState<boolean>();
+  const [list, setList] = useState<BrowseQueue>();
+  const [browseView, setBrowseView] = useState<BrowseView>();
   const [inbox, setInbox] = useState<RequestInbox>();
-  const [requestPages, setRequestPages] = useState(firstRequestPages);
-  const [historyOpen, setHistoryOpen] = useState<boolean>();
-  const [facets, setFacets] = useState<ListDailyPermits200>();
+  const [criteria, setCriteria] = useState<RequestCriteria>(() => ({
+    ...firstRequestCriteria,
+    view: initialRequestView,
+  }));
+  const requestView = criteria.q.trim() ? (criteria.searchView ?? "all") : criteria.view;
+  const requestType = vehicleEntry ? criteria.permitType : undefined;
+  const [facets, setFacets] = useState<Pick<BrowseQueue, "plants" | "areas">>();
   const [requestSelection, setRequestSelection] = useState<PermitKey>();
   const [record, setRecord] = useState<Permit>();
-  const [filters, setFilters] = useState<Filters>(defaults);
-  const [appliedFilters, setAppliedFilters] = useState<Filters>(defaults);
-  const { permitType, ...vehicleFilters } = appliedFilters;
-  const browseVehicles = vehicleEntry && permitType !== "daily";
-  const vehiclesOnly = !!vehicleEntry && permitType === "vehicle";
+  const [filters, setFilters] = useState<Filters>(emptyFilters);
   const [page, setPage] = useState(1);
   const [listError, setListError] = useState("");
   const [recordError, setRecordError] = useState("");
@@ -299,6 +284,11 @@ export function DailyPermitRecords({
       setRequestSelection(undefined);
       setRecord(undefined);
       setInbox(undefined);
+    } else if (editorResult && !browse) {
+      setCriteria({
+        ...firstRequestCriteria,
+        view: editorResult === "drafts" ? "drafts" : undefined,
+      });
     }
   }
   const selectedId = vehicleId
@@ -312,16 +302,22 @@ export function DailyPermitRecords({
     record?.id === selectedId && record?.revision === selectedRevision ? record : undefined;
   const cutoffReached = (permit: Summary) => Date.parse(permit.finishesAt) <= checkedThrough;
   const timeCandidates = [
-    ...(list?.permits ?? []),
-    ...(inbox?.action.records.flatMap((row) => (row.kind === "permit" ? [row.permit] : [])) ?? []),
-    ...(inbox?.progress.permits ?? []),
-    ...(inbox?.history.permits ?? []),
+    ...(list?.records.flatMap((row) => (row.kind === "permit" ? [row.permit] : [])) ?? []),
+    ...(inbox?.records.flatMap((row) => (row.kind === "permit" ? [row.permit] : [])) ?? []),
     ...(shownRecord ? [shownRecord] : []),
   ]
     .filter(({ status }) => status === "approved" || status === "area_owner" || status === "safety")
     .map(({ finishesAt }) => Date.parse(finishesAt))
     .filter((time) => time > checkedThrough);
-  const boundary = Math.min(...timeCandidates);
+  const vehicleCutoffs =
+    list?.records
+      .flatMap((row) =>
+        row.kind === "vehicle" && row.view !== "reviewed" && row.vehicle.window
+          ? [Date.parse(row.vehicle.window.finish)]
+          : [],
+      )
+      .filter((time) => time > checkedThrough) ?? [];
+  const boundary = Math.min(...timeCandidates, ...vehicleCutoffs);
   useEffect(() => {
     if (!reachable || !clock || !Number.isFinite(boundary)) return;
     const delay = boundary - clock.server - (performance.now() - clock.observed);
@@ -348,92 +344,63 @@ export function DailyPermitRecords({
   }, [clock, reachable]);
 
   useEffect(() => {
-    if (filters === appliedFilters) return;
-    const timer = window.setTimeout(() => {
-      setList(undefined);
-      setAppliedFilters(filters);
-      setPage(1);
-      setReviewPage(1);
-      setReviewHistoryOpen(undefined);
-    }, 220);
-    return () => window.clearTimeout(timer);
-  }, [appliedFilters, filters]);
-
-  useEffect(() => {
-    if (!browse || !reachable || editorOpen || (selected && !split)) return;
+    if (queue === "my-requests" || !reachable || editorOpen || vehicleId || (selected && !split))
+      return;
     const abort = new AbortController();
-    const observed = performance.now();
     const readGeneration = generation.current;
-    const { permitType: _, ...dailyFilters } = appliedFilters;
-    listDailyPermits(
-      {
-        queue,
-        page: String(page),
-        reviewPage: showReviewHistory ? String(reviewPage) : undefined,
-        ...dailyFilters,
-      },
-      { signal: abort.signal },
-    )
-      .then((response) => {
-        if (abort.signal.aborted || generation.current !== readGeneration) return;
-        if (response.status === 200 && response.data.employeeId === employeeId) {
-          const focused = focusedInboxRow();
-          const moved =
-            focused && !response.data.permits.some((permit) => rowId(permit.id) === focused)
-              ? response.data.reviewHistory?.permits.find((permit) => rowId(permit.id) === focused)
-              : undefined;
-          if (moved) setReviewHistoryOpen(true);
-          refreshFocus.current = moved ? reviewedRowId(moved) : focused;
-          setList(response.data);
-          if (response.data.page && response.data.page !== page) setPage(response.data.page);
-          if (response.data.reviewHistory && response.data.reviewHistory.page !== reviewPage)
-            setReviewPage(response.data.reviewHistory.page);
-          if (response.data.permits[0]) {
-            const server = Date.parse(response.data.permits[0].serverTime);
-            setClock({ server, observed });
-            setCheckedThrough((value) => Math.max(value, server));
-          }
-          setFacets(response.data);
+    const timer = window.setTimeout(() => {
+      const observed = performance.now();
+      listPermitQueue(
+        {
+          ...filters,
+          permitType: vehicleEntry ? filters.permitType : undefined,
+          queue,
+          view: browseView,
+          page: String(page),
+        },
+        { signal: abort.signal },
+      )
+        .then((response) => {
+          if (abort.signal.aborted || generation.current !== readGeneration) return;
+          if (response.status !== 200) throw new Error(response.data.title);
+          if (response.data.employeeId !== employeeId)
+            throw new Error("Your workspace access changed.");
+          const data = response.data;
+          refreshFocus.current = focusedInboxRow();
+          setList(data);
+          setFacets(data);
           setListError("");
-          setFilters((current) => {
-            const plantMissing =
-              current.plantId &&
-              !response.data.plants.some((plant) => plant.id === current.plantId);
-            const areaMissing =
-              current.areaId && !response.data.areas.some((area) => area.id === current.areaId);
-            if (plantMissing) return { ...current, plantId: undefined, areaId: undefined };
-            if (areaMissing) return { ...current, areaId: undefined };
-            return current;
-          });
-        } else {
+          if (data.page !== page) setPage(data.page);
+          const server = Date.parse(data.serverTime);
+          setClock({ server, observed });
+          setCheckedThrough((value) => Math.max(value, server));
+        })
+        .catch((error: unknown) => {
+          if (abort.signal.aborted || generation.current !== readGeneration) return;
           setList(undefined);
-          if (response.status === 200 || response.status === 401 || response.status === 403)
-            setFacets(undefined);
+          setFacets(undefined);
           setListError(
-            response.status === 200 ? "Your workspace access changed." : response.data.title,
+            error instanceof Error ? error.message : "Could not load the permit records.",
           );
-        }
-      })
-      .catch(() => {
-        if (!abort.signal.aborted && generation.current === readGeneration) {
-          setList(undefined);
-          setListError("Could not load the permit records.");
-        }
-      });
-    return () => abort.abort();
+        });
+    }, 160);
+    return () => {
+      window.clearTimeout(timer);
+      abort.abort();
+    };
   }, [
-    appliedFilters,
-    browse,
+    browseView,
     editorOpen,
     employeeId,
+    filters,
     page,
     queue,
     reachable,
     refresh,
-    reviewPage,
     selected,
-    showReviewHistory,
     split,
+    vehicleEntry,
+    vehicleId,
     verifiedAt,
   ]);
 
@@ -442,49 +409,61 @@ export function DailyPermitRecords({
   }, [editorOpen, editorOrigin]);
 
   useEffect(() => {
-    if (browse || !reachable || selected || editorOpen) return;
+    if (browse || !reachable || selected || vehicleId || editorOpen) return;
     const abort = new AbortController();
-    const observed = performance.now();
     const readGeneration = generation.current;
-    readRequestInbox(
-      {
-        action: String(requestPages.action),
-        progress: String(requestPages.progress),
-        history: String(requestPages.history),
-      },
-      { signal: abort.signal },
-    )
-      .then((response) => {
-        if (abort.signal.aborted || generation.current !== readGeneration) return;
-        if (response.status !== 200) throw new Error(response.data.title);
-        if (response.data.employeeId !== employeeId)
-          throw new Error("Your workspace access changed.");
-        const data = response.data;
-        const focused = focusedInboxRow();
-        refreshFocus.current = focused;
-        if (focused && data.history.permits.some((permit) => rowId(permit.id) === focused)) {
-          setHistoryOpen(true);
-        }
-        setInbox(data);
-        setListError("");
-        if (requestGroups.some((group) => requestPages[group] !== data[group].page)) {
-          setRequestPages({
-            action: data.action.page,
-            progress: data.progress.page,
-            history: data.history.page,
-          });
-        }
-        const server = Date.parse(data.serverTime);
-        setClock({ server, observed });
-        setCheckedThrough((value) => Math.max(value, server));
-      })
-      .catch((error: unknown) => {
-        if (abort.signal.aborted || generation.current !== readGeneration) return;
-        setInbox(undefined);
-        setListError(error instanceof Error ? error.message : "Could not load the permit records.");
-      });
-    return () => abort.abort();
-  }, [browse, editorOpen, employeeId, reachable, refresh, requestPages, selected, verifiedAt]);
+    const timer = window.setTimeout(() => {
+      const observed = performance.now();
+      listPermitRequests(
+        {
+          view: requestView,
+          q: criteria.q.trim() || undefined,
+          permitType: requestType,
+          page: String(criteria.page),
+        },
+        { signal: abort.signal },
+      )
+        .then((response) => {
+          if (abort.signal.aborted || generation.current !== readGeneration) return;
+          if (response.status !== 200) throw new Error(response.data.title);
+          if (response.data.employeeId !== employeeId)
+            throw new Error("Your workspace access changed.");
+          const data = response.data;
+          refreshFocus.current = focusedInboxRow();
+          setInbox(data);
+          setListError("");
+          if (data.page !== criteria.page)
+            setCriteria((current) => ({ ...current, page: data.page }));
+          const server = Date.parse(data.serverTime);
+          setClock({ server, observed });
+          setCheckedThrough((value) => Math.max(value, server));
+        })
+        .catch((error: unknown) => {
+          if (abort.signal.aborted || generation.current !== readGeneration) return;
+          setInbox(undefined);
+          setListError(
+            error instanceof Error ? error.message : "Could not load the permit records.",
+          );
+        });
+    }, 160);
+    return () => {
+      window.clearTimeout(timer);
+      abort.abort();
+    };
+  }, [
+    browse,
+    criteria.page,
+    criteria.q,
+    editorOpen,
+    employeeId,
+    reachable,
+    refresh,
+    requestType,
+    requestView,
+    selected,
+    vehicleId,
+    verifiedAt,
+  ]);
 
   useEffect(() => {
     if (!reachable || editorOpen || !selectedId || !selectedRevision) return;
@@ -544,7 +523,7 @@ export function DailyPermitRecords({
   }, [inbox, list]);
 
   useEffect(() => {
-    if (editorOpen || !(browse ? list : inbox) || !listPosition.current) return;
+    if (editorOpen || vehicleId || !(browse ? list : inbox) || !listPosition.current) return;
     const position = listPosition.current;
     const trigger = document.getElementById(position.id);
     if (selected && !trigger?.matches(".permit-new-request")) return;
@@ -555,13 +534,14 @@ export function DailyPermitRecords({
       focusInboxRow(position.id);
     });
     return () => window.cancelAnimationFrame(frame);
-  }, [browse, editorOpen, headingAction, inbox, list, openDraft, selected]);
+  }, [browse, editorOpen, headingAction, inbox, list, openDraft, selected, vehicleId]);
 
   function select(next?: PermitKey, originId?: string) {
     if (next && next.id === selectedId && next.revision === selectedRevision) return;
     if (next && !selected)
       listPosition.current = { id: originId ?? rowId(next.id), top: window.scrollY };
     if (next && !split) window.scrollTo(0, 0);
+    if (next && !browse) setInbox(undefined);
     setRecord(undefined);
     setRecordError("");
     if (browse || linkedId) {
@@ -576,22 +556,44 @@ export function DailyPermitRecords({
   }
 
   function updateFilters(changes: Partial<Filters>) {
+    if (
+      (changes.q !== undefined && changes.q !== filters.q) ||
+      ("status" in changes && changes.status !== filters.status)
+    )
+      setBrowseView(undefined);
     setFilters((current) => ({ ...current, ...changes }));
+    setList(undefined);
+    setListError("");
+    setPage(1);
+  }
+
+  function chooseBrowseView(view: BrowseView) {
+    if (view === (list?.view ?? browseView)) return;
+    setBrowseView(view);
+    setList(undefined);
+    setListError("");
+    setFilters((current) => (current.status ? { ...current, status: undefined } : current));
+    setPage(1);
   }
 
   function retry() {
     setRefresh((value) => value + 1);
   }
-  const filtered = Object.entries(appliedFilters).some(
-    ([key, value]) => value && value !== defaults[key as keyof Filters],
-  );
-  function permitRow(permit: Summary, group?: RequestGroup | "reviewed") {
+
+  function permitRow(permit: Summary, group?: RequestView | "reviewed") {
     const elapsed = permit.windowElapsed || cutoffReached(permit);
-    const place = [permit.plant, permit.area, permit.unit, permit.spot].filter(Boolean).join(" / ");
+    const place = [
+      "Daily Work",
+      permit.plant,
+      permit.area,
+      ...(browse ? [permit.unit, permit.spot] : []),
+    ]
+      .filter(Boolean)
+      .join(" · ");
     const reviewed = group === "reviewed";
     const id = reviewed ? reviewedRowId(permit) : rowId(permit.id);
     const next =
-      queue === "my-work" && !reviewed
+      work && !reviewed
         ? elapsed || permit.coverageNeeded
           ? "Review available actions"
           : "Your review is needed"
@@ -603,12 +605,12 @@ export function DailyPermitRecords({
               : undefined
           : undefined;
     return (
-      <li key={permit.id}>
+      <li key={id}>
         <PermitInboxRow
           id={id}
           title={permit.description}
           place={place}
-          status={permitStatus(permit.status, elapsed)}
+          status={displayedPermitStatus(permit, elapsed)}
           identity={permit.number}
           aria-current={
             selectedId === permit.id && selectedRevision === permit.revision ? "true" : undefined
@@ -630,7 +632,10 @@ export function DailyPermitRecords({
               {plantDate(permit.reviewDecision.at, permit.zone)}
             </span>
           )}
-          {queue === "my-work" && !reviewed && (
+          {work && !reviewed && permit.status === "held" && (
+            <span className="permit-inbox-cue">Intervention decision needed</span>
+          )}
+          {work && !reviewed && permit.status !== "held" && (
             <span className="permit-inbox-time">
               {elapsed ? "Window ended " : "Review by "}
               {localDate(permit.finish)} · Plant time
@@ -651,11 +656,6 @@ export function DailyPermitRecords({
           {browse && queue !== "my-work" && permit.contractor && (
             <span className="permit-inbox-time">{permit.contractor}</span>
           )}
-          {!browse && group === "progress" && permit.status === "approved" && !elapsed && (
-            <span className="permit-inbox-time">
-              {localDate(permit.start)} – {localDate(permit.finish)} ({permit.zone})
-            </span>
-          )}
           {group === "progress" &&
             permit.status === "returned" &&
             permit.canEditReturned === false && (
@@ -673,308 +673,193 @@ export function DailyPermitRecords({
     );
   }
 
-  function groupPages(group: RequestGroup, label: string) {
-    const data = inbox?.[group];
-    if (!data || (data.page === 1 && !data.hasMore)) return null;
-    const shownPage = data.page;
-    return (
-      <nav aria-label={label + " result pages"} className="permit-list-pages permit-inbox-pages">
-        <Button
-          variant="outline"
-          disabled={shownPage === 1 || shownPage !== requestPages[group]}
-          onClick={() => setRequestPages({ ...requestPages, [group]: shownPage - 1 })}
-        >
-          Previous
-        </Button>
-        <span aria-live="polite">Page {shownPage}</span>
-        <Button
-          variant="outline"
-          disabled={!data.hasMore || shownPage !== requestPages[group]}
-          onClick={() => setRequestPages({ ...requestPages, [group]: shownPage + 1 })}
-        >
-          Next
-        </Button>
-      </nav>
-    );
+  function updateRequests(changes: Partial<RequestCriteria>) {
+    setInbox(undefined);
+    setListError("");
+    setCriteria((current) => ({ ...current, page: 1, ...changes }));
   }
 
-  function draftRow(draft: RequestInbox["drafts"][number], actionable: boolean) {
-    const status = permitStatus(draft.returned ? "returned_draft" : "draft");
+  function requestRow(entry: RequestInbox["records"][number]) {
+    if (entry.kind === "permit") return permitRow(entry.permit, entry.view);
+    if (entry.kind === "draft") {
+      const { draft } = entry;
+      return (
+        <li key={"draft-" + draft.id}>
+          <PermitInboxRow
+            id={rowId(draft.id)}
+            title={draft.description.trim() || "Untitled work"}
+            place={["Daily Work", draft.plant, draft.area].filter(Boolean).join(" · ")}
+            status={permitStatus(draft.returned ? "returned_draft" : "draft")}
+            identity={"Saved " + plantDate(draft.updated, draft.zone)}
+            disabled={!openDraft}
+            onClick={(event) => openDraft?.(draft.id, event.currentTarget)}
+          >
+            {entry.view === "action" && <span className="permit-inbox-cue">Edit and resubmit</span>}
+          </PermitInboxRow>
+        </li>
+      );
+    }
+    const { vehicle } = entry;
     return (
-      <li key={draft.id}>
-        <button
-          id={rowId(draft.id)}
-          type="button"
-          className="permit-inbox-row dw-draft-row"
-          data-permit-tone={status.tone}
-          disabled={!openDraft}
-          onClick={(event) => openDraft?.(draft.id, event.currentTarget)}
+      <li key={"vehicle-" + vehicle.id}>
+        <PermitInboxRow
+          id={rowId(vehicle.id)}
+          title={vehicle.title.trim() || "Untitled vehicle request"}
+          place={["Vehicle Entry", vehicle.plant, vehicle.registration].filter(Boolean).join(" · ")}
+          status={vehicleStatus(vehicle.status)}
+          identity={
+            vehicle.status === "draft"
+              ? "Saved " + plantDate(vehicle.updated, vehicle.zone)
+              : vehicle.number
+          }
+          onClick={() => {
+            setNotice("");
+            setInbox(undefined);
+            listPosition.current = { id: rowId(vehicle.id), top: window.scrollY };
+            window.scrollTo(0, 0);
+            openVehicle(vehicle.id);
+          }}
         >
-          <span className="permit-inbox-copy">
-            <strong className="permit-inbox-title">
-              {draft.description.trim() || "Untitled work"}
-            </strong>
-            <span className="permit-inbox-place">
-              {draft.plant} / {draft.area}
-            </span>
-            <span className="permit-inbox-meta">
-              <PermitStatusTag status={status} />
-              <span className="permit-inbox-time dw-draft-time">
-                Saved <time dateTime={draft.updated}>{plantDate(draft.updated, draft.zone)}</time> (
-                {draft.zone})
-              </span>
-              {actionable && <span className="permit-inbox-cue">Edit and resubmit</span>}
-            </span>
-          </span>
-          <ChevronRight aria-hidden />
-        </button>
+          {vehicle.gateDispositionPending && (
+            <span className="permit-inbox-cue">Gate disposition pending</span>
+          )}
+          {entry.view === "history" && (
+            <span className="permit-inbox-time">{plantDate(vehicle.updated, vehicle.zone)}</span>
+          )}
+        </PermitInboxRow>
       </li>
     );
   }
 
-  const action = inbox?.action;
-  const progress = inbox?.progress;
-  const history = inbox?.history;
-  const hasPriority = !!action?.records.length;
-  const hasDrafts = !!inbox?.drafts.length;
-  const hasProgress = !!progress?.permits.length;
-  const hasHistory = !!history?.permits.length;
-  const historyExpanded = historyOpen ?? (!hasPriority && !hasProgress && !hasDrafts);
-  const attention = list?.permits.filter(
-    (permit) => permit.coverageNeeded || permit.windowElapsed || cutoffReached(permit),
-  );
-  const assigned = list?.permits.filter((permit) => !attention?.includes(permit));
-  const reviewHistory = list?.reviewHistory;
-  const historyVisible =
-    reviewHistoryOpen ?? (!!reviewHistory?.permits.length && (!list?.permits.length || filtered));
-  function jumpToReviewHistory() {
-    setReviewHistoryOpen(true);
-    reviewHistoryHeading.current?.focus({ preventScroll: true });
-    reviewHistoryHeading.current?.scrollIntoView({ block: "start" });
+  function browseRow(entry: BrowseQueue["records"][number]) {
+    if (entry.kind === "permit")
+      return permitRow(entry.permit, entry.view === "reviewed" ? "reviewed" : undefined);
+    const { vehicle } = entry;
+    const history = entry.view === "reviewed";
+    const id = rowId(vehicle.id);
+    const cue = vehicle.action
+      ? vehicleActionLabel[vehicle.action]
+      : vehicle.status === "held"
+        ? "Intervention decision needed"
+        : vehicle.gateDispositionPending
+          ? "Gate disposition pending"
+          : vehicle.canCancel
+            ? "Gate decision needed"
+            : undefined;
+    return (
+      <li key={"vehicle-" + vehicle.id}>
+        <PermitInboxRow
+          id={id}
+          title={vehicle.title}
+          place={["Vehicle Entry", vehicle.plant, vehicle.registration].filter(Boolean).join(" · ")}
+          status={vehicleStatus(vehicle.status)}
+          identity={vehicle.number}
+          onClick={() => {
+            setNotice("");
+            setList(undefined);
+            listPosition.current = { id, top: window.scrollY };
+            window.scrollTo(0, 0);
+            openVehicle(vehicle.id);
+          }}
+        >
+          {!history && cue && <span className="permit-inbox-cue">{cue}</span>}
+          {!work && vehicle.contractor && (
+            <span className="permit-inbox-time">{vehicle.contractor}</span>
+          )}
+          {history && vehicle.reviewedAt && (
+            <span className="permit-inbox-time">
+              Acted {plantDate(vehicle.reviewedAt, vehicle.zone)}
+            </span>
+          )}
+          {!history && vehicle.window && (
+            <span className="permit-inbox-time">
+              {vehicle.elapsed ? "Entry window elapsed · " : ""}
+              {vehicleTime(vehicle.window.start, vehicle.zone)} –{" "}
+              {vehicleTime(vehicle.window.finish, vehicle.zone)}
+              {vehicle.zone ? " (" + vehicle.zone + ")" : ""}
+            </span>
+          )}
+        </PermitInboxRow>
+      </li>
+    );
   }
+
   const listView = (
     <div className="permit-browse-list">
       {notice && <Message kind="success">{notice}</Message>}
       {intro}
-      {browse && (
-        <PermitListFilters
-          queue={queue}
-          filters={filters}
-          results={facets}
-          update={updateFilters}
-          vehicleEntry={vehicleEntry}
-          vehicleSearch={browseVehicles}
-        />
+      {listError && (
+        <div className="grid justify-items-start gap-3">
+          <Message kind="error">{listError}</Message>
+          <Button variant="outline" onClick={retry}>
+            Retry
+          </Button>
+        </div>
       )}
-      {browseVehicles && (
-        <VehicleQueue
-          key={JSON.stringify(appliedFilters)}
-          query={{ queue, ...vehicleFilters }}
-          employeeId={employeeId}
-          verifiedAt={verifiedAt}
-          open={openVehicle}
-          showEmpty={vehiclesOnly}
-        />
-      )}
-      {!vehiclesOnly && (
-        <>
-          {listError && (
-            <div className="grid justify-items-start gap-3">
-              <Message kind="error">{listError}</Message>
-              <Button variant="outline" onClick={retry}>
-                Retry
-              </Button>
-            </div>
-          )}
-          {queue === "my-work" && list && (
-            <div className="permit-assigned-heading">
-              <h2 ref={assignedHeading} tabIndex={-1} id="assigned-reviews-title">
-                Assigned reviews {list.total !== undefined && <span>{list.total}</span>}
-              </h2>
-              {!!reviewHistory?.total && !!list.permits.length && (
-                <Button variant="ghost" size="sm" onClick={jumpToReviewHistory}>
-                  Review history <ArrowDown data-icon="inline-end" />
-                </Button>
-              )}
-            </div>
-          )}
-          {browse ? (
-            list?.permits.length ? (
-              <div className="permit-inbox">
-                {queue === "my-work" ? (
-                  <section aria-label="Assigned reviews">
-                    {!!assigned?.length && (
-                      <ul className="permit-inbox-list">
-                        {assigned.map((permit) => permitRow(permit))}
-                      </ul>
-                    )}
-                    {!!attention?.length && (
-                      <PermitInboxSection title="Needs attention">
-                        {attention.map((permit) => permitRow(permit))}
-                      </PermitInboxSection>
-                    )}
-                  </section>
-                ) : (
-                  <PermitInboxSection title="Permit results">
-                    {list.permits.map((permit) => permitRow(permit))}
-                  </PermitInboxSection>
-                )}
-              </div>
-            ) : list ? (
-              filtered || page > 1 ? (
-                <div className="grid justify-items-start gap-2">
-                  <p role="status">
-                    {queue === "my-work"
-                      ? "No assigned reviews match these filters."
-                      : "No permits match this view."}
-                  </p>
-                  <Button
-                    variant="outline"
-                    onClick={() => {
-                      setFilters(defaults);
-                      setPage(1);
-                    }}
-                  >
-                    Clear filters
-                  </Button>
-                </div>
-              ) : reviewHistory?.permits.length ? (
-                <p className="permit-work-clear">
-                  <Check aria-hidden="true" size={16} /> No reviews waiting for you
-                </p>
-              ) : queue === "register" && list.areas.length > 0 ? (
-                <PermitInboxEmpty
-                  icon={ClipboardList}
-                  title="No open permits"
-                  description="Open Filters and choose All issued to see earlier permits."
-                />
-              ) : (
-                empty
-              )
-            ) : (
-              !listError && <p role="status">Loading permit records…</p>
-            )
-          ) : (
-            <div className="permit-inbox">
-              {hasPriority && (
-                <>
-                  <PermitInboxSection title="Needs your action" count={action?.total} priority>
-                    {action?.records.map((row) =>
-                      row.kind === "draft"
-                        ? draftRow(row.draft, true)
-                        : permitRow(row.permit, "action"),
-                    )}
-                  </PermitInboxSection>
-                  {groupPages("action", "Needs your action")}
-                </>
-              )}
-              {hasProgress && (
-                <>
-                  <PermitInboxSection title="In progress" count={progress?.total}>
-                    {progress?.permits.map((permit) => permitRow(permit, "progress"))}
-                  </PermitInboxSection>
-                  {groupPages("progress", "In progress")}
-                </>
-              )}
-              {hasDrafts && (
-                <PermitInboxSection
-                  title="Drafts"
-                  count={inbox?.drafts.length}
-                  beforeRows={
-                    <div className="dw-draft-columns" aria-hidden="true">
-                      <span className="permit-inbox-copy">
-                        <span>Permit</span>
-                        <span>Work area</span>
-                        <span>Last saved · Plant time</span>
-                      </span>
-                    </div>
-                  }
-                >
-                  {inbox?.drafts.map((draft) => draftRow(draft, false))}
-                </PermitInboxSection>
-              )}
-              {hasHistory && (
-                <details
-                  open={historyExpanded}
-                  onToggle={(event) => setHistoryOpen(event.currentTarget.open)}
-                >
-                  <summary className="permit-inbox-band">
-                    History
-                    <span className="permit-inbox-count">{history?.total}</span>
-                    <ChevronRight aria-hidden />
-                  </summary>
-                  <ul className="permit-inbox-list">
-                    {history?.permits.map((permit) => permitRow(permit, "history"))}
-                  </ul>
-                  {groupPages("history", "History")}
-                </details>
-              )}
-              {!inbox && !listError && (
-                <p className="permit-inbox-feedback" role="status">
-                  Loading permit records…
-                </p>
-              )}
-              {inbox && !hasPriority && !hasProgress && !hasDrafts && !hasHistory && (
-                <div className="permit-inbox-feedback">{empty}</div>
-              )}
-            </div>
-          )}
-          {list && (
-            <PermitPages
-              label={queue === "my-work" ? "Assigned review pages" : "Permit results pages"}
-              shownPage={list.page ?? page}
-              hasMore={list.hasMore}
-              requestedPage={page}
-              onPage={(next) => {
-                if (queue === "my-work") {
-                  assignedHeading.current?.focus({ preventScroll: true });
-                  assignedHeading.current?.scrollIntoView({ block: "start" });
-                } else setList(undefined);
-                setPage(next);
-              }}
-              total={list.total}
-              size={list.pageSize}
+      {browse ? (
+        <PermitQueueViews<BrowseView>
+          result={list}
+          view={browseView}
+          views={work ? workViews : companyRegister ? companyViews : registerViews}
+          navigationLabel={work ? "My Work views" : "Register views"}
+          error={!!listError}
+          heading={requestHeading}
+          filtered={Object.values(filters).some(Boolean)}
+          empty={empty}
+          noMatches={
+            work ? "No assigned reviews match these filters." : "No permits match this view."
+          }
+          filters={
+            <PermitListFilters
+              queue={queue}
+              filters={filters}
+              results={facets}
+              update={updateFilters}
+              vehicleEntry={vehicleEntry}
+              vehicleSearch={vehicleEntry && filters.permitType !== "daily"}
             />
-          )}
-          {reviewHistory && (
-            <PermitReviewHistory
-              open={historyVisible}
-              count={reviewHistory.total}
-              summaryRef={reviewHistoryHeading}
-              onToggle={(event) => {
-                if (event.currentTarget.open !== historyVisible)
-                  setReviewHistoryOpen(event.currentTarget.open);
-              }}
-            >
-              {reviewHistory.permits.length ? (
-                <ul className="permit-inbox-list">
-                  {reviewHistory.permits.map((permit) => permitRow(permit, "reviewed"))}
-                </ul>
-              ) : (
-                <p
-                  className="permit-inbox-feedback py-3 text-sm text-muted-foreground"
-                  role="status"
-                >
-                  {filtered
-                    ? "No past reviews match these filters."
-                    : "Your recorded decisions will appear here."}
-                </p>
-              )}
-              <PermitPages
-                label="Review history pages"
-                shownPage={reviewHistory.page}
-                hasMore={reviewHistory.hasMore}
-                requestedPage={reviewPage}
-                onPage={(next) => {
-                  setReviewPage(next);
-                  jumpToReviewHistory();
-                }}
-                total={reviewHistory.total}
-                size={list?.pageSize}
-              />
-            </PermitReviewHistory>
-          )}
-        </>
+          }
+          onView={chooseBrowseView}
+          onPage={(next) => {
+            setBrowseView(list?.view);
+            setPage(next);
+            setList(undefined);
+            requestHeading.current?.focus();
+          }}
+          clearFilters={() => {
+            setFilters(emptyFilters);
+            setBrowseView(undefined);
+            setList(undefined);
+            setPage(1);
+          }}
+        >
+          {list?.records.map(browseRow)}
+        </PermitQueueViews>
+      ) : (
+        <MyRequests
+          result={inbox}
+          view={requestView}
+          search={criteria.q}
+          permitType={requestType}
+          vehicleEntry={vehicleEntry}
+          error={!!listError}
+          heading={requestHeading}
+          empty={empty}
+          onView={(view) => {
+            if (view !== (inbox?.view ?? requestView)) updateRequests({ view, searchView: view });
+          }}
+          onSearch={(q) => updateRequests({ q, searchView: undefined })}
+          onType={(permitType) => updateRequests({ permitType })}
+          onPage={(page) => {
+            updateRequests({ page, ...(inbox?.view !== "all" && { view: inbox?.view }) });
+            requestHeading.current?.focus();
+          }}
+          clearFilters={() =>
+            updateRequests({ q: "", permitType: undefined, searchView: undefined })
+          }
+        >
+          {inbox?.records.map(requestRow)}
+        </MyRequests>
       )}
     </div>
   );
@@ -993,9 +878,40 @@ export function DailyPermitRecords({
             hash,
             search: linkedId ? { permit: linkedId, revision: linkedRevision } : {},
             replace: true,
+            resetScroll: false,
           })
         }
-        saved={() => void navigate({ hash: "my-requests", search: {}, replace: true })}
+        onDecision={
+          work
+            ? (action) => {
+                setBrowseView(action === "hold" ? "attention" : "reviewed");
+                setPage(1);
+                setList(undefined);
+                listPosition.current = { id: rowId(vehicleId), top: 0 };
+              }
+            : undefined
+        }
+        saved={(action, id) => {
+          const view = action === "save" ? "drafts" : "progress";
+          if (!browse) {
+            setNotice(action === "save" ? "Draft saved" : "Submitted to Security.");
+            if (vehicleId === "new" || action === "submit") {
+              updateRequests({
+                ...firstRequestCriteria,
+                permitType: undefined,
+                searchView: undefined,
+                view,
+              });
+              listPosition.current = { id: rowId(id), top: 0 };
+            }
+          }
+          void navigate({
+            hash: "my-requests",
+            search: browse ? { requestView: view } : {},
+            replace: true,
+            resetScroll: false,
+          });
+        }}
       />
     );
   }
@@ -1086,12 +1002,24 @@ export function DailyPermitRecords({
           ) : undefined
         }
         openReturned={openDraft}
+        onIntervened={(status) => {
+          generation.current += 1;
+          if (!browse)
+            updateRequests({
+              view: status === "held" ? "progress" : "history",
+              searchView: status === "held" ? "progress" : "history",
+            });
+          setRecord((current) =>
+            current?.id === shownRecord.id && current.revision === shownRecord.revision
+              ? { ...current, status, canClose: false, interventionActions: [] }
+              : current,
+          );
+          retry();
+        }}
         onClosed={(closedAt, actorName, photo) => {
           generation.current += 1;
           setList(undefined);
-          setInbox(undefined);
-          setRequestPages((current) => ({ ...current, history: 1 }));
-          setHistoryOpen(true);
+          if (!browse) updateRequests({ view: "history", searchView: "history" });
           setRecord((current) =>
             current && current.id === shownRecord.id && current.revision === shownRecord.revision
               ? {
@@ -1112,8 +1040,8 @@ export function DailyPermitRecords({
         onDecision={(status) => {
           setNotice(outcomes[status] ?? "");
           generation.current += 1;
-          setReviewPage(1);
-          setReviewHistoryOpen(true);
+          setPage(1);
+          setBrowseView("reviewed");
           setList(undefined);
           listPosition.current = { id: reviewedRowId(shownRecord), top: 0 };
           select();
@@ -1169,6 +1097,7 @@ function PermitRecord({
   refreshEvidence,
   openReturned,
   onDecision,
+  onIntervened,
   onClosed,
 }: {
   permit: Permit;
@@ -1181,6 +1110,7 @@ function PermitRecord({
   refreshEvidence: () => void;
   openReturned?: (id: string) => void;
   onDecision: (status: Summary["status"]) => void;
+  onIntervened: (status: Summary["status"]) => void;
   onClosed: (closedAt: string, actorName: string, photo?: string) => void;
 }) {
   const { snapshot } = permit;
@@ -1246,7 +1176,7 @@ function PermitRecord({
   const start = workStamp(permit.start);
   const end = workStamp(permit.finish);
   const sameDay = start.date === end.date;
-  const state = permitStatus(permit.status, permit.windowElapsed || cutoffReached);
+  const state = displayedPermitStatus(permit, cutoffReached);
   const StateIcon = state.icon;
   const approvals = permit.decisions.filter((decision) => decision.action === "approve");
   const recordedReason = permit.decisions.find(
@@ -1313,7 +1243,9 @@ function PermitRecord({
                   <CalendarClock size={18} aria-hidden="true" />
                   <div>
                     <h3>
-                      {["approved", "legacy_hold", "closed"].includes(permit.status)
+                      {permit.decisions.some(
+                        ({ stage, action }) => stage === "safety" && action === "approve",
+                      )
                         ? "Approved work window"
                         : "Requested work window"}
                     </h3>
@@ -1393,6 +1325,9 @@ function PermitRecord({
           onClosed={onClosed}
           onRetryPhoto={refreshEvidence}
         />
+        {!connectionFallback && (
+          <DailyPermitIntervention permit={permit} onRecorded={onIntervened} />
+        )}
         {!connectionFallback && (
           <>
             <div className="permit-detail-body">
@@ -1557,7 +1492,7 @@ function PermitRecord({
                       {permit.actions.includes("approve") && stage === "safety" && (
                         <>
                           <p>Capture at least one current worksite photo for Safety approval.</p>
-                          <WorksiteCamera photos={photos} onChange={setPhotos} approval />
+                          <WorksiteCamera photos={photos} onChange={setPhotos} purpose="approval" />
                         </>
                       )}
                       {permit.actions.includes("approve") && (

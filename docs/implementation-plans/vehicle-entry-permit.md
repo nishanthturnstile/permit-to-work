@@ -37,11 +37,17 @@ Record the linked DWP revisions and derived times used at submission. If a linke
 
 | Stage | Actor and action | Result |
 | --- | --- | --- |
-| **1. Awaiting Security** | The assigned Security officer opens the permit from My Work when the vehicle arrives. Confirm the actual vehicle and driver. Fill in the details and document checks that were pending and complete the arrival checklist. | **Security verified** routes to Safety. A missing or failed required check keeps entry blocked and shows what needs attention. |
+| **1. Awaiting Security** | The assigned Security officer opens the permit from My Work when the vehicle arrives. Confirm the vehicle and driver, fill in any missing details and complete the arrival checklist. If the vehicle fails the gate checks, cancel the permit and record the reason. | **Security verified** routes to Safety. A cancellation ends the vehicle request, releases its work links for a replacement request and remains in decision history. |
 | **2. Awaiting Safety** | The eligible Safety reviewer sees the linked jobs, arrival details, verified documents, and checklist results. They approve the Vehicle Entry Permit or record why it cannot proceed. | Approval moves it to **Ready for entry**. The decision is recorded separately from each DWP's Safety approval. |
 | **3. Record admission** | Security sees both approvals and confirms entry at the gate. The system rechecks the current vehicle window, verified vehicle and driver, required checks and work authorization before committing admission. | The Vehicle Entry Permit shows **Admitted**, with officer and timestamp. Each linked DWP shows the admission status alongside its own work status and dates. |
 
 The proposed first route uses the selected officer for Security verification and sends the admission task back to Security after Safety approves. Verification and admission can occur at the same gate visit. A pending DWP can be linked during planning. Before admission, the linked work in scope must be issued and its recorded schedule must still match the review. After admission, flag the vehicle as ready for each linked, issued DWP during that DWP's own work window.
+
+### Post-approval intervention
+
+Open the Vehicle Entry Permit after Safety approval and place it on hold. Safety needs active area intervention grants covering every linked work area. Security needs an active plant intervention grant in the plant's Default Area. The hold blocks entry and puts the dependent work on hold. Record rejection or cancellation with a reason and a current issue photo. Keep the verification, Safety approval, admission and intervention history together.
+
+If the vehicle was admitted, the record keeps gate disposition outstanding. An authorized Security officer records the disposition before the system releases the linked work for a replacement request. If admission never occurred, rejection or cancellation releases those links immediately. Dependent work stays on hold until a replacement linked to the same issued work revision is admitted.
 
 ### Documents and checklist
 

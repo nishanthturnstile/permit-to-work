@@ -212,8 +212,8 @@ export const dailyPermitDecisions = pgTable("daily_permit_decisions", {
   operationId: uuid("operation_id").primaryKey(),
   permitId: uuid("permit_id").notNull(),
   revision: integer().notNull(),
-  stage: text().$type<import("../daily-approvals.js").ApprovalStage>().notNull(),
-  action: text().$type<import("../daily-approvals.js").ApprovalAction>().notNull(),
+  stage: text().$type<import("../daily-approvals.js").DecisionStage>().notNull(),
+  action: text().$type<import("../daily-approvals.js").DecisionAction>().notNull(),
   actorId: uuid("actor_id").notNull().references(() => companyUsers.id),
   decidedAt: instant("decided_at").notNull(),
   detail: jsonb().$type<import("../daily-approvals.js").DecisionDetail>().notNull(),
@@ -270,4 +270,5 @@ export const vehicleEvents = pgTable("vehicle_events", {
   occurredAt: instant("occurred_at").notNull(),
   digest: text().notNull(),
   reason: text().notNull(),
+  intervention: jsonb().$type<{ roleName: string; grantIds: string[]; photo?: string }>(),
 }, (row) => [index("vehicle_events_permit").on(row.vehicleId, row.version)]);

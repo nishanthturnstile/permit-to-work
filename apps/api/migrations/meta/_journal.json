@@ -134,6 +134,27 @@
       "when": 1798752432387,
       "tag": "0018_authentication_policy",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1798819000000,
+      "tag": "0019_daily_permit_job_fields",
+      "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1798822000000,
+      "tag": "0020_daily_permit_interventions",
+      "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1798823600000,
+      "tag": "0021_vehicle_permit_interventions",
+      "breakpoints": true
     }
   ]
 }

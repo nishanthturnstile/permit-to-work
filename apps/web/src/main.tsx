@@ -67,7 +67,11 @@ const workspaceRoute = createRoute({
       typeof search.fromVehicle === "string" && id.test(search.fromVehicle)
         ? search.fromVehicle
         : undefined;
-    return { ...work, vehicle, fromVehicle };
+    const requestView =
+      search.requestView === "drafts" || search.requestView === "progress"
+        ? search.requestView
+        : undefined;
+    return { ...work, vehicle, fromVehicle, requestView };
   },
 });
 const activationRoute = createRoute({ getParentRoute: () => rootRoute, path: "/user-activation" });

@@ -66,7 +66,18 @@ export async function activePermitGrants(db: Reader, { company, now }: Pick<Perm
 
 export const approvalPermissions = { approve: "permit.approve", return: "permit.review", reject: "permit.reject" };
 export const closablePermitStatuses = ["approved", "legacy_hold"] as const;
+export const issuedPermitStatuses = [...closablePermitStatuses, "held", "closed", "revoked", "cancelled"] as const;
+export const areaInterventionPermission = "permit.intervene_area";
+export const plantInterventionPermission = "permit.intervene_plant";
 type Grants = Awaited<ReturnType<typeof activePermitGrants>>;
+
+export function interventionCoverage(grants: Grants) {
+  return {
+    area: grants.filter(({ role }) => role.permissions.includes(areaInterventionPermission)),
+    plant: grants.filter(({ role, assignment, plantId }) =>
+      assignment.areaId === plantId && role.permissions.includes(plantInterventionPermission)),
+  };
+}
 
 export function hasPermitPermission(grants: Grants, permission: string) {
   return grants.some((grant) => grant.role.permissions.includes(permission));

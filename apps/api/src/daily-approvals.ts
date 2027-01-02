@@ -1,30 +1,36 @@
 import { createHash } from "node:crypto";
-import { and, desc, eq } from "drizzle-orm";
+import { and, desc, eq, sql } from "drizzle-orm";
 import type { FastifyInstance } from "fastify";
 import type { TypeBoxTypeProvider } from "@fastify/type-provider-typebox";
 import { Type, type Static } from "typebox";
 import { content, type DraftContent } from "./daily-draft-content.js";
 import { loadPhoto, storePhoto, storedPrefix } from "./daily-evidence.js";
 import {
-  activePermitGrants, approvalCoverage, approvalPermissions as permissions, closablePermitStatuses, hasPermitPermission as has,
+  activePermitGrants, approvalCoverage, approvalPermissions as permissions, closablePermitStatuses, hasPermitPermission as has, interventionCoverage, issuedPermitStatuses,
   missingApprovalCoverage, requesterCanEdit, requesterCanRead, type AuthorizeCompanyPermitAccess, type AuthorizePermitAccess, type PermitAccess,
 } from "./daily-permit-access.js";
 import { approvalStage as stageSchema, permitStatus as statusSchema, permitSummary as summary, permitListQuery,
-  permitList, listPermits, listRequestInbox, requestInbox, requestInboxQuery, permitNumber } from "./daily-permit-list.js";
+  permitList, listPermits, listRequestInbox, requestInbox, requestInboxQuery, permitNumber, listPermitRequests, permitRequests, permitRequestsQuery } from "./daily-permit-list.js";
+import { listPermitQueue, permitQueue, permitQueueQuery } from "./permit-queue-list.js";
 import { dailySafetyCatalog, safetyCatalog, validateSubmissionSafety } from "./daily-safety.js";
 import { lockInstallation, type Database, type Reader, type Transaction } from "./db/database.js";
-import { audit, dailyDrafts, dailyPermitRevisions, dailyPermitDecisions, dailyPermitClosures, dailyPermitNumbers, permitAreas, companyUsers } from "./db/schema.js";
+import { audit, dailyDrafts, dailyPermitRevisions, dailyPermitDecisions, dailyPermitClosures, dailyPermitNumbers, permitAreas, companyUsers, organizationUnits } from "./db/schema.js";
 import { uuidSchema } from "./license.js";
 import { dayInPlant } from "./permit-area-assignments.js";
 import { readPlant } from "./permit-areas.js";
 import { Problem, problemResponse } from "./problems.js";
 import { linkedVehicleForWork, linkedVehicleSchema } from "./vehicle-entry.js";
+import { vehicleWorkIsBlocked } from "./vehicle-work-interruption.js";
 
 
 const actionSchema = Type.Union([Type.Literal("approve"), Type.Literal("return"), Type.Literal("reject")]);
+const interventionAction = Type.Union([Type.Literal("hold"), Type.Literal("reject"), Type.Literal("cancel")]);
 export type PermitStatus = Static<typeof statusSchema>;
 export type ApprovalStage = Static<typeof stageSchema>;
 export type ApprovalAction = Static<typeof actionSchema>;
+type InterventionAction = Static<typeof interventionAction>;
+export type DecisionStage = ApprovalStage | "hold" | "intervention";
+export type DecisionAction = ApprovalAction | InterventionAction;
 
 const photoSchema = Type.String({ minLength: 1, maxLength: 1500000 });
 const snapshotSchema = Type.Object({
@@ -67,6 +73,7 @@ const detail = Type.Object({
   canEditReturned: Type.Boolean(),
   evidenceUnavailable: Type.Boolean(),
   actions: Type.Array(actionSchema),
+  interventionActions: Type.Array(interventionAction),
   canClose: Type.Boolean(),
   closure: Type.Optional(Type.Object({
     actorName: Type.String(),
@@ -88,6 +95,15 @@ const detail = Type.Object({
     reason: Type.String(),
     statement: Type.String(),
     photos: Type.Array(photoSchema),
+  })),
+  interventions: Type.Array(Type.Object({
+    action: interventionAction,
+    actorName: Type.String(),
+    roleName: Type.String(),
+    decidedAt: Type.String(),
+    reason: Type.String(),
+    photos: Type.Array(photoSchema),
+    photoUnavailable: Type.Boolean(),
   })),
 });
 const decisionBody = Type.Object({
@@ -153,10 +169,23 @@ function canCloseStatus(status: PermitStatus) {
   return closablePermitStatuses.some((candidate) => candidate === status);
 }
 
-function canRead(row: Submission, requesterId: string, access: PermitAccess, allGrants: Grants, ownerApproved = false) {
+function interventionGrant(grants: Grants, areaId: string, plantId: string) {
+  const coverage = interventionCoverage(grants);
+  return coverage.area.find(({ assignment }) => assignment.areaId === areaId)
+    ?? coverage.plant.find((grant) => grant.plantId === plantId);
+}
+
+function interventionActions(status: PermitStatus): InterventionAction[] {
+  if (status === "approved") return ["hold"];
+  if (status === "held" || status === "legacy_hold") return ["reject", "cancel"];
+  return [];
+}
+
+function canRead(row: Submission, requesterId: string, plantId: string, access: PermitAccess, allGrants: Grants, ownerApproved = false) {
   const grants = grantsFor(allGrants, row.areaId);
   if (requesterId === access.member.id && requesterCanRead(grants)) return true;
-  if ((canCloseStatus(row.status) || row.status === "closed") && has(grants, "permit.view")) return true;
+  if (issuedPermitStatuses.some((status) => status === row.status) &&
+    (has(grants, "permit.view") || interventionGrant(allGrants, row.areaId, plantId))) return true;
   return actions.some((action) => stageGrant(row, "area_owner", action, access, grants)) ||
     ((row.status === "safety" || row.status === "approved" || ownerApproved) &&
       actions.some((action) => stageGrant(row, "safety", action, access, grants)));
@@ -227,11 +256,11 @@ export function validateSubmission(
   if (!area.canSubmit)
     throw new Problem(403, "SUBMIT_REQUIRED", "You need Submit permit permission for this work area");
   if ((!draft.employeeId && !draft.adHocEmployeeName?.trim()) || !draft.unitId || !photoCount || !draft.description.trim() ||
-      !draft.workers.some((worker) => worker.name.trim()))
+      !draft.workers.length)
     throw new Problem(400, "INCOMPLETE_PERMIT", "Complete the required location, photo, job and crew fields");
-  if (draft.workers.some((worker) => !worker.name.trim() && (worker.insurer || worker.policy || worker.expiry)))
-    throw new Problem(400, "WORKER_REQUIRED", "Enter a name for each worker with insurance details");
-  const crew = draft.workers.filter(({ name }) => name.trim());
+  if (draft.workers.some((worker) => !worker.name.trim()))
+    throw new Problem(400, "WORKER_REQUIRED", "Enter a name for every planned worker");
+  const crew = draft.workers;
   if (new Set(crew.map(({ id }) => id)).size !== crew.length)
     throw new Problem(400, "WORKER_DUPLICATE", "Each crew entry must have its own roster identity");
   if (!area.ownerId || !area.ownerCovered || area.ownerId === draft.employeeId)
@@ -327,13 +356,22 @@ export function registerDailyApprovals(
     schema: { operationId: "readRequestInbox", querystring: requestInboxQuery, response: { 200: requestInbox, ...failure } },
   }, async (request) => listRequestInbox(db, await authorize(db, request), request.query));
 
+  routes.get("/api/permit-requests", {
+    schema: { operationId: "listPermitRequests", querystring: permitRequestsQuery, response: { 200: permitRequests, ...failure } },
+  }, async (request) => listPermitRequests(db, await authorize(db, request), request.query));
+
+  routes.get("/api/permit-queues", {
+    schema: { operationId: "listPermitQueue", querystring: permitQueueQuery, response: { 200: permitQueue, ...failure } },
+  }, async (request) => listPermitQueue(db, request.query.queue === "company-register"
+    ? await authorizeCompany(db, request) : await authorize(db, request), request.query));
+
   routes.get("/api/daily-permits/:id/:revision", {
     schema: {
       operationId: "readDailyPermit", params: permitParams,
       querystring: Type.Object({ scope: Type.Optional(Type.Literal("company-register")), purpose: Type.Optional(Type.Literal("pdf")) }),
       response: { 200: detail, ...failure },
     },
-  }, async (request) => {
+  }, (request) => db.transaction(async (db) => {
     const { id } = request.params;
     const revision = Number(request.params.revision);
     const access = request.query.scope === "company-register"
@@ -343,35 +381,39 @@ export function registerDailyApprovals(
     const grants = operational ? await activePermitGrants(db, operational, employeeId) : [];
     const [found] = await db.select({
       row: dailyPermitRevisions, requesterId: dailyDrafts.requesterId, currentArea: dailyDrafts.areaId,
-      number: dailyPermitNumbers.number,
+      number: dailyPermitNumbers.number, plantId: permitAreas.plantId,
+      vehicleWorkBlocked: vehicleWorkIsBlocked(db, dailyPermitRevisions.permitId, dailyPermitRevisions.revision),
     }).from(dailyPermitRevisions)
       .innerJoin(dailyDrafts, eq(dailyDrafts.id, dailyPermitRevisions.permitId))
       .innerJoin(dailyPermitNumbers, eq(dailyPermitNumbers.permitId, dailyPermitRevisions.permitId))
+      .innerJoin(permitAreas, eq(permitAreas.id, dailyPermitRevisions.areaId))
       .innerJoin(companyUsers, eq(companyUsers.id, dailyDrafts.requesterId))
       .where(and(revisionScope(id, revision), eq(companyUsers.companyId, access.company.id)));
     if (!found) throw unavailable();
-    const { row, requesterId, currentArea, number } = found;
+    const { row, requesterId, currentArea, number, plantId, vehicleWorkBlocked } = found;
     const released = new Set((await db.select({ revision: dailyPermitDecisions.revision })
       .from(dailyPermitDecisions).where(and(
         eq(dailyPermitDecisions.permitId, id),
         eq(dailyPermitDecisions.stage, "area_owner"),
         eq(dailyPermitDecisions.action, "approve"),
       ))).map((decision) => decision.revision));
-    if (operational && !canRead(row, requesterId, operational, grants, released.has(revision))) throw unavailable();
-    const revisions = await db.select().from(dailyPermitRevisions)
+    if (operational && !canRead(row, requesterId, plantId, operational, grants, released.has(revision))) throw unavailable();
+    const revisions = await db.select({ entry: dailyPermitRevisions, plantId: permitAreas.plantId }).from(dailyPermitRevisions)
+      .innerJoin(permitAreas, eq(permitAreas.id, dailyPermitRevisions.areaId))
       .where(eq(dailyPermitRevisions.permitId, id)).orderBy(desc(dailyPermitRevisions.revision));
     const decisions = await db.select().from(dailyPermitDecisions)
       .where(and(eq(dailyPermitDecisions.permitId, id), eq(dailyPermitDecisions.revision, revision)))
       .orderBy(dailyPermitDecisions.decidedAt, dailyPermitDecisions.stage);
     const [requesterEvidence, decisionEvidence] = await Promise.all([
       readPhotos(id, row.snapshot.content.photos ?? []),
-      Promise.all(decisions.map((decision) => readPhotos(id, decision.detail.photos, `safety/${revision}`))),
+      Promise.all(decisions.map((decision) => readPhotos(id, decision.detail.photos,
+        `${decision.stage === "intervention" ? "intervention" : "safety"}/${revision}`))),
     ]);
     const scoped = grantsFor(grants, row.areaId);
     const coverageNeeded = await approvalCoverageNeeded(db, row, access);
     const draftGrants = grantsFor(grants, currentArea);
     const participant = operational && [requesterId, row.ownerId, row.safetyId].includes(employeeId);
-    const current = revisions[0]?.revision === revision;
+    const current = revisions[0]?.entry.revision === revision;
     const [closure] = row.status === "closed" ? await db.select().from(dailyPermitClosures)
       .where(and(eq(dailyPermitClosures.permitId, id), eq(dailyPermitClosures.revision, revision))) : [];
     const closureEvidence = closure?.photo ? await readPhotos(id, [closure.photo], `closure/${revision}`) : undefined;
@@ -383,12 +425,24 @@ export function registerDailyApprovals(
         occurredAt: access.now, detail: { revision: String(revision) },
       });
     }
+    const decisionHistory = decisions.map((decision, index) => ({
+      stage: decision.stage,
+      action: decision.action,
+      actorName: decision.detail.actorName,
+      roleName: decision.detail.roleName,
+      reason: decision.detail.reason,
+      statement: decision.detail.statement,
+      decidedAt: decision.decidedAt.toISOString(),
+      photos: decisionEvidence[index]!.photos,
+      photoUnavailable: decisionEvidence[index]!.unavailable,
+    }));
     return {
       ...present(row, number, access.now),
-      vehicle: current && row.snapshot.content.externalVehicleRequired ? await linkedVehicleForWork(db, id) : undefined,
+      vehicle: current && row.snapshot.content.externalVehicleRequired ? await linkedVehicleForWork(db, id, revision) : undefined,
+      vehicleWorkBlocked,
       employeeId,
       isCurrentRevision: current,
-      canClose: !!operational && current && canCloseStatus(row.status)
+      canClose: !!operational && current && !vehicleWorkBlocked && canCloseStatus(row.status)
         && requesterId === employeeId && requesterCanRead(scoped),
       closure: closure ? {
         actorName: closure.actorName, closedAt: closure.closedAt.toISOString(),
@@ -398,11 +452,14 @@ export function registerDailyApprovals(
       actions: operational ? availableActions(row, operational, scoped).filter((action) =>
         action !== "approve" || (!requesterEvidence.unavailable && !coverageNeeded)
       ) : [],
+      interventionActions: operational && current && interventionGrant(grants, row.areaId, plantId)
+        ? interventionActions(row.status) : [],
       coverageNeeded,
       evidenceUnavailable: requesterEvidence.unavailable || decisionEvidence.some((entry) => entry.unavailable),
       canEditReturned: !!operational && current && row.status === "returned" &&
         requesterId === employeeId && requesterCanEdit(draftGrants),
-      history: revisions.filter((entry) => !operational || canRead(entry, requesterId, operational, grants, released.has(entry.revision))).map((entry) => ({
+      history: revisions.filter(({ entry, plantId }) => !operational ||
+        canRead(entry, requesterId, plantId, operational, grants, released.has(entry.revision))).map(({ entry }) => ({
         revision: entry.revision,
         status: entry.status,
         submittedAt: entry.submittedAt.toISOString(),
@@ -422,18 +479,85 @@ export function registerDailyApprovals(
           ),
         },
       },
-      decisions: decisions.map((decision, index) => ({
-        stage: decision.stage,
-        action: decision.action,
-        actorName: decision.detail.actorName,
-        roleName: decision.detail.roleName,
-        reason: decision.detail.reason,
-        statement: decision.detail.statement,
-        decidedAt: decision.decidedAt.toISOString(),
-        photos: decisionEvidence[index]!.photos,
-      })),
+      decisions: decisionHistory.flatMap(({ stage, action, ...entry }) =>
+        (stage === "area_owner" || stage === "safety") && (action === "approve" || action === "return" || action === "reject")
+          ? [{ ...entry, stage, action }] : []),
+      interventions: decisionHistory.flatMap(({ stage, action, ...entry }) =>
+        (stage === "hold" || stage === "intervention") && (action === "hold" || action === "reject" || action === "cancel")
+          ? [{ ...entry, action }] : []),
     };
-  });
+  }, { isolationLevel: "repeatable read" }));
+
+  routes.post("/api/daily-permits/:id/:revision/intervention", {
+    bodyLimit: 1550000,
+    schema: {
+      operationId: "interveneDailyPermit",
+      params: permitParams,
+      body: Type.Object({
+        operationId: uuidSchema, action: interventionAction,
+        reason: Type.Optional(Type.String({ maxLength: 3000 })), photo: Type.Optional(photoSchema),
+      }, { additionalProperties: false }),
+      response: { 200: Type.Object({ status: statusSchema }), ...failure },
+    },
+  }, (request) => db.transaction(async (tx) => {
+    await lockInstallation(tx);
+    const access = await authorize(tx, request);
+    const { id } = request.params;
+    const revision = Number(request.params.revision);
+    const { action, operationId, photo } = request.body;
+    const reason = request.body.reason?.trim() ?? "";
+    const row = await latestSubmission(tx, id);
+    if (!row || row.revision !== revision) throw unavailable();
+    const [area] = await tx.select({ plantId: permitAreas.plantId }).from(permitAreas)
+      .innerJoin(organizationUnits, eq(organizationUnits.id, permitAreas.plantId))
+      .where(and(eq(permitAreas.id, row.areaId), eq(organizationUnits.companyId, access.company.id)));
+    if (!area) throw unavailable();
+    const grants = await activePermitGrants(tx, access, access.member.id);
+    const grant = interventionGrant(grants, row.areaId, area.plantId);
+    if (!grant) throw new Problem(403, "INTERVENTION_REQUIRED", "An active intervention assignment is required for this permit");
+
+    const digest = createHash("sha256").update(JSON.stringify({ action, reason, photo })).digest("hex");
+    const stage = action === "hold" ? "hold" : "intervention";
+    const status: PermitStatus = action === "hold" ? "held" : action === "reject" ? "revoked" : "cancelled";
+    const [prior] = await tx.select().from(dailyPermitDecisions).where(eq(dailyPermitDecisions.operationId, operationId));
+    if (prior?.permitId === id && prior.revision === revision && prior.stage === stage &&
+        prior.actorId === access.member.id && prior.detail.digest === digest) return { status: row.status };
+    if (prior || !interventionActions(row.status).includes(action))
+      throw new Problem(409, "STALE_INTERVENTION", "This permit changed. Reopen it before recording an intervention.");
+    if (action === "hold" && photo)
+      throw new Problem(400, "INTERVENTION_PHOTO", "Attach the issue photo with the rejection or cancellation.");
+    if (action !== "hold" && (!reason || !photo))
+      throw new Problem(400, "INTERVENTION_EVIDENCE", "Enter a reason and capture a photo of the issue.");
+    if (photo) {
+      const stored = storedPrefix + createHash("sha256").update(Buffer.from(photo, "base64")).digest("hex");
+      const approvalPhotos = await tx.select({ detail: dailyPermitDecisions.detail }).from(dailyPermitDecisions)
+        .where(and(eq(dailyPermitDecisions.permitId, id), eq(dailyPermitDecisions.revision, revision),
+          eq(dailyPermitDecisions.stage, "safety"), eq(dailyPermitDecisions.action, "approve")));
+      if (row.snapshot.content.photos?.includes(stored) || approvalPhotos.some(({ detail }) => detail.photos.includes(stored)))
+        throw new Problem(400, "FRESH_INTERVENTION_PHOTO", "Capture a new photo of the issue.");
+    }
+    const photos = photo ? [await storePhoto(id, photo, `intervention/${revision}`)] : [];
+    const signingAccess = await authorize(tx, request);
+    const signingGrant = interventionGrant(await activePermitGrants(tx, signingAccess, signingAccess.member.id),
+      row.areaId, grant.plantId);
+    if (!signingGrant) throw new Problem(403, "INTERVENTION_REQUIRED", "An active intervention assignment is required for this permit");
+    await tx.insert(dailyPermitDecisions).values({
+      operationId, permitId: id, revision, stage, action, actorId: signingAccess.member.id, decidedAt: signingAccess.now,
+      detail: {
+        actorName: signingAccess.member.name, grantId: signingGrant.assignment.id,
+        roleId: signingGrant.role.id, roleName: signingGrant.role.name, reason, photos, digest,
+        statement: action === "hold" ? "Work authority placed on hold."
+          : action === "reject" ? "Permit rejected after issue." : "Permit cancelled after issue.",
+      },
+    });
+    await tx.update(dailyPermitRevisions).set({ status, updatedAt: signingAccess.now }).where(revisionScope(id, revision));
+    await tx.insert(audit).values({
+      event: `daily_permit.${status}`, actor: signingAccess.member.authUserId!, target: id, occurredAt: signingAccess.now,
+      detail: { revision: String(revision), plantId: grant.plantId, areaId: row.areaId, stage, action,
+        reason, grantId: signingGrant.assignment.id, roleId: signingGrant.role.id },
+    });
+    return { status };
+  }));
 
   routes.post("/api/daily-permits/:id/:revision/decision", {
     bodyLimit: 4800000,
@@ -548,6 +672,9 @@ export function registerDailyApprovals(
       return { closedAt: prior.closedAt.toISOString(), actorName: prior.actorName };
     if (prior || !canCloseStatus(latest.status))
       throw new Problem(409, "PERMIT_NOT_OPEN", "Only an issued permit awaiting closure can be closed");
+    const blocked = await tx.execute<{ blocked: boolean }>(sql`select ${vehicleWorkIsBlocked(tx, id, revision)} as blocked`);
+    if (blocked.rows[0]?.blocked)
+      throw new Problem(409, "VEHICLE_WORK_BLOCKED", "The linked vehicle intervention has put this work on hold.");
     const storedPhoto = photo ? await storePhoto(id, photo, `closure/${revision}`) : null;
     const closingAccess = await authorize(tx, request);
     await checkAccess(closingAccess);

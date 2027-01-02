@@ -1,0 +1,481 @@
+import { useEffect, useState } from "react";
+import { vehicleEntryOptions, type VehicleEntryOptions200 } from "@ptw/api-client";
+import { Message } from "@/components/message";
+import { Button } from "@/components/ui/button";
+import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
+import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
+import {
+  EntryWindow,
+  RequiredMark,
+  useVehicleForm,
+  VehicleDocuments,
+  VehicleDocumentSummary,
+  VehicleFacts,
+  VehicleField,
+  VehicleForm,
+  VehicleIssues,
+  VehicleLinkedWork,
+  VehicleSection,
+  type VehicleDraft,
+  type VehicleIssue,
+} from "./vehicle-form";
+import { VehicleAreasPicker, VehicleWorkPicker } from "./vehicle-work-picker";
+
+const sections = ["Work", "Vehicle", "Security", "Review"];
+const headings = [
+  "Link work permits",
+  "Vehicle and visit details",
+  "Assign Security",
+  "Review vehicle request",
+];
+const reviewSections = ["vehicle-review-work", "vehicle-review-visit", "vehicle-review-security"];
+
+export function VehicleRequest({
+  initial,
+  busy,
+  error,
+  backLabel,
+  back,
+  send,
+}: {
+  initial: VehicleDraft;
+  busy: boolean;
+  error: string;
+  backLabel: string;
+  back: () => void;
+  send: (action: "save" | "submit", draft: VehicleDraft) => void;
+}) {
+  const [draft, setDraft] = useState(initial);
+  const [loaded, setLoaded] = useState<{ plantId: string; options: VehicleEntryOptions200 }>();
+  const [loadError, setLoadError] = useState("");
+  const [retry, setRetry] = useState(0);
+  const [pending, setPending] = useState<"save" | "submit">();
+  const form = useVehicleForm(draft !== initial, busy);
+  const { step, go } = form;
+
+  useEffect(() => {
+    const abort = new AbortController();
+    const plantId = draft.plantId;
+    async function load() {
+      const response = await vehicleEntryOptions(plantId ? { plantId } : undefined, {
+        signal: abort.signal,
+      });
+      if (response.status === 200) {
+        if (!abort.signal.aborted) {
+          setLoaded({ plantId, options: response.data });
+          setLoadError("");
+        }
+        return;
+      }
+      if (plantId && response.status === 404) {
+        const areas = await vehicleEntryOptions(undefined, { signal: abort.signal });
+        if (areas.status === 200 && !abort.signal.aborted) {
+          setLoaded({ plantId: "", options: areas.data });
+          setLoadError(
+            "The saved plant is no longer available. Select areas in an available plant.",
+          );
+          return;
+        }
+      }
+      throw new Error(response.data.title);
+    }
+    void load().catch((failure: Error) => {
+      if (!abort.signal.aborted) setLoadError(failure.message);
+    });
+    return () => abort.abort();
+  }, [draft.plantId, retry]);
+
+  const patch = (fields: Partial<VehicleDraft>) => setDraft((value) => ({ ...value, ...fields }));
+  const options = loaded?.options;
+  const plantOptions = loaded?.plantId === draft.plantId ? options : undefined;
+  const works = plantOptions?.works ?? [];
+  const areas = options?.areas ?? [];
+  const areaIds = draft.areaIds ?? [
+    ...new Set(works.filter(({ id }) => draft.workIds.includes(id)).map(({ areaId }) => areaId)),
+  ];
+  const eligible = works.filter(({ areaId }) => areaIds.includes(areaId));
+  const selected = eligible.filter(({ id }) => draft.workIds.includes(id));
+  const lockedAreas = new Set(selected.map(({ areaId }) => areaId));
+  const activeAreas = areas.filter(({ id }) => areaIds.includes(id));
+  const plant = options?.plants.find(({ id }) => id === draft.plantId);
+  const areaUnavailable = !!options && activeAreas.length !== areaIds.length;
+  const workUnavailable = !!plantOptions && selected.length !== draft.workIds.length;
+  const security = plantOptions?.security.find(({ id }) => id === draft.securityId);
+  const contractor = plantOptions?.contractors.find(({ id }) => id === draft.contractorId);
+  const contractorUnavailable = !!plantOptions && !!draft.contractorId && !contractor;
+  const zone = plant?.zone ?? undefined;
+  const start = selected.map((work) => work.start).sort()[0];
+  const finish = selected
+    .map((work) => work.finish)
+    .sort()
+    .at(-1);
+  const readyToSave =
+    !!plantOptions && !!zone && !!activeAreas.length && !areaUnavailable && !workUnavailable;
+  const issues: VehicleIssue[] = [];
+  if (areaUnavailable)
+    issues.push({ label: "Clear unavailable areas", step: 0, target: "vehicle-clear-areas" });
+  else if (!activeAreas.length)
+    issues.push({ label: "Select work areas", step: 0, target: "vehicle-areas" });
+  else if (!zone)
+    issues.push({ label: "Plant time zone needed", step: 0, target: "vehicle-areas" });
+  if (workUnavailable)
+    issues.push({
+      label: "Clear unavailable work permits",
+      step: 0,
+      target: "vehicle-clear-works",
+    });
+  else if (activeAreas.length && !selected.length)
+    issues.push({ label: "Link a Daily Work Permit", step: 0, target: "vehicle-works" });
+  if (!draft.purpose.trim())
+    issues.push({ label: "Enter the purpose of entry", step: 1, target: "vehicle-purpose" });
+  if (!draft.vehicleType.trim())
+    issues.push({ label: "Enter the vehicle type or equipment", step: 1, target: "vehicle-type" });
+  if (contractorUnavailable)
+    issues.push({
+      label: "Update the contractor or carrier",
+      step: 1,
+      target: "vehicle-contractor",
+    });
+  if (!security) {
+    issues.push({
+      label:
+        plantOptions && draft.plantId && !plantOptions.security.length
+          ? "Security coverage needed"
+          : "Choose the Security officer",
+      step: 2,
+      target: "vehicle-security",
+    });
+  }
+
+  function changeAreas(ids: string[]) {
+    const plantId = areas.find(({ id }) => id === ids[0])?.plantId ?? "";
+    patch({
+      areaIds: ids,
+      plantId,
+      ...(plantId !== draft.plantId && { workIds: [], securityId: "" }),
+    });
+  }
+
+  function write(action: "save" | "submit") {
+    setPending(action);
+    send(action, { ...draft, areaIds });
+  }
+
+  return (
+    <VehicleForm
+      sections={sections}
+      heading={headings[step]!}
+      form={form}
+      stage="Draft"
+      context={plant?.name}
+      backLabel={backLabel}
+      back={back}
+      busy={busy}
+      error={error}
+      secondary={
+        <Button
+          variant="outline"
+          disabled={busy || !readyToSave}
+          pending={busy && pending === "save"}
+          busyLabel="Saving…"
+          onClick={() => write("save")}
+        >
+          Save draft
+        </Button>
+      }
+      primary={
+        <Button
+          disabled={busy || !readyToSave || !!issues.length}
+          pending={busy && pending === "submit"}
+          busyLabel="Submitting…"
+          onClick={() => write("submit")}
+        >
+          Submit to Security
+        </Button>
+      }
+    >
+      {loadError && (
+        <div className="vehicle-panel">
+          <Message kind="error">{loadError}</Message>
+          <Button
+            variant="outline"
+            className="justify-self-start"
+            onClick={() => setRetry(retry + 1)}
+          >
+            Retry options
+          </Button>
+        </div>
+      )}
+      {step === 0 && (
+        <div className="vehicle-panel">
+          {!options && !loadError && <p role="status">Loading work areas…</p>}
+          <VehicleAreasPicker
+            areas={areas}
+            plants={options?.plants ?? []}
+            selected={areaIds}
+            locked={lockedAreas}
+            disabled={busy || !options || (!!draft.workIds.length && !plantOptions && !loadError)}
+            change={changeAreas}
+          />
+          {!!activeAreas.length && (
+            <p className="dw-caption">{activeAreas.map(({ name }) => name).join(" · ")}</p>
+          )}
+          {areaUnavailable && (
+            <div className="vehicle-panel">
+              <Message kind="warning">A saved area is no longer available.</Message>
+              <Button
+                id="vehicle-clear-areas"
+                variant="outline"
+                className="justify-self-start"
+                onClick={() => changeAreas(activeAreas.map(({ id }) => id))}
+              >
+                Clear unavailable areas
+              </Button>
+            </div>
+          )}
+          {plant && !zone && (
+            <Message kind="warning">Ask your administrator to set the plant time zone.</Message>
+          )}
+          {!!options && !areaIds.length && (
+            <p className="dw-caption">
+              Choose areas in one plant to see eligible work and enable draft saving.
+            </p>
+          )}
+          {!!activeAreas.length && (
+            <>
+              <VehicleWorkPicker
+                works={eligible}
+                selected={selected.map(({ id }) => id)}
+                disabled={busy || !plantOptions || workUnavailable}
+                change={(workIds) => patch({ workIds })}
+              />
+              {!plantOptions && !loadError && <p role="status">Loading plant options…</p>}
+              {plantOptions && !eligible.length && (
+                <p className="dw-caption">
+                  No available Daily Work Permits in these areas have External vehicle required
+                  selected.
+                </p>
+              )}
+            </>
+          )}
+          {workUnavailable && (
+            <div className="vehicle-panel">
+              <Message kind="warning">A selected permit is no longer available.</Message>
+              <Button
+                id="vehicle-clear-works"
+                variant="outline"
+                className="justify-self-start"
+                onClick={() => patch({ workIds: selected.map(({ id }) => id) })}
+              >
+                Clear unavailable permits
+              </Button>
+            </div>
+          )}
+          <div aria-live="polite">
+            <EntryWindow start={start} finish={finish} zone={zone} explain />
+          </div>
+          {!!selected.length && (
+            <details className="vehicle-docs-disclosure">
+              <summary>View selected work ({selected.length})</summary>
+              <VehicleLinkedWork works={selected} zone={zone} />
+            </details>
+          )}
+        </div>
+      )}
+      {step === 1 && (
+        <div className="vehicle-panel">
+          <VehicleField
+            id="vehicle-purpose"
+            label="Purpose of entry"
+            type="textarea"
+            required
+            value={draft.purpose}
+            onChange={(purpose) => patch({ purpose })}
+          />
+          <VehicleField
+            id="vehicle-type"
+            label="Vehicle type or equipment"
+            required
+            value={draft.vehicleType}
+            onChange={(vehicleType) => patch({ vehicleType })}
+          />
+          <Field>
+            <FieldLabel htmlFor="vehicle-contractor">Contractor or carrier</FieldLabel>
+            <NativeSelect
+              id="vehicle-contractor"
+              value={draft.contractorId}
+              onChange={(event) => patch({ contractorId: event.target.value })}
+              disabled={!plantOptions || !draft.plantId}
+            >
+              <NativeSelectOption value="">No contractor selected</NativeSelectOption>
+              {contractorUnavailable && (
+                <NativeSelectOption value={draft.contractorId}>
+                  Saved contractor unavailable
+                </NativeSelectOption>
+              )}
+              {plantOptions?.contractors.map(({ id, name }) => (
+                <NativeSelectOption key={id} value={id}>
+                  {name}
+                </NativeSelectOption>
+              ))}
+            </NativeSelect>
+            {!draft.plantId && (
+              <FieldDescription>Select work areas to look up contractors.</FieldDescription>
+            )}
+            {contractorUnavailable && (
+              <FieldDescription>
+                Choose an active contractor or clear the saved selection.
+              </FieldDescription>
+            )}
+          </Field>
+          <VehicleSection title="Vehicle and driver">
+            <p className="dw-caption">
+              Enter the details you have. Security can complete them at arrival.
+            </p>
+            <div className="vehicle-pair">
+              <VehicleField
+                label="Vehicle registration (if known)"
+                value={draft.arrival.registration}
+                onChange={(registration) => patch({ arrival: { ...draft.arrival, registration } })}
+              />
+              <VehicleField
+                label="Driver name (if known)"
+                value={draft.arrival.driver}
+                onChange={(driver) => patch({ arrival: { ...draft.arrival, driver } })}
+              />
+            </div>
+          </VehicleSection>
+          <details className="vehicle-docs-disclosure">
+            <summary>Document details (if known)</summary>
+            <VehicleDocuments arrival={draft.arrival} change={(arrival) => patch({ arrival })} />
+          </details>
+        </div>
+      )}
+      {step === 2 && (
+        <div className="vehicle-panel">
+          <Field>
+            <FieldLabel htmlFor="vehicle-security">
+              <span>
+                Security officer
+                <RequiredMark />
+              </span>
+            </FieldLabel>
+            <NativeSelect
+              id="vehicle-security"
+              required
+              aria-describedby="vehicle-security-help"
+              value={security?.id ?? ""}
+              onChange={(event) => patch({ securityId: event.target.value })}
+              disabled={!plantOptions?.security.length}
+            >
+              <NativeSelectOption value="">Choose a Security officer</NativeSelectOption>
+              {plantOptions?.security.map(({ id, name }) => (
+                <NativeSelectOption key={id} value={id}>
+                  {name}
+                </NativeSelectOption>
+              ))}
+            </NativeSelect>
+            <FieldDescription id="vehicle-security-help">
+              {plant
+                ? "Gate coverage for " + plant.name + "."
+                : "Select work areas to see eligible Security officers."}
+            </FieldDescription>
+          </Field>
+          {draft.securityId && !security && plantOptions && (
+            <Message kind="warning">
+              The saved Security officer is no longer eligible. Choose another officer.
+            </Message>
+          )}
+          {draft.plantId && plantOptions && !plantOptions.security.length && (
+            <Message kind="warning">
+              Ask your administrator to assign an eligible Security officer for this plant.
+            </Message>
+          )}
+          <VehicleSection title="Approval route">
+            <VehicleRoute security={security?.name} />
+          </VehicleSection>
+        </div>
+      )}
+      {step === 3 && (
+        <>
+          <div className="vehicle-panel">
+            <p className="font-semibold whitespace-pre-wrap">
+              {draft.purpose.trim() || "Purpose of entry missing"}
+            </p>
+            <EntryWindow start={start} finish={finish} zone={zone} />
+            <VehicleIssues
+              issues={issues}
+              edit={({ step, target }) => go(step, target, reviewSections[step])}
+            />
+          </div>
+          <div className="vehicle-review-grid">
+            <div className="vehicle-panel">
+              <VehicleSection
+                title="Linked work"
+                id={reviewSections[0]}
+                edit={() => go(0, "vehicle-areas", reviewSections[0])}
+              >
+                {activeAreas.length > 0 && (
+                  <p className="dw-caption">{activeAreas.map(({ name }) => name).join(" · ")}</p>
+                )}
+                <VehicleLinkedWork works={selected} zone={zone} />
+              </VehicleSection>
+              <VehicleSection
+                title="Vehicle and driver"
+                id={reviewSections[1]}
+                edit={() => go(1, "vehicle-purpose", reviewSections[1])}
+              >
+                <VehicleFacts
+                  fields={[
+                    ["Vehicle or equipment", draft.vehicleType.trim() || "Missing"],
+                    [
+                      "Contractor or carrier",
+                      contractor?.name ?? (contractorUnavailable ? "Unavailable" : "None selected"),
+                    ],
+                    [
+                      "Vehicle registration",
+                      draft.arrival.registration.trim() || "Complete at gate",
+                    ],
+                    ["Driver", draft.arrival.driver.trim() || "Complete at gate"],
+                  ]}
+                />
+                <details className="vehicle-docs-disclosure">
+                  <summary>Documents for Security</summary>
+                  <VehicleDocumentSummary arrival={draft.arrival} draft />
+                </details>
+              </VehicleSection>
+            </div>
+            <VehicleSection
+              title="Approval route"
+              id={reviewSections[2]}
+              edit={() => go(2, "vehicle-security", reviewSections[2])}
+            >
+              <VehicleRoute security={security?.name} />
+            </VehicleSection>
+          </div>
+        </>
+      )}
+    </VehicleForm>
+  );
+}
+
+function VehicleRoute({ security }: { security?: string }) {
+  return (
+    <ol className="grid list-decimal gap-2 ps-5">
+      <li>
+        <strong>Security verifies at arrival</strong>
+        <p className="dw-caption">{security || "Security officer to be assigned"}</p>
+      </li>
+      <li>
+        <strong>Safety reviews and approves</strong>
+        <p className="dw-caption">One Safety officer with coverage for all linked work areas.</p>
+      </li>
+      <li>
+        <strong>Security records admission</strong>
+        <p className="dw-caption">
+          An eligible gate officer checks the entry window and linked work permits.
+        </p>
+      </li>
+    </ol>
+  );
+}

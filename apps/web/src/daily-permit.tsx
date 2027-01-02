@@ -1,8 +1,7 @@
 import { useBlocker, useLocation, useNavigate } from "@tanstack/react-router";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
-import { ArrowLeft, ArrowRight, Plus } from "lucide-react";
+import { ArrowLeft, ArrowRight, Eye, Plus } from "lucide-react";
 import {
-  createDraftContractor,
   listDailyDrafts,
   readDailyDraft,
   saveDailyDraft,
@@ -15,6 +14,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Field, FieldLabel } from "@/components/ui/field";
+import { Popover, PopoverContent, PopoverTitle, PopoverTrigger } from "@/components/ui/popover";
 import { PermitTypePicker } from "./vehicle-entry";
 import { Message } from "@/components/message";
 import {
@@ -107,8 +107,6 @@ function blank(directory: Directory, now: string): Draft {
       photo: "",
       description: "",
       tools: "",
-      asset: "",
-      risk: "",
       workers: [worker()],
       activities: [],
       answers: [],
@@ -146,14 +144,14 @@ export function DailyPermitWorkspace({
   const [openDraft, setOpenDraft] = useState<OpenDraft>();
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
-  const [saved, setSaved] = useState("");
+  const [saved, setSaved] = useState<{ message: string; view?: "drafts" | "progress" }>();
   const [refresh, setRefresh] = useState(0);
   const [previousQueue, setPreviousQueue] = useState(queue);
   if (previousQueue !== queue) {
     setPreviousQueue(queue);
     setOpenDraft(undefined);
     setLoading(false);
-    setSaved("");
+    setSaved(undefined);
   }
   useEffect(() => () => draftRead.current?.abort(), [queue]);
   useEffect(() => {
@@ -215,6 +213,12 @@ export function DailyPermitWorkspace({
     },
     [access.employeeId],
   );
+  const returnedDraft = (search as { returnedDraft?: string }).returnedDraft;
+  useEffect(() => {
+    if (requests && reachable && returnedDraft && directory && !openDraft) {
+      void navigate({ search: {}, hash: queue, replace: true }).then(() => open(returnedDraft));
+    }
+  }, [directory, navigate, open, openDraft, queue, reachable, requests, returnedDraft]);
   const scopedAreas =
     directory?.areas.filter((area) => access.draftAreaIds.includes(area.id)) ?? [];
   const scopedDrafts =
@@ -232,21 +236,14 @@ export function DailyPermitWorkspace({
         initial={openDraft.draft}
         sampleChecksReplaced={openDraft.sampleChecksReplaced}
         unitNeedsSelection={openDraft.unitNeedsSelection}
-        onContractorCreated={(contractor) =>
-          setDirectory(
-            (current) =>
-              current && {
-                ...current,
-                contractors: [
-                  ...current.contractors.filter(({ id }) => id !== contractor.id),
-                  contractor,
-                ].sort((a, b) => a.name.localeCompare(b.name)),
-              },
-          )
-        }
         connectionFallback={reachable ? undefined : frame(null, null)}
-        close={(success) => {
-          setSaved(success);
+        close={(message, submitted) => {
+          const view = submitted
+            ? "progress"
+            : openDraft.origin?.id === "permit-create-draft"
+              ? "drafts"
+              : undefined;
+          setSaved(message ? { message, view } : undefined);
           setOpenDraft(undefined);
           setDirectory(undefined);
           setRefresh((n) => n + 1);
@@ -284,7 +281,6 @@ export function DailyPermitWorkspace({
     <DailyPermitRecords
       key={queue}
       queue={queue}
-      canReview={access.canReview}
       vehicleEntry={access.vehicleEntry}
       employeeId={access.employeeId}
       reachable={reachable}
@@ -293,6 +289,7 @@ export function DailyPermitWorkspace({
       headingAction={createAction}
       editor={editor}
       editorOrigin={openDraft?.origin}
+      editorResult={saved?.view}
       openDraft={
         requests && directory && !loading ? (id, source) => void open(id, source) : undefined
       }
@@ -307,7 +304,7 @@ export function DailyPermitWorkspace({
               </Button>
             </>
           )}
-          {saved && <Message kind="success">{saved}</Message>}
+          {saved && <Message kind="success">{saved.message}</Message>}
           {requests && unavailableDrafts > 0 && (
             <Message kind="warning">
               {unavailableDrafts} {unavailableDrafts === 1 ? "draft needs" : "drafts need"} an
@@ -426,42 +423,14 @@ function EmployeeLookup({
 function ContractorLookup({
   contractors,
   contractorId,
-  areaId,
   disabled,
   onChange,
-  onCreated,
 }: {
   contractors: Directory["contractors"];
   contractorId: string;
-  areaId: string;
   disabled: boolean;
   onChange: (id: string) => void;
-  onCreated: (contractor: Directory["contractors"][number]) => void;
 }) {
-  const [adding, setAdding] = useState(false);
-  const [name, setName] = useState("");
-  const [vendorCode, setVendorCode] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
-  async function create() {
-    setBusy(true);
-    setError("");
-    try {
-      const result = await createDraftContractor({ areaId, name, vendorCode });
-      if (result.status === 200) {
-        onCreated(result.data);
-        setAdding(false);
-        setName("");
-        setVendorCode("");
-        return;
-      }
-      setError(result.data.title);
-    } catch {
-      setError("Could not save the contractor. Try again.");
-    } finally {
-      setBusy(false);
-    }
-  }
   return (
     <div className="dw-employee-lookup">
       <label htmlFor="dw-contractor">Contractor (optional)</label>
@@ -470,7 +439,7 @@ function ContractorLookup({
         value={contractors.find(({ id }) => id === contractorId) ?? null}
         itemToStringLabel={(entry) => entry.name}
         itemToStringValue={(entry) => entry.id}
-        disabled={disabled || busy}
+        disabled={disabled}
         onValueChange={(entry) => onChange(entry?.id ?? "")}
       >
         <ComboboxInput id="dw-contractor" placeholder="Search by name or vendor code" showClear />
@@ -485,53 +454,6 @@ function ContractorLookup({
           </ComboboxList>
         </ComboboxContent>
       </Combobox>
-      {!disabled &&
-        areaId &&
-        (adding ? (
-          <fieldset disabled={busy} className="grid min-w-0 gap-2">
-            <legend className="font-semibold">New contractor</legend>
-            <label>
-              Contractor name
-              <input
-                value={name}
-                maxLength={160}
-                onChange={(event) => setName(event.target.value)}
-              />
-            </label>
-            <label>
-              Vendor code (optional)
-              <input
-                value={vendorCode}
-                maxLength={100}
-                onChange={(event) => setVendorCode(event.target.value)}
-              />
-            </label>
-            {error && <Message kind="error">{error}</Message>}
-            <div className="dw-row flex-wrap">
-              <Button
-                disabled={!name.trim()}
-                pending={busy}
-                busyLabel="Saving contractor…"
-                onClick={() => void create()}
-              >
-                Save contractor
-              </Button>
-              <Button
-                variant="ghost"
-                onClick={() => {
-                  setAdding(false);
-                  setError("");
-                }}
-              >
-                Cancel
-              </Button>
-            </div>
-          </fieldset>
-        ) : (
-          <Button variant="ghost" className="justify-self-start" onClick={() => setAdding(true)}>
-            Add contractor
-          </Button>
-        ))}
     </div>
   );
 }
@@ -561,7 +483,6 @@ function Editor({
   initial,
   sampleChecksReplaced,
   unitNeedsSelection,
-  onContractorCreated,
   close,
   connectionFallback,
   vehicleEntry,
@@ -572,8 +493,7 @@ function Editor({
   initial: Draft;
   sampleChecksReplaced: boolean;
   unitNeedsSelection: boolean;
-  onContractorCreated: (contractor: Directory["contractors"][number]) => void;
-  close: (message: string) => void;
+  close: (message: string, submitted?: boolean) => void;
   connectionFallback?: ReactNode;
   vehicleEntry?: boolean;
 }) {
@@ -588,6 +508,7 @@ function Editor({
   const [returnSection, setReturnSection] = useState<string>();
   const [ppeChanged, setPpeChanged] = useState(false);
   const [unitMoved, setUnitMoved] = useState(unitNeedsSelection);
+  const [workerCountInput, setWorkerCountInput] = useState<string>();
   const [clock, setClock] = useState(Date.now);
   const elapsed = Math.max(0, clock - directoryLoadedAt);
   const current = new Date(Date.parse(directory.now) + elapsed).toISOString();
@@ -630,15 +551,11 @@ function Editor({
     missing.push({ step: 1, label: "Work description", target: "dw-description" });
   if (!validWindow)
     missing.push({ step: 1, label: "Valid start and finish date and time", target: "dw-window" });
-  if (!c.workers.some((worker) => worker.name.trim()))
-    missing.push({ step: 1, label: "At least one worker", target: "dw-first-worker" });
-  const unnamedWorker = c.workers.find(
-    (worker) => !worker.name.trim() && (worker.insurer || worker.policy || worker.expiry),
-  );
+  const unnamedWorker = c.workers.find((worker) => !worker.name.trim());
   if (unnamedWorker)
     missing.push({
       step: 1,
-      label: "Add a name for the worker with insurance details",
+      label: "Name for every planned worker",
       target: c.workers[0] === unnamedWorker ? "dw-first-worker" : "dw-worker-" + unnamedWorker.id,
     });
   const missingOnStep =
@@ -681,6 +598,26 @@ function Editor({
       };
     } else delete content.evidenceSite;
     setDraft({ ...draft, content });
+  }
+  function updateWorkerCount(value: string) {
+    setWorkerCountInput(undefined);
+    const count = Number(value);
+    if (!Number.isInteger(count) || count < 1 || count > 10 || count === c.workers.length) return;
+    if (
+      c.workers
+        .slice(count)
+        .some(({ name, insurer, policy, expiry }) => name.trim() || insurer || policy || expiry) &&
+      !confirm(
+        "Reducing the worker count removes the last crew entries and their details. Continue?",
+      )
+    )
+      return;
+    patch({
+      workers: [
+        ...c.workers.slice(0, count),
+        ...Array.from({ length: Math.max(0, count - c.workers.length) }, () => worker()),
+      ],
+    });
   }
   const siteEvidence = !!photos.length || c.answers.length > 0 || c.workingHeightM !== undefined;
   function goTo(index: number) {
@@ -793,7 +730,7 @@ function Editor({
         ? await submitDailyPermit({ submissionId, draft: request.draft })
         : await saveDailyDraft(request.draft);
       if (response.status === 200)
-        close(submissionId ? "Permit submitted to the Area Owner." : "Draft saved");
+        close(submissionId ? "Permit submitted to the Area Owner." : "Draft saved", !!submissionId);
       else if (response.status === 503) {
         setPendingWrite(request);
         setError(response.data.title + " " + unconfirmed);
@@ -1024,16 +961,8 @@ function Editor({
                   key={areaId}
                   contractors={directory.contractors}
                   contractorId={c.contractorId}
-                  areaId={areaId}
                   disabled={!!locked}
                   onChange={(contractorId) => patch({ contractorId })}
-                  onCreated={(contractor) => {
-                    onContractorCreated(contractor);
-                    setDraft((current) => ({
-                      ...current,
-                      content: { ...current.content, contractorId: contractor.id },
-                    }));
-                  }}
                 />
                 {(directory.areas.length > 1 || !area) &&
                   select(
@@ -1049,31 +978,68 @@ function Editor({
                     {!area.units.length && (
                       <Message kind="warning">No work units are mapped to this area.</Message>
                     )}
-                    {select(
-                      "Work unit",
-                      c.unitId,
-                      area.units,
-                      (unitId) => {
-                        if (confirmSiteChange("unit"))
-                          patch({ unitId, spot: "", ...clearSiteEvidence });
-                      },
-                      { id: "dw-unit", placeholder: "Choose work unit", required: true },
-                    )}
-                    <label>
-                      Exact location
-                      <input
-                        maxLength={3000}
-                        placeholder="Bay, line or worksite"
-                        value={c.spot}
-                        onChange={(e) => {
-                          const spot = e.target.value;
-                          if (spot.trim() === c.spot.trim()) patch({ spot });
-                          else if (confirmSiteChange("the exact location")) {
-                            patch({ spot, ...clearSiteEvidence });
-                          }
-                        }}
-                      />
-                    </label>
+                    <div className="dw-unit-picker">
+                      {select(
+                        "Work unit",
+                        c.unitId,
+                        area.units,
+                        (unitId) => {
+                          if (confirmSiteChange("unit"))
+                            patch({ unitId, spot: "", ...clearSiteEvidence });
+                        },
+                        { id: "dw-unit", placeholder: "Choose work unit", required: true },
+                      )}
+                      {unit && (
+                        <Popover>
+                          <PopoverTrigger
+                            render={
+                              <Button variant="outline" size="icon" className="size-12 shrink-0" />
+                            }
+                            aria-label="View full work unit path"
+                          >
+                            <Eye aria-hidden="true" />
+                          </PopoverTrigger>
+                          <PopoverContent align="end">
+                            <PopoverTitle>Work unit path</PopoverTitle>
+                            <p>{unit.path.join(" / ")}</p>
+                          </PopoverContent>
+                        </Popover>
+                      )}
+                    </div>
+                    <div className="dw-site-fields">
+                      <label>
+                        Exact location
+                        <input
+                          maxLength={3000}
+                          placeholder="Bay, line or worksite"
+                          value={c.spot}
+                          onChange={(e) => {
+                            const spot = e.target.value;
+                            if (spot.trim() === c.spot.trim()) patch({ spot });
+                            else if (confirmSiteChange("the exact location")) {
+                              patch({ spot, ...clearSiteEvidence });
+                            }
+                          }}
+                        />
+                      </label>
+                      <label>
+                        <RequiredLabel>Workers planned</RequiredLabel>
+                        <input
+                          type="number"
+                          inputMode="numeric"
+                          min={1}
+                          max={10}
+                          step={1}
+                          required
+                          value={workerCountInput ?? c.workers.length}
+                          onChange={(event) => setWorkerCountInput(event.target.value)}
+                          onBlur={(event) => updateWorkerCount(event.target.value)}
+                          onKeyDown={(event) => {
+                            if (event.key === "Enter") event.currentTarget.blur();
+                          }}
+                        />
+                      </label>
+                    </div>
                   </>
                 )}
               </fieldset>
@@ -1127,7 +1093,6 @@ function Editor({
                   <>
                     <div className="dw-row" id="dw-window" tabIndex={-1}>
                       <h2>Work window</h2>
-                      <p className="dw-caption">Plant time · {area.zone}</p>
                     </div>
                     {schedule("start")}
                     {schedule("finish")}
@@ -1141,12 +1106,10 @@ function Editor({
                 ) : (
                   <p>Choose an area to set work times.</p>
                 )}
-                <h2>Workers · {c.workers.filter((w) => w.name.trim()).length} of 10</h2>
-                {c.workers.length > 1 && (
-                  <p>
-                    <RequiredLabel>At least one worker name is required</RequiredLabel>
-                  </p>
-                )}
+                <h2>
+                  Workers · {c.workers.filter((w) => w.name.trim()).length} of {c.workers.length}{" "}
+                  named
+                </h2>
                 {c.workers.map((w, index) => {
                   const label = `Worker ${index + 1} name`;
                   function update(field: keyof typeof w, value: string) {
@@ -1159,10 +1122,10 @@ function Editor({
                   return (
                     <section key={w.id} className="dw-worker">
                       <label>
-                        {c.workers.length === 1 ? <RequiredLabel>{label}</RequiredLabel> : label}
+                        <RequiredLabel>{label}</RequiredLabel>
                         <input
                           id={index === 0 ? "dw-first-worker" : "dw-worker-" + w.id}
-                          required={c.workers.length === 1}
+                          required
                           maxLength={200}
                           value={w.name}
                           onChange={(e) => update("name", e.target.value)}
@@ -1195,53 +1158,10 @@ function Editor({
                           />
                         </label>
                       </details>
-                      {c.workers.length > 1 && (
-                        <Button
-                          variant="ghost"
-                          onClick={() =>
-                            patch({ workers: c.workers.filter((row) => row.id !== w.id) })
-                          }
-                        >
-                          Remove worker {index + 1}
-                        </Button>
-                      )}
                     </section>
                   );
                 })}
-                {c.workers.length < 10 && (
-                  <Button
-                    variant="outline"
-                    onClick={() => patch({ workers: [...c.workers, worker()] })}
-                  >
-                    <Plus />
-                    Add worker
-                  </Button>
-                )}
               </div>
-              <details className="dw-additional-job">
-                <summary>
-                  Additional job details (optional)
-                  <small>
-                    {[c.asset && "Asset", c.risk && "Risk reference"].filter(Boolean).join(" · ")}
-                  </small>
-                </summary>
-                <label>
-                  Affected asset
-                  <input
-                    maxLength={200}
-                    value={c.asset}
-                    onChange={(e) => patch({ asset: e.target.value })}
-                  />
-                </label>
-                <label>
-                  Risk assessment reference
-                  <input
-                    maxLength={200}
-                    value={c.risk}
-                    onChange={(e) => patch({ risk: e.target.value })}
-                  />
-                </label>
-              </details>
             </>
           )}
           {step === 2 &&

@@ -36,14 +36,19 @@ export function WorksitePhotoPreview({
 export function WorksiteCamera({
   photos,
   onChange,
-  approval = false,
+  purpose = "request",
 }: {
   photos: string[];
   onChange?: (photos: string[]) => void;
-  approval?: boolean;
+  purpose?: "request" | "approval" | "intervention";
 }) {
-  const title = approval ? "Safety approval photos" : "Worksite photos";
-  const titleId = approval ? "dw-approval-camera-title" : "dw-camera-title";
+  const title = {
+    request: "Worksite photos",
+    approval: "Safety approval photos",
+    intervention: "Issue photo",
+  }[purpose];
+  const titleId = purpose === "request" ? "dw-camera-title" : `dw-${purpose}-camera-title`;
+  const limit = purpose === "intervention" ? 1 : photoSlots.length;
   const requirementId = titleId + "-requirement";
   const video = useRef<HTMLVideoElement>(null);
   const [open, setOpen] = useState(false);
@@ -71,7 +76,7 @@ export function WorksiteCamera({
         if (!closed) {
           setError(
             "Camera unavailable. Allow camera access and try again." +
-              (approval ? "" : " You can save the draft without a photo."),
+              (purpose === "request" ? " You can save the draft without a photo." : ""),
           );
           setOpen(false);
         }
@@ -82,7 +87,7 @@ export function WorksiteCamera({
       closed = true;
       stream?.getTracks().forEach((track) => track.stop());
     };
-  }, [approval, capturing]);
+  }, [purpose, capturing]);
   function capture() {
     const frame = video.current;
     if (!onChange || !frame?.videoWidth || frame.readyState < 2) return;
@@ -114,21 +119,23 @@ export function WorksiteCamera({
     >
       <strong id={titleId} tabIndex={-1}>
         <RequiredLabel>
-          {title} · {photos.length} of {photoSlots.length}
+          {title} · {photos.length} of {limit}
         </RequiredLabel>
       </strong>
       <p id={requirementId} className="sr-only">
-        {approval
+        {purpose === "approval"
           ? "At least one Safety approval photo is required."
-          : "At least one worksite photo is required."}
+          : purpose === "intervention"
+            ? "Capture one photo of the issue."
+            : "At least one worksite photo is required."}
       </p>
       {photos.length > 0 && (
         <div className="dw-photo-grid">
-          {photos.slice(0, photoSlots.length).map((photo, index) => (
+          {photos.slice(0, limit).map((photo, index) => (
             <div key={photoSlots[index]} className="dw-photo">
               <WorksitePhotoPreview
                 photo={photo}
-                label={`Worksite photo ${index + 1}`}
+                label={purpose === "intervention" ? "Issue photo" : `Worksite photo ${index + 1}`}
                 onError={() =>
                   setError("A saved photo could not be opened. Remove it and capture it again.")
                 }
@@ -161,7 +168,7 @@ export function WorksiteCamera({
         </>
       ) : (
         onChange &&
-        photos.length < photoSlots.length && (
+        photos.length < limit && (
           <Button
             variant="outline"
             onClick={() => {

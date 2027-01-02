@@ -11,11 +11,19 @@ import {
 } from "lucide-react";
 
 type SubmittedStatus = ListDailyPermits200["permits"][number]["status"];
+export const interventionLabels = {
+  hold: "Work placed on hold",
+  reject: "Rejected after issue",
+  cancel: "Cancelled after issue",
+};
 const states = {
   area_owner: { label: "Awaiting Area Owner", tone: "owner", icon: ClipboardCheck },
   safety: { label: "Awaiting Safety", tone: "safety", icon: Clock3 },
   returned: { label: "Returned for changes", tone: "returned", icon: RotateCcw },
   rejected: { label: "Rejected", tone: "alert", icon: CircleX },
+  revoked: { label: "Rejected after issue", tone: "alert", icon: CircleX },
+  held: { label: "On hold", tone: "alert", icon: TriangleAlert },
+  cancelled: { label: "Cancelled", tone: "alert", icon: CircleX },
   approved: { label: "Issued", tone: "issued", icon: CircleCheck },
   legacy_hold: { label: "On hold · Previous workflow", tone: "alert", icon: TriangleAlert },
   closed: { label: "Closed", tone: "closed", icon: LockKeyhole },
@@ -52,6 +60,9 @@ export const permitStatusLabels: Record<SubmittedStatus, string> = {
   safety: states.safety.label,
   returned: states.returned.label,
   rejected: states.rejected.label,
+  revoked: states.revoked.label,
+  held: states.held.label,
+  cancelled: states.cancelled.label,
   approved: states.approved.label,
   legacy_hold: states.legacy_hold.label,
   closed: states.closed.label,

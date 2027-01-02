@@ -22,17 +22,20 @@ type Plant = VehicleEntryOptions200["plants"][number];
 type Work = VehicleEntryOptions200["works"][number];
 
 export function VehicleCheckRow({
+  id,
   label,
   checked,
   change,
   disabled,
 }: {
+  id?: string;
   label: ReactNode;
   checked: boolean;
   change: (checked: boolean) => void;
   disabled?: boolean;
 }) {
-  const id = useId();
+  const generatedId = useId();
+  const fieldId = id ?? generatedId;
   return (
     <Field
       orientation="horizontal"
@@ -40,13 +43,16 @@ export function VehicleCheckRow({
       data-disabled={disabled || undefined}
     >
       <Checkbox
-        id={id}
+        id={fieldId}
         className="mt-1"
         checked={checked}
         onCheckedChange={change}
         disabled={disabled}
       />
-      <FieldLabel htmlFor={id} className="min-w-0 self-stretch items-center break-words py-1.5">
+      <FieldLabel
+        htmlFor={fieldId}
+        className="min-w-0 self-stretch items-center break-words py-1.5"
+      >
         {label}
       </FieldLabel>
     </Field>
@@ -69,30 +75,18 @@ export function VehicleAreasPicker({
   change: (ids: string[]) => void;
 }) {
   const [open, setOpen] = useState(false);
-  const [search, setSearch] = useState("");
-  const searchId = useId();
   const chosen = areas.filter(({ id }) => selected.includes(id));
   const plantId = chosen[0]?.plantId;
   const plantNames = new Map(plants.map(({ id, name }) => [id, name]));
-  const q = search.trim().toLowerCase();
-  const matches = areas.filter(
-    ({ name, plantId }) =>
-      name.toLowerCase().includes(q) || (plantNames.get(plantId) ?? "").toLowerCase().includes(q),
-  );
 
   return (
     <Field>
       <FieldTitle>Areas</FieldTitle>
-      <Popover
-        open={open}
-        onOpenChange={(next) => {
-          if (next) setSearch("");
-          setOpen(next);
-        }}
-      >
+      <Popover open={open} onOpenChange={setOpen}>
         <PopoverTrigger
           render={
             <Button
+              id="vehicle-areas"
               variant="outline"
               className="w-full min-w-0 justify-between"
               disabled={disabled}
@@ -115,19 +109,10 @@ export function VehicleAreasPicker({
           className="w-(--anchor-width) overflow-hidden"
         >
           <PopoverTitle className="sr-only">Select areas</PopoverTitle>
-          <Field>
-            <FieldLabel htmlFor={searchId}>Search areas</FieldLabel>
-            <Input
-              id={searchId}
-              type="search"
-              value={search}
-              onChange={(event) => setSearch(event.target.value)}
-            />
-          </Field>
           <p className="text-sm text-muted-foreground">Choose areas in one plant.</p>
-          {matches.length ? (
+          {areas.length ? (
             <ul className="min-h-0 overflow-y-auto overscroll-contain" aria-label="Available areas">
-              {matches.map((area) => {
+              {areas.map((area) => {
                 const hasLinkedWork = locked.has(area.id);
                 return (
                   <li key={area.id}>
@@ -156,7 +141,7 @@ export function VehicleAreasPicker({
               })}
             </ul>
           ) : (
-            <p role="status">No matching areas.</p>
+            <p role="status">No areas available.</p>
           )}
           <Button className="shrink-0 self-end" onClick={() => setOpen(false)}>
             Done
@@ -201,7 +186,12 @@ export function VehicleWorkPicker({
       >
         <SheetTrigger
           render={
-            <Button variant="outline" className="w-full justify-between" disabled={disabled} />
+            <Button
+              id="vehicle-works"
+              variant="outline"
+              className="w-full justify-between"
+              disabled={disabled}
+            />
           }
         >
           {selected.length

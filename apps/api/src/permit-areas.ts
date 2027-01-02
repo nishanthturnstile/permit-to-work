@@ -71,8 +71,17 @@ function descendants(plantId: string, units: Unit[]) {
 export async function readPlant(db: Reader, company: Company, plantId: string) {
   const units = await db.select().from(organizationUnits)
     .where(eq(organizationUnits.companyId, company.id)).orderBy(organizationUnits.name);
-  if (!units.some(unit => unit.id === plantId && unit.levelId === company.hierarchyLevels?.plantId))
+  const plant = units.find(unit => unit.id === plantId && unit.levelId === company.hierarchyLevels?.plantId);
+  if (!plant)
     throw new Problem(404, "PLANT_NOT_FOUND", "Choose a saved plant");
+  const byId = new Map(units.map((unit) => [unit.id, unit]));
+  const plantPath = [plant.name];
+  let parent = plant.parentId ? byId.get(plant.parentId) : undefined;
+  while (parent) {
+    plantPath.unshift(parent.name);
+    parent = parent.parentId ? byId.get(parent.parentId) : undefined;
+  }
+  if (plantPath[0] !== company.displayName) plantPath.unshift(company.displayName);
   const areas = await db.select().from(permitAreas).where(eq(permitAreas.plantId, plantId)).orderBy(permitAreas.name);
   if (!areas.some(area => area.id === plantId))
     throw new Problem(503, "DEFAULT_AREA_MISSING", "The plant's Default Area could not be loaded");
@@ -82,6 +91,7 @@ export async function readPlant(db: Reader, company: Company, plantId: string) {
     .where(eq(permitAreas.plantId, plantId));
   const membership = new Map(named.map(row => [row.unitId, row.areaId]));
   return {
+    plantPath,
     areas: areas.sort((a, b) => Number(b.id === plantId) - Number(a.id === plantId)),
     units: scoped.map(unit => ({
       id: unit.id, name: unit.name, parentId: unit.parentId!, areaId: membership.get(unit.id) ?? plantId,

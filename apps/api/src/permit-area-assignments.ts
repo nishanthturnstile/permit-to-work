@@ -101,7 +101,7 @@ export async function employeeWorkspaceAccess(
   const permissions = new Set(active.flatMap((grant) => grant.permissions));
   return {
     canCreate: permissions.has("permit.create"),
-    canReview: ["permit.review", "permit.approve", "permit.reject", "permit.vehicle_gate"].some(permission => permissions.has(permission)),
+    canReview: ["permit.review", "permit.approve", "permit.reject", "permit.vehicle_gate", "permit.intervene_area", "permit.intervene_plant"].some(permission => permissions.has(permission)),
     draftAreaIds: [...new Set(active.filter((grant) => grant.permissions.includes("permit.create"))
       .map((grant) => grant.assignment.areaId))].sort(),
   };

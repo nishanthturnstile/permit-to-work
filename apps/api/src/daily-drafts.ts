@@ -56,7 +56,7 @@ const area = Type.Object({
   ownerCovered: Type.Boolean(),
   safety: Type.String(),
   safetyId: Type.Union([uuidSchema, Type.Null()]),
-  units: Type.Array(choice),
+  units: Type.Array(Type.Object({ ...choice.properties, path: Type.Array(Type.String()) })),
   editable: Type.Boolean(),
   canSubmit: Type.Boolean(),
 });
@@ -105,7 +105,7 @@ async function availableAreas(db: Reader, access: PermitAccess, existingGrants?:
   const areas: Static<typeof area>[] = [];
   for (const plant of plants) {
     if (!plant.timeZone || plant.levelId !== company.hierarchyLevels?.plantId) continue;
-    const { areas: mapped, units } = await readPlant(db, company, plant.id);
+    const { areas: mapped, units, plantPath } = await readPlant(db, company, plant.id);
     const byId = new Map(units.map((unit) => [unit.id, unit]));
     for (const row of mapped) {
       const active = grants.filter(({ assignment }) => assignment.areaId === row.id);
@@ -150,13 +150,13 @@ async function availableAreas(db: Reader, access: PermitAccess, existingGrants?:
         units: units
           .filter((u) => u.areaId === row.id)
           .map((unit) => {
-            let path = unit.name;
+            const path = [unit.name];
             let parent = byId.get(unit.parentId);
             while (parent) {
-              path = parent.name + " / " + path;
+              path.unshift(parent.name);
               parent = byId.get(parent.parentId);
             }
-            return { id: unit.id, name: path };
+            return { id: unit.id, name: path.join(" / "), path: [...plantPath, ...path] };
           }),
       });
     }

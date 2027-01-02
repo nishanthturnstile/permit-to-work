@@ -3,6 +3,7 @@ import type { Content, TDocumentDefinitions } from "pdfmake/interfaces";
 import pdfMake from "pdfmake/build/pdfmake";
 import fonts from "pdfmake/build/vfs_fonts";
 import { dailySafety } from "./daily-safety";
+import { interventionLabels } from "./permit-status";
 
 pdfMake.addVirtualFileSystem(fonts);
 
@@ -61,7 +62,9 @@ export async function downloadPermitPdf(
     timeZone: permit.zone,
   });
   const atPlant = (value: string) => plant.format(new Date(value));
-  const alreadyIssued = ["approved", "legacy_hold", "closed"].includes(permit.status);
+  const alreadyIssued = permit.decisions.some(
+    ({ stage, action }) => stage === "safety" && action === "approve",
+  );
   const filename = `${permit.number}${permit.isCurrentRevision ? "" : "-earlier-submission"}.pdf`;
   const checklists: Content[] = safety.groups.flatMap((group) => [
     subheading(group.label),
@@ -163,8 +166,6 @@ export async function downloadPermitPdf(
             .join("\n") || "No crew recorded",
         ],
         ["Tools", content.tools],
-        ["Asset", content.asset],
-        ["Risk reference", content.risk],
       ]),
       heading("Safety and PPE"),
       facts([
@@ -180,7 +181,12 @@ export async function downloadPermitPdf(
           content.workingHeightM === undefined ? "" : `${content.workingHeightM} m`,
         ],
         ["Required PPE", safety.requiredPpe.map((ppe) => ppe.label).join(", ") || "None listed"],
-        ["Additional PPE", [...safety.extras, content.otherPpe?.trim()].filter(Boolean).join(", ")],
+        [
+          "Additional PPE",
+          [...safety.extras.map(({ label }) => label), content.otherPpe?.trim()]
+            .filter(Boolean)
+            .join(", "),
+        ],
         ["Checks complete", `${safety.complete} of ${safety.total}`],
       ]),
       ...checklists,
@@ -208,6 +214,23 @@ export async function downloadPermitPdf(
         ...(decision.reason ? [{ text: `Reason: ${decision.reason}` }] : []),
         ...evidence(decision.photos, "Safety approval photo"),
       ]),
+      ...(permit.interventions.length
+        ? [
+            heading("Work intervention"),
+            ...permit.interventions.flatMap((event) => [
+              subheading(interventionLabels[event.action]),
+              {
+                text: `${event.actorName} / ${event.roleName} / ${atPlant(event.decidedAt)}`,
+                style: "caption",
+              },
+              ...(event.reason ? [{ text: `Reason: ${event.reason}` }] : []),
+              ...evidence(event.photos, "Issue photo"),
+              ...(event.photoUnavailable
+                ? [{ text: "The issue photo could not be retrieved.", style: "caption" }]
+                : []),
+            ]),
+          ]
+        : []),
       ...(permit.closure
         ? [
             heading("Closure"),

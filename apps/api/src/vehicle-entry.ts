@@ -1,22 +1,28 @@
 import { createHash } from "node:crypto";
-import { and, desc, eq, gt, inArray, isNull, sql } from "drizzle-orm";
+import { and, desc, eq, gt, inArray, isNull, or, sql } from "drizzle-orm";
 import type { FastifyInstance } from "fastify";
 import type { TypeBoxTypeProvider } from "@fastify/type-provider-typebox";
 import { Type, type Static } from "typebox";
 import { lockInstallation, type Database, type Reader } from "./db/database.js";
 import { audit, contractors, dailyPermitNumbers, dailyPermitRevisions, organizationUnits, permitAreas, vehicleEvents, vehiclePermits, vehicleWorkLinks } from "./db/schema.js";
-import { activePermitGrants, approvalCoverage, type AuthorizeCompanyPermitAccess, type AuthorizePermitAccess, type PermitAccess } from "./daily-permit-access.js";
+import { activePermitGrants, approvalCoverage, interventionCoverage, issuedPermitStatuses, type AuthorizeCompanyPermitAccess, type AuthorizePermitAccess, type CompanyPermitAccess, type PermitAccess } from "./daily-permit-access.js";
+import { loadPhoto, storePhoto } from "./daily-evidence.js";
 import { permitNumber, permitStatus } from "./daily-permit-list.js";
 import { uuidSchema } from "./license.js";
 import { Problem, problemResponse } from "./problems.js";
+import { gateDispositionPending, matchesLinkedRevision, vehicleWorkIsBlocked, wasVehicleInterrupted } from "./vehicle-work-interruption.js";
 
-const status = Type.Union([Type.Literal("draft"), Type.Literal("security"), Type.Literal("safety"), Type.Literal("ready"), Type.Literal("admitted"), Type.Literal("rejected")]);
-export type VehicleStatus = Static<typeof status>;
-const action = Type.Union([Type.Literal("save"), Type.Literal("submit"), Type.Literal("verify"), Type.Literal("approve"), Type.Literal("admit"), Type.Literal("reject")]);
+import { vehiclePermitNumber, vehiclePermitStatus, vehiclePilotEnabled, type VehicleStatus } from "./vehicle-permit-status.js";
+export { vehiclePilotEnabled, type VehicleStatus } from "./vehicle-permit-status.js";
+
+const interventionAction = Type.Union([Type.Literal("hold"), Type.Literal("reject"), Type.Literal("cancel"), Type.Literal("disposition")]);
+const action = Type.Union([Type.Literal("save"), Type.Literal("submit"), Type.Literal("verify"), Type.Literal("approve"), Type.Literal("admit"), ...interventionAction.anyOf]);
 export type VehicleAction = Static<typeof action>;
+type InterventionAction = Static<typeof interventionAction>;
 const choice = Type.Object({ id: uuidSchema, name: Type.String() });
 const text = Type.String({ maxLength: 200 });
 const notes = Type.String({ maxLength: 1500 });
+const photoSchema = Type.String({ minLength: 1, maxLength: 1500000 });
 const checklist = Type.Object({
   identity: Type.Boolean(), documents: Type.Boolean(), condition: Type.Boolean(),
   lifting: Type.Boolean(), capacity: Type.Boolean(),
@@ -50,29 +56,32 @@ export type VehicleSnapshot = {
   liftingRequired?: boolean;
 };
 const rowSchema = Type.Object({
-  id: uuidSchema, number: text, status, title: notes, plant: text, zone: text,
+  id: uuidSchema, number: text, status: vehiclePermitStatus, title: notes, plant: text, zone: text,
   registration: text, workCount: Type.Integer(), window: Type.Optional(windowSchema),
   action: Type.Optional(Type.Union([Type.Literal("verify"), Type.Literal("approve"), Type.Literal("admit")])),
+  canCancel: Type.Boolean(),
+  interventionActions: Type.Array(interventionAction),
+  gateDispositionPending: Type.Boolean(),
 });
 const detail = Type.Object({
   ...rowSchema.properties, version: Type.Integer(), requester: Type.Boolean(), employeeId: uuidSchema,
   content: Type.Optional(draft), works: Type.Array(Type.Object({ ...work.properties, canOpen: Type.Boolean() })), contractor: text, security: text, safety: text,
-  decisions: Type.Array(Type.Object({ action, actorName: text, at: Type.String(), reason: notes })),
-  elapsed: Type.Boolean(), liftingRequired: Type.Boolean(),
+  decisions: Type.Array(Type.Object({
+    action, actorName: text, at: Type.String(), reason: notes,
+    intervention: Type.Optional(Type.Object({
+      roleName: Type.String(), photo: Type.Optional(photoSchema), photoUnavailable: Type.Boolean(),
+    })),
+  })),
+  elapsed: Type.Boolean(), liftingRequired: Type.Boolean(), workInterrupted: Type.Boolean(),
 });
 type RecordRow = typeof vehiclePermits.$inferSelect;
+type VehicleRecord = RecordRow & { gateDispositionPending: boolean; wasInterrupted: boolean };
 type Grants = Awaited<ReturnType<typeof activePermitGrants>>;
-const failure = { 400: problemResponse, 401: problemResponse, 403: problemResponse, 404: problemResponse, 409: problemResponse, 503: problemResponse };
+const failure = { 400: problemResponse, 401: problemResponse, 403: problemResponse, 404: problemResponse, 409: problemResponse, 413: problemResponse, 503: problemResponse };
 const unavailable = () => new Problem(404, "VEHICLE_UNAVAILABLE", "This vehicle permit is unavailable in your workspace");
 const invalid = (title: string) => new Problem(409, "VEHICLE_PREREQUISITE", title);
 const gatePermission = "permit.vehicle_gate";
 const on = (grant: Grants[number], permission: string) => grant.role.permissions.includes(permission);
-const formatNumber = (number: number) => "VEP-" + String(number).padStart(6, "0");
-
-export function vehiclePilotEnabled() {
-  return process.env.PTW_VEHICLE_ENTRIES_ENABLED === "true";
-}
-
 async function plantsFor(db: Reader, access: PermitAccess, grants: Grants) {
   return db.select({ id: organizationUnits.id, name: organizationUnits.name, zone: organizationUnits.timeZone })
     .from(organizationUnits).where(and(
@@ -134,10 +143,40 @@ function nextAction(row: RecordRow, access: PermitAccess, grants: Grants) {
   if (row.status === "ready" && gate && actor !== row.safetyId) return "admit" as const;
 }
 
-function canRead(row: RecordRow, access: PermitAccess, grants: Grants) {
+function canCancelArrival(row: RecordRow, access: PermitAccess, grants: Grants) {
+  return row.status === "security" && row.securityId === access.member.id &&
+    officers(grants, row.plantId, row.requesterId).some(({ id }) => id === row.securityId);
+}
+
+const interventionStatuses: VehicleStatus[] = ["ready", "admitted", "held", "revoked", "cancelled"];
+
+function vehicleInterventionGrants(row: RecordRow, grants: Grants): Grants {
+  if (!row.snapshot?.works.length) return [];
+  const coverage = interventionCoverage(grants);
+  const plantGrant = coverage.plant.find(({ plantId }) => plantId === row.plantId);
+  if (plantGrant) return [plantGrant];
+  const areas = new Set(row.snapshot.works.map(({ areaId }) => areaId));
+  const areaGrants = coverage.area.filter(({ assignment, plantId }) =>
+    plantId === row.plantId && areas.has(assignment.areaId));
+  return new Set(areaGrants.map(({ assignment }) => assignment.areaId)).size === areas.size ? areaGrants : [];
+}
+
+function interventionActions(row: VehicleRecord, access: PermitAccess, grants: Grants): InterventionAction[] {
+  const scope = vehicleInterventionGrants(row, grants);
+  if (!scope.length) return [];
+  if (row.status === "ready" || row.status === "admitted") return ["hold"];
+  if (row.status === "held") return ["reject", "cancel"];
+  if (row.gateDispositionPending && officers(grants, row.plantId, row.requesterId).some(({ id }) => id === access.member.id))
+    return ["disposition"];
+  return [];
+}
+
+function canRead(row: VehicleRecord, access: PermitAccess, grants: Grants) {
   const actor = access.member.id;
   if (row.requesterId === actor && grants.some(({ plantId }) => plantId === row.plantId)) return true;
   if (!row.snapshot) return false;
+  if ((row.status === "ready" || row.status === "admitted" || row.wasInterrupted) &&
+      vehicleInterventionGrants(row, grants).length) return true;
   if (row.status !== "security" && coversAssignedSafety(row, actor, grants)) return true;
   if (nextAction(row, access, grants)) return true;
   if (officers(grants, row.plantId, row.requesterId).some(({ id }) => id === actor)) return true;
@@ -145,31 +184,129 @@ function canRead(row: RecordRow, access: PermitAccess, grants: Grants) {
     grant.assignment.areaId === areaId && on(grant, "permit.view")));
 }
 
-function summarize(row: RecordRow, next?: ReturnType<typeof nextAction>) {
+function summarize(row: VehicleRecord, access: PermitAccess | undefined, grants: Grants) {
   return {
-    id: row.id, number: row.status === "draft" ? "Draft" : formatNumber(row.number),
+    id: row.id, number: row.status === "draft" ? "Draft" : vehiclePermitNumber(row.number),
     status: row.status, title: row.content.purpose || "Vehicle Entry Permit",
     plant: row.snapshot?.plantName ?? "", zone: row.snapshot?.zone ?? "",
     registration: row.content.arrival.registration, workCount: row.content.workIds.length,
-    window: row.snapshot?.window, action: next,
+    window: row.snapshot?.window, action: access && nextAction(row, access, grants),
+    canCancel: !!access && canCancelArrival(row, access, grants),
+    interventionActions: access ? interventionActions(row, access, grants) : [],
+    gateDispositionPending: row.gateDispositionPending,
   };
 }
 
 async function findVehicle(db: Reader, companyId: string, id: string) {
-  const [row] = await db.select({ row: vehiclePermits }).from(vehiclePermits)
+  const [found] = await db.select({ row: vehiclePermits, gateDispositionPending: gateDispositionPending(db), wasInterrupted: wasVehicleInterrupted(db) }).from(vehiclePermits)
     .innerJoin(organizationUnits, eq(organizationUnits.id, vehiclePermits.plantId))
     .where(and(eq(vehiclePermits.id, id), eq(organizationUnits.companyId, companyId)));
-  return row?.row;
+  return found && { ...found.row, gateDispositionPending: found.gateDispositionPending, wasInterrupted: found.wasInterrupted };
 }
 
-export async function linkedVehicleForWork(db: Reader, workId: string) {
+export async function linkedVehicleForWork(db: Reader, workId: string, revision: number) {
   if (!vehiclePilotEnabled()) return;
   const [linked] = await db.select({ id: vehiclePermits.id, number: vehiclePermits.number, status: vehiclePermits.status })
     .from(vehicleWorkLinks).innerJoin(vehiclePermits, eq(vehicleWorkLinks.vehicleId, vehiclePermits.id))
-    .where(and(eq(vehicleWorkLinks.workId, workId), isNull(vehicleWorkLinks.releasedAt)));
-  return linked && { ...linked, number: formatNumber(linked.number) };
+    .where(and(eq(vehicleWorkLinks.workId, workId), or(
+      isNull(vehicleWorkLinks.releasedAt),
+      and(matchesLinkedRevision(workId, revision), wasVehicleInterrupted(db)),
+    )))
+    .orderBy(sql`${vehicleWorkLinks.releasedAt} desc nulls first`).limit(1);
+  return linked && { ...linked, number: vehiclePermitNumber(linked.number) };
 }
-export const linkedVehicleSchema = Type.Object({ id: uuidSchema, number: text, status });
+export const linkedVehicleSchema = Type.Object({ id: uuidSchema, number: text, status: vehiclePermitStatus });
+
+export const vehicleQueueSummary = Type.Object({
+  ...rowSchema.properties,
+  contractor: Type.String(),
+  elapsed: Type.Boolean(),
+  reviewedAt: Type.Optional(Type.String()),
+});
+
+type VehicleQueueCriteria = {
+  queue: "my-requests" | "my-work" | "register" | "company-register";
+  q?: string; plantId?: string; areaId?: string; status?: string;
+  contractor?: string; from?: string; through?: string;
+};
+
+type VehicleQueueResult = {
+  entry: ReturnType<typeof summarize>;
+  updatedAt: Date;
+  reviewedAt?: Date;
+  elapsed: boolean;
+  contractor: string;
+};
+
+export async function listVehicleQueue(
+  db: Reader, viewer: PermitAccess | CompanyPermitAccess, grants: Grants, query: VehicleQueueCriteria,
+) {
+  const { queue, q, plantId, areaId, status: filter, contractor, from, through } = query;
+  const access = "member" in viewer ? viewer : undefined;
+  const actor = "member" in viewer ? viewer.member.id : viewer.employeeId;
+  const now = viewer.now;
+  const found = await db.select({ row: vehiclePermits, gateDispositionPending: gateDispositionPending(db), wasInterrupted: wasVehicleInterrupted(db) }).from(vehiclePermits)
+    .innerJoin(organizationUnits, eq(organizationUnits.id, vehiclePermits.plantId))
+    .where(and(eq(organizationUnits.companyId, viewer.company.id),
+      queue === "my-requests" ? eq(vehiclePermits.requesterId, actor) : undefined,
+      queue === "register" ? inArray(vehiclePermits.status, [...interventionStatuses, "rejected"]) : undefined,
+      !access ? sql`${vehiclePermits.status} <> 'draft'` : undefined))
+    .orderBy(desc(vehiclePermits.updatedAt), vehiclePermits.id);
+  const decisions = queue === "my-work" ? await db.select({
+    id: vehicleEvents.vehicleId,
+    at: sql<Date>`max(${vehicleEvents.occurredAt})`.mapWith(vehicleEvents.occurredAt),
+  }).from(vehicleEvents)
+    .where(and(eq(vehicleEvents.actorId, actor), inArray(vehicleEvents.action, ["verify","approve","admit","reject","cancel","hold","disposition"])))
+    .groupBy(vehicleEvents.vehicleId) : [];
+  const reviewed = new Map(decisions.map(({ id, at }) => [id, at]));
+  const rows: VehicleQueueResult[] = [];
+  const history: VehicleQueueResult[] = [];
+  const plants = new Map<string, string>();
+  const areas = new Map<string, { id: string; name: string; plantId: string }>();
+  const areaGrants = new Set(grants.map(({ assignment }) => assignment.areaId));
+  const lower = q?.trim().toLowerCase();
+  for (const { row: permit, gateDispositionPending, wasInterrupted } of found) {
+    const row = { ...permit, gateDispositionPending, wasInterrupted };
+    if (access && !canRead(row, access, grants)) continue;
+    const entry = summarize(row, access, grants);
+    const active = queue !== "my-work" || entry.action || entry.canCancel ||
+      (entry.status === "held" && entry.interventionActions.length) || entry.interventionActions.includes("disposition");
+    const reviewedAt = reviewed.get(row.id);
+    if (!active && !reviewedAt) continue;
+    if (entry.plant) plants.set(row.plantId, entry.plant);
+    for (const work of row.snapshot?.works ?? []) {
+      if (!access || entry.action || areaGrants.has(work.areaId))
+        areas.set(work.areaId, { id: work.areaId, name: work.area, plantId: row.plantId });
+    }
+    if (plantId && row.plantId !== plantId) continue;
+    if (areaId && !row.snapshot?.works.some((item) => item.areaId === areaId)) continue;
+    if (contractor && !row.snapshot?.contractorName.toLowerCase().includes(contractor.toLowerCase())) continue;
+    if (lower && ![entry.number, entry.title, entry.registration].some((value) => value.toLowerCase().includes(lower))) continue;
+    if (filter === "area_owner" || filter === "returned") continue;
+    if (filter === "held" && entry.status !== "held") continue;
+    if (filter === "revoked" && entry.status !== "revoked") continue;
+    if (filter === "closed" && (entry.status !== "cancelled" || entry.gateDispositionPending)) continue;
+    if (filter === "pending" && !["security", "safety"].includes(entry.status)) continue;
+    if (filter === "safety" && entry.status !== "safety") continue;
+    if (filter === "rejected" && entry.status !== "rejected" && entry.status !== "revoked") continue;
+    if (filter === "cancelled" && entry.status !== "cancelled") continue;
+    if (filter === "open" && !["ready", "admitted", "held"].includes(entry.status) && !entry.gateDispositionPending) continue;
+    if (filter === "issued" && !["ready", "admitted"].includes(entry.status) && !row.wasInterrupted) continue;
+    if (filter === "elapsed" && !["ready", "admitted"].includes(entry.status)) continue;
+    if (filter === "elapsed" && (!entry.window || Date.parse(entry.window.finish) > now.getTime())) continue;
+    const zone = entry.zone ? new Intl.DateTimeFormat("sv-SE", { timeZone: entry.zone, dateStyle: "short" }) : undefined;
+    if (from && (!entry.window || !zone || zone.format(new Date(entry.window.finish)) < from)) continue;
+    if (through && (!entry.window || !zone || zone.format(new Date(entry.window.start)) > through)) continue;
+    const result = {
+      entry, updatedAt: row.updatedAt, reviewedAt,
+      elapsed: !!entry.window && Date.parse(entry.window.finish) <= now.getTime(),
+      contractor: row.snapshot?.contractorName ?? "",
+    };
+    if (active) rows.push(result);
+    else history.push(result);
+  }
+  return { rows, history, plants: [...plants].map(([id, name]) => ({ id, name })), areas: [...areas.values()] };
+}
 
 function checkArrival(payload: VehicleDraft["arrival"], { window, zone, liftingRequired }: VehicleSnapshot) {
   const endDay = new Intl.DateTimeFormat("sv-SE", { timeZone: zone, dateStyle: "short" }).format(new Date(Date.parse(window.finish) - 1));
@@ -255,52 +392,19 @@ export function registerVehicleEntries(app: FastifyInstance, db: Database, autho
       history: Type.Array(rowSchema), hasMore: Type.Boolean() }), ...failure } },
   }, async (request) => {
     available();
-    const { queue, q, plantId, areaId, status: filter, contractor, from, through, page = 1 } = request.query;
-    const company = queue === "company-register" ? await authorizeCompany(db, request) : undefined;
-    const access = company ? undefined : await authorize(db, request);
-    const actor = access?.member.id ?? company!.employeeId;
-    const now = access?.now ?? company!.now;
-    const grants = access ? await activePermitGrants(db, access, actor) : [];
-    const found = await db.select({ row: vehiclePermits }).from(vehiclePermits)
-      .innerJoin(organizationUnits, eq(organizationUnits.id, vehiclePermits.plantId))
-      .where(and(eq(organizationUnits.companyId, (access ?? company!).company.id),
-        plantId ? eq(vehiclePermits.plantId, plantId) : undefined,
-        queue === "my-requests" ? eq(vehiclePermits.requesterId, actor) : undefined,
-        queue === "register" ? sql`${vehiclePermits.status} in ('ready', 'admitted')` : undefined,
-        company ? sql`${vehiclePermits.status} <> 'draft'` : undefined))
-      .orderBy(desc(vehiclePermits.updatedAt), vehiclePermits.id);
-    const decisions = queue === "my-work" ? await db.select({ id: vehicleEvents.vehicleId }).from(vehicleEvents)
-      .where(and(eq(vehicleEvents.actorId, actor), sql`${vehicleEvents.action} in ('verify','approve','admit','reject')`)) : [];
-    const reviewed = new Set(decisions.map(({ id }) => id));
-    const rows: ReturnType<typeof summarize>[] = [];
-    const history: ReturnType<typeof summarize>[] = [];
-    const lower = q?.trim().toLowerCase();
-    for (const { row } of found) {
-      if (access && !canRead(row, access, grants)) continue;
-      if (areaId && !row.snapshot?.works.some((item) => item.areaId === areaId)) continue;
-      if (contractor && !row.snapshot?.contractorName.toLowerCase().includes(contractor.toLowerCase())) continue;
-      const entry = summarize(row, access && nextAction(row, access, grants));
-      if (lower && ![entry.number, entry.title, entry.registration].some((value) => value.toLowerCase().includes(lower))) continue;
-      if (filter === "closed" || filter === "area_owner" || filter === "returned") continue;
-      if (filter === "pending" && !["security", "safety"].includes(entry.status)) continue;
-      if (filter === "safety" && entry.status !== "safety") continue;
-      if (filter === "rejected" && entry.status !== "rejected") continue;
-      if (["open", "issued", "elapsed"].includes(filter ?? "") && !["ready", "admitted"].includes(entry.status)) continue;
-      if (filter === "elapsed" && (!entry.window || Date.parse(entry.window.finish) > now.getTime())) continue;
-      const zone = entry.zone ? new Intl.DateTimeFormat("sv-SE", { timeZone: entry.zone, dateStyle: "short" }) : undefined;
-      if (from && (!entry.window || !zone || zone.format(new Date(entry.window.finish)) < from)) continue;
-      if (through && (!entry.window || !zone || zone.format(new Date(entry.window.start)) > through)) continue;
-      if (queue !== "my-work" || entry.action) rows.push(entry);
-      else if (reviewed.has(row.id)) history.push(entry);
-    }
+    const { queue, page = 1 } = request.query;
+    const viewer = queue === "company-register" ? await authorizeCompany(db, request) : await authorize(db, request);
+    const employeeId = "member" in viewer ? viewer.member.id : viewer.employeeId;
+    const grants = "member" in viewer ? await activePermitGrants(db, viewer, employeeId) : [];
+    const { rows, history } = await listVehicleQueue(db, viewer, grants, request.query);
     const end = Number(page) * 8;
-    return { employeeId: actor, rows: rows.slice(end - 8, end), history: history.slice(end - 8, end),
-      hasMore: rows.length > end || history.length > end };
+    return { employeeId, rows: rows.slice(end - 8, end).map(({ entry }) => entry),
+      history: history.slice(end - 8, end).map(({ entry }) => entry), hasMore: rows.length > end || history.length > end };
   });
 
   routes.get("/api/vehicle-permits/:id", {
     schema: { operationId: "readVehicleEntry", params, querystring: Type.Object({ scope }), response: { 200: detail, ...failure } },
-  }, async (request) => {
+  }, (request) => db.transaction(async (db) => {
     available();
     const company = request.query.scope ? await authorizeCompany(db, request) : undefined;
     const access = company ? undefined : await authorize(db, request);
@@ -312,34 +416,53 @@ export function registerVehicleEntries(app: FastifyInstance, db: Database, autho
     const requester = actor === row.requesterId;
     const events = await db.select().from(vehicleEvents).where(eq(vehicleEvents.vehicleId, row.id)).orderBy(vehicleEvents.version);
     const linked = row.snapshot ? await currentWork(db, row.plantId, { ids: row.content.workIds }) : [];
+    const decisions = await Promise.all(events.filter(({ action }) => action !== "save" && action !== "submit")
+      .map(async (event) => {
+        let photo: string | undefined;
+        let photoUnavailable = false;
+        if (event.intervention?.photo) {
+          try {
+            photo = await loadPhoto(row.id, event.intervention.photo, "vehicle-intervention");
+          } catch {
+            photoUnavailable = true;
+          }
+        }
+        return {
+          action: event.action, actorName: event.actorName, at: event.occurredAt.toISOString(), reason: event.reason,
+          intervention: event.intervention ? { roleName: event.intervention.roleName, photo, photoUnavailable } : undefined,
+        };
+      }));
+    const interventionScope = !!access && (row.status === "ready" || row.status === "admitted" || row.wasInterrupted) &&
+      vehicleInterventionGrants(row, grants).length > 0;
     return {
-      ...summarize(row, action), version: row.version, requester, employeeId: actor,
+      ...summarize(row, access, grants), version: row.version, requester, employeeId: actor,
       content: (requester && row.status === "draft") || action ? row.content : undefined,
       works: (row.snapshot?.works ?? []).flatMap((work) => {
-        const canOpen = !!company || grants.some((grant) => grant.assignment.areaId === work.areaId &&
+        const current = linked.find((item) => item.work.id === work.id)?.work.status;
+        const canOpen = !!company || (interventionScope && current && issuedPermitStatuses.some((status) => status === current)) || grants.some((grant) => grant.assignment.areaId === work.areaId &&
           (on(grant, "permit.view") || on(grant, "permit.create")));
-        return canOpen || action ? [{ ...work, canOpen,
-          status: linked.find((item) => item.work.id === work.id)?.work.status ?? work.status }] : [];
+        return canOpen || action || interventionScope ? [{ ...work, canOpen, status: current ?? work.status }] : [];
       }),
       contractor: row.snapshot?.contractorName ?? "", security: row.snapshot?.securityName ?? "", safety: row.snapshot?.safetyName ?? "",
       elapsed: !!row.snapshot && Date.parse(row.snapshot.window.finish) <= (access ?? company!).now.getTime(),
       liftingRequired: row.snapshot?.liftingRequired ?? false,
-      decisions: events.filter(({ action }) => action !== "save" && action !== "submit")
-        .map((event) => ({ action: event.action, actorName: event.actorName, at: event.occurredAt.toISOString(), reason: event.reason })),
+      workInterrupted: linked.some(({ work }) => ["held", "legacy_hold", "revoked", "cancelled"].includes(work.status)),
+      decisions,
     };
-  });
+  }, { isolationLevel: "repeatable read", accessMode: "read only" }));
 
   routes.post("/api/vehicle-permits/:id/actions", {
+    bodyLimit: 1550000,
     schema: { operationId: "actOnVehicleEntry", params, body: Type.Object({
       operationId: uuidSchema, version: Type.Integer({ minimum: 0 }), action,
-      draft: Type.Optional(draft), arrival: Type.Optional(arrival), reason: Type.Optional(notes),
-    }, { additionalProperties: false }), response: { 200: Type.Object({ id: uuidSchema, version: Type.Integer(), status }), ...failure } },
+      draft: Type.Optional(draft), arrival: Type.Optional(arrival), reason: Type.Optional(notes), photo: Type.Optional(photoSchema),
+    }, { additionalProperties: false }), response: { 200: Type.Object({ id: uuidSchema, version: Type.Integer(), status: vehiclePermitStatus }), ...failure } },
   }, (request) => db.transaction(async (tx) => {
     available();
     await lockInstallation(tx);
     const access = await authorize(tx, request);
     const { id } = request.params;
-    const { operationId, version, action, draft, arrival, reason = "" } = request.body;
+    const { operationId, version, action, draft, arrival, reason = "", photo } = request.body;
     const actor = access.member.id;
     const grants = await activePermitGrants(tx, access, actor);
     const row = await findVehicle(tx, access.company.id, id);
@@ -349,11 +472,51 @@ export function registerVehicleEntries(app: FastifyInstance, db: Database, autho
     if (receipt) {
       if (!row || receipt.vehicleId !== id || receipt.actorId !== actor || receipt.digest !== digest)
         throw invalid("This operation ID is already in use");
+      if (receipt.intervention && (!vehicleInterventionGrants(row, grants).length ||
+          (action === "disposition" && !officers(grants, row.plantId, row.requesterId).some(({ id }) => id === actor))))
+        throw new Problem(403, "VEHICLE_INTERVENTION_FORBIDDEN", "This decision requires active intervention coverage.");
       return { id, version: row.version, status: row.status };
     }
     if ((row?.version ?? 0) !== version) throw invalid("The vehicle permit changed. Reload it and try again");
+    const terminal = action === "reject" || action === "cancel";
+    const isIntervention = action === "hold" || action === "disposition" ||
+      (terminal && row && (row.status === "ready" || row.status === "admitted" || row.wasInterrupted));
+    if (photo && (!isIntervention || !terminal))
+      throw new Problem(400, "VEHICLE_ISSUE_PHOTO", "Attach the issue photo with the rejection or cancellation.");
     let next: Partial<typeof vehiclePermits.$inferInsert>;
-    if (action === "save" || action === "submit") {
+    let intervention: typeof vehicleEvents.$inferInsert["intervention"];
+    let occurredAt = access.now;
+    if (isIntervention) {
+      if (!row) throw unavailable();
+      if (!vehicleInterventionGrants(row, grants).length ||
+          (action === "disposition" && !officers(grants, row.plantId, row.requesterId).some(({ id }) => id === actor)))
+        throw new Problem(403, "VEHICLE_INTERVENTION_FORBIDDEN", "This action requires active intervention coverage.");
+      if (!interventionActions(row, access, grants).some((allowed) => allowed === action))
+        throw invalid(terminal && (row.status === "ready" || row.status === "admitted")
+          ? "Place the approved vehicle permit on hold before rejecting or cancelling it."
+          : "This intervention is unavailable at the current vehicle permit stage.");
+      if ((terminal || action === "disposition") && !reason.trim())
+        throw new Problem(400, "VEHICLE_INTERVENTION_REASON", "Record the reason or gate disposition.");
+      if (terminal && !photo)
+        throw new Problem(400, "VEHICLE_ISSUE_PHOTO", "Capture a current photo of the issue.");
+      const storedPhoto = photo && await storePhoto(id, photo, "vehicle-intervention");
+      const signingAccess = await authorize(tx, request);
+      const signingGrants = await activePermitGrants(tx, signingAccess, signingAccess.member.id);
+      if (!interventionActions(row, signingAccess, signingGrants).some((allowed) => allowed === action))
+        throw new Problem(403, "VEHICLE_INTERVENTION_FORBIDDEN", "This action requires active intervention coverage.");
+      const usedGrants = vehicleInterventionGrants(row, signingGrants);
+      intervention = {
+        roleName: [...new Set(usedGrants.map(({ role }) => role.name))].join(", "),
+        grantIds: usedGrants.map(({ assignment }) => assignment.id),
+        photo: storedPhoto || undefined,
+      };
+      occurredAt = signingAccess.now;
+      next = action === "hold" ? { status: "held" }
+        : terminal ? { status: action === "reject" ? "revoked" : "cancelled" } : {};
+      if (action === "disposition" || (terminal && !row.gateDispositionPending))
+        await tx.update(vehicleWorkLinks).set({ releasedAt: occurredAt })
+          .where(and(eq(vehicleWorkLinks.vehicleId, id), isNull(vehicleWorkLinks.releasedAt)));
+    } else if (action === "save" || action === "submit") {
       if ((row && (row.status !== "draft" || row.requesterId !== actor)) || !draft) throw unavailable();
       const plant = (await plantsFor(tx, access, grants)).find(({ id }) => id === draft.plantId);
       if (!plant?.zone) throw unavailable();
@@ -397,12 +560,15 @@ export function registerVehicleEntries(app: FastifyInstance, db: Database, autho
     } else {
       if (!row) throw unavailable();
       const eligible = nextAction(row, access, grants);
-      if (!eligible || (action !== eligible && !(action === "reject" && eligible !== "admit")))
+      const allowed = action === "cancel"
+        ? canCancelArrival(row, access, grants)
+        : !!eligible && (action === eligible || (action === "reject" && eligible !== "admit"));
+      if (!allowed)
         throw new Problem(403, "VEHICLE_ACTION_FORBIDDEN", "This action requires the current vehicle assignment and permission");
-      if (action === "reject") {
+      if (action === "reject" || action === "cancel") {
         if (!reason.trim()) throw invalid("Record why the vehicle permit cannot proceed");
         await tx.update(vehicleWorkLinks).set({ releasedAt: access.now }).where(eq(vehicleWorkLinks.vehicleId, id));
-        next = { status: "rejected" };
+        next = { status: action === "cancel" ? "cancelled" : "rejected" };
       } else {
         await verifyWork(tx, row, access, action === "admit");
         const { window } = row.snapshot!;
@@ -416,7 +582,7 @@ export function registerVehicleEntries(app: FastifyInstance, db: Database, autho
     }
     const nextVersion = version + 1;
     const [written] = row
-      ? await tx.update(vehiclePermits).set({ ...next, version: nextVersion, updatedAt: access.now })
+      ? await tx.update(vehiclePermits).set({ ...next, version: nextVersion, updatedAt: occurredAt })
         .where(eq(vehiclePermits.id, id)).returning()
       : await tx.insert(vehiclePermits).values({ id, requesterId: actor, version: nextVersion, updatedAt: access.now,
         plantId: next.plantId!, content: next.content!, status: next.status!, snapshot: next.snapshot,
@@ -425,9 +591,12 @@ export function registerVehicleEntries(app: FastifyInstance, db: Database, autho
     if (action === "submit")
       await tx.insert(vehicleWorkLinks).values(written.content.workIds.map((workId) => ({ vehicleId: id, workId })));
     await tx.insert(vehicleEvents).values({ operationId, vehicleId: id, actorId: actor,
-      actorName: access.member.name, action, version: nextVersion, occurredAt: access.now, digest, reason: reason.trim() });
+      actorName: access.member.name, action, version: nextVersion, occurredAt, digest, reason: reason.trim(), intervention });
     await tx.insert(audit).values({ event: "vehicle_permit." + action, actor: access.member.authUserId ?? actor,
-      target: id, occurredAt: access.now, detail: { version: String(nextVersion), status: written.status } });
+      target: id, occurredAt, detail: {
+        version: String(nextVersion), status: written.status, plantId: written.plantId, reason: reason.trim(),
+        ...(intervention && { role: intervention.roleName, grantIds: intervention.grantIds.join(","), photo: intervention.photo ?? "" }),
+      } });
     return { id, version: nextVersion, status: written.status };
   }));
 }

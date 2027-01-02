@@ -37,7 +37,7 @@ export function PermitListFilters({
 }: {
   queue: ListDailyPermitsParams["queue"];
   filters: PermitFilters;
-  results?: ListDailyPermits200;
+  results?: Pick<ListDailyPermits200, "plants" | "areas">;
   update: (changes: Partial<PermitFilters>) => void;
   vehicleEntry?: boolean;
   vehicleSearch?: boolean;
@@ -45,30 +45,31 @@ export function PermitListFilters({
   const id = useId();
   const work = queue === "my-work";
   const admin = queue === "company-register";
-  const defaultStatus = queue === "register" ? "open" : undefined;
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState(filters);
   const changeDraft = (changes: Partial<PermitFilters>) =>
     setDraft((current) => ({ ...current, ...changes }));
   const statuses: [Status, string][] = work
-    ? approvals
+    ? [...approvals, ["held", "On hold"]]
     : [
         ["open", "Open permits"],
         ["issued", "All issued"],
+        ["held", "On hold"],
         ["closed", "Closed"],
+        ["rejected", "Rejected"],
+        ["cancelled", "Cancelled"],
         ["elapsed", "Work window elapsed"],
         ...(admin
           ? [
               ["pending", "All pending"] as [Status, string],
               ...approvals,
               ["returned", "Returned for changes"] as [Status, string],
-              ["rejected", "Rejected"] as [Status, string],
             ]
           : []),
       ];
   const areas = results?.areas.filter((area) => !draft.plantId || area.plantId === draft.plantId);
   const advanced = [
-    filters.status !== defaultStatus && statuses.find(([value]) => value === filters.status)?.[1],
+    statuses.find(([value]) => value === filters.status)?.[1],
     filters.permitType === "daily" && "Daily Work Permit",
     filters.permitType === "vehicle" && "Vehicle Entry Permit",
     results?.plants.find(({ id }) => id === filters.plantId)?.name,
@@ -89,11 +90,7 @@ export function PermitListFilters({
           })
         }
       >
-        {(work || admin) && (
-          <NativeSelectOption value="">
-            {work ? "All assigned tasks" : "All submissions"}
-          </NativeSelectOption>
-        )}
+        <NativeSelectOption value="">{work ? "All tasks" : "Any status"}</NativeSelectOption>
         {statuses.map(([value, label]) => (
           <NativeSelectOption key={value} value={value}>
             {label}
@@ -149,7 +146,7 @@ export function PermitListFilters({
           </SheetHeader>
           <FieldGroup className="permit-list-filter-fields">
             {statusFilter}
-            {!work && vehicleEntry && (
+            {vehicleEntry && (
               <Field>
                 <FieldLabel htmlFor={id + "-permit-type"}>Permit type</FieldLabel>
                 <NativeSelect
@@ -235,7 +232,7 @@ export function PermitListFilters({
             )}
           </FieldGroup>
           <SheetFooter className="permit-filter-sheet-footer">
-            <Button variant="outline" onClick={() => setDraft({ status: defaultStatus })}>
+            <Button variant="outline" onClick={() => setDraft({})}>
               Clear filters
             </Button>
             <Button

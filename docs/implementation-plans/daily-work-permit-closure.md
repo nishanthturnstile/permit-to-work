@@ -18,7 +18,13 @@ The server checks the original requester and the current revision before saving.
 
 ## Upgrade from the earlier preview
 
-The client workflow now moves from **Issued** directly to requester closure. The previous preview's lead acceptance, Toolbox Talk, Start, hold and replacement actions have been retired. Existing signed permit revisions and historical work events are retained. A historical hold still appears as a hold until the requester closes the permit. Previously stored drafts can be reopened using the current safety checklist. The upgrade removes the retired role permissions from saved roles.
+The client workflow moves from **Issued** to requester closure when work is completed. The previous preview's lead acceptance, Toolbox Talk, Start and replacement actions have been retired. Existing signed permit revisions and historical work events are retained. A historical hold remains visible and can be closed by the requester. Previously stored drafts can be reopened using the current safety checklist. The upgrade removes the retired role permissions from saved roles.
+
+## Post-issue intervention
+
+Grant **Intervene in Daily Work Permits in this area** to authorized Safety roles and assign them to the applicable areas. Grant **Intervene in Daily Work Permits across this plant** to authorized Security roles and assign them to the plant's Default Area. Open the issued permit from Register and choose **Place permit on hold**. Held permits also appear in My Work for authorized officers. Record rejection or cancellation with a reason and a current issue photo. The decision preserves the original approvals and appears on the permit and its PDF.
+
+Work authority stops on hold. Close and linked vehicle admission are blocked while the intervention is outstanding. Rejection and cancellation end the authorization. Keep the vehicle linkage and existing admission history available for gate disposition and follow the plant hand-back procedure for work already started.
 
 ## Verification
 

@@ -234,8 +234,6 @@ export function DailyReview({
   ));
   const jobFacts: Array<[string, string]> = [];
   if (c.tools) jobFacts.push(["Tools", c.tools]);
-  if (c.asset) jobFacts.push(["Asset", c.asset]);
-  if (c.risk) jobFacts.push(["Risk reference", c.risk]);
   if (c.externalVehicleRequired) jobFacts.push(["External vehicle", "Required"]);
   return (
     <>
@@ -252,7 +250,6 @@ export function DailyReview({
               <dt>Finish</dt>
               <dd>{when(c.finish)}</dd>
             </dl>
-            <p className="dw-caption">Plant time · {area?.zone}</p>
           </div>
         )}
         <Attention safety={safety} missing={missing} edit={edit} ppeChanged={ppeChanged} />
@@ -352,18 +349,6 @@ export function DailyReview({
                 <>
                   <dt>Tools</dt>
                   <dd>{c.tools}</dd>
-                </>
-              )}
-              {c.asset && (
-                <>
-                  <dt>Asset</dt>
-                  <dd>{c.asset}</dd>
-                </>
-              )}
-              {c.risk && (
-                <>
-                  <dt>Risk reference</dt>
-                  <dd>{c.risk}</dd>
                 </>
               )}
             </dl>

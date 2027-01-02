@@ -3,13 +3,19 @@ import {
   Check,
   ChevronDown,
   Container,
+  Ear,
   Flame,
+  Glasses,
+  Hand,
   X,
   Minus,
   HardHat,
   Plus,
+  ScanFace,
   Shield,
+  Shirt,
   Shovel,
+  Wind,
   Zap,
   type LucideIcon,
 } from "lucide-react";
@@ -68,10 +74,12 @@ export function dailySafety(catalog: Catalog, content: Content) {
   );
   const answers = new Map(content.answers.map((answer) => [answer.id, answer]));
   function buildGroup(group: Catalog["base"]) {
-    const rows = group.checks.map((question) => {
-      const answer = answers.get(question.id);
-      return { question, answer, issue: checkIssue(question, answer, catalog.gasTest) };
-    });
+    const rows = group.checks
+      .toSorted((a, b) => Number(b.critical) - Number(a.critical))
+      .map((question) => {
+        const answer = answers.get(question.id);
+        return { question, answer, issue: checkIssue(question, answer, catalog.gasTest) };
+      });
     return {
       ...group,
       rows,
@@ -101,9 +109,7 @@ export function dailySafety(catalog: Catalog, content: Content) {
       : undefined;
   const rows = groups.flatMap((group) => group.rows);
   const issues = rows.filter((row) => row.issue);
-  const extras = optionalPpe
-    .filter((item) => content.optionalPpe?.includes(item.id))
-    .map((item) => item.label);
+  const extras = optionalPpe.filter((item) => content.optionalPpe?.includes(item.id));
   return {
     base,
     groups,
@@ -279,6 +285,36 @@ const activityIcons: Record<string, LucideIcon> = {
   ]),
 };
 
+const ppeIcons: Readonly<Record<string, LucideIcon>> = {
+  safety_shoes: createLucideIcon("SafetyBoot", [
+    ["path", { d: "M4 3h8v9l7 2a2 2 0 0 1 2 2v4H3v-5l1-4zM3 17h18", key: "boot" }],
+  ]),
+  helmet: HardHat,
+  full_body_harness: createLucideIcon("SafetyHarness", [
+    ["path", { d: "M5 3h14v10l-3 8h-3l-1-6-1 6H8l-3-8zM5 3l7 10 7-10M5 13h14", key: "harness" }],
+  ]),
+  hand_gloves: Hand,
+  electrical_gloves: Zap,
+  respiratory: Wind,
+  ear_protection: Ear,
+  eye_protection: Glasses,
+  face_shield: ScanFace,
+  apron: Shirt,
+  hi_vis: createLucideIcon("SafetyVest", [
+    ["path", { d: "M8 3H5l-2 8v10h18V11l-2-8h-3l-4 6zM12 9v12M3 15h18", key: "vest" }],
+  ]),
+};
+
+function PpeShield({ id }: { id?: string }) {
+  const Icon = (id && ppeIcons[id]) || Plus;
+  return (
+    <span className="dw-ppe-glyph" aria-hidden="true">
+      <Shield />
+      <Icon />
+    </span>
+  );
+}
+
 function ReviewRequiredPpe({ safety, readOnly = false }: { safety: Safety; readOnly?: boolean }) {
   const { requiredPpe, groups } = safety;
   const [sources, setSources] = useState(readOnly);
@@ -326,7 +362,7 @@ function RequiredEquipment({ safety }: { safety: Safety }) {
       <ul className="dw-equipment-list" aria-label="Required PPE" role="list">
         {safety.requiredPpe.map((item) => (
           <li key={item.id}>
-            <Shield size={17} aria-hidden="true" />
+            <PpeShield id={item.id} />
             <div>
               <strong>{item.label}</strong>
               <small>
@@ -365,13 +401,15 @@ function AdditionalPpe({ safety, content, patch }: Omit<Props, "catalog">) {
         </h2>
         {hasExtras && (
           <ul className="dw-equipment-list" aria-label="Additional PPE" role="list">
-            {safety.extras.map((label) => (
-              <li key={label}>
-                <span>{label}</span>
+            {safety.extras.map((item) => (
+              <li key={item.id}>
+                <PpeShield id={item.id} />
+                <span>{item.label}</span>
               </li>
             ))}
             {otherPpe && (
               <li>
+                <PpeShield />
                 <div>
                   <span>{otherPpe}</span>
                   <small>Other PPE</small>
@@ -688,7 +726,9 @@ export function SafetyReview({
           checks complete
         </p>
       )}
-      {!!safety.extras.length && <p>Additional PPE · {safety.extras.join(", ")}</p>}
+      {!!safety.extras.length && (
+        <p>Additional PPE · {safety.extras.map(({ label }) => label).join(", ")}</p>
+      )}
       {content.otherPpe?.trim() && <p>Other PPE · {content.otherPpe.trim()}</p>}
       <details className="dw-review-details">
         <summary>PPE and checklist details</summary>

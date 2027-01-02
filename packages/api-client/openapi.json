@@ -2239,7 +2239,8 @@
                               "type": "object",
                               "required": [
                                 "id",
-                                "name"
+                                "name",
+                                "path"
                               ],
                               "properties": {
                                 "id": {
@@ -2248,6 +2249,12 @@
                                 },
                                 "name": {
                                   "type": "string"
+                                },
+                                "path": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "string"
+                                  }
                                 }
                               }
                             }
@@ -2740,8 +2747,6 @@
                       "photo",
                       "description",
                       "tools",
-                      "asset",
-                      "risk",
                       "start",
                       "finish",
                       "workers",
@@ -2824,14 +2829,6 @@
                       "externalVehicleRequired": {
                         "type": "boolean"
                       },
-                      "asset": {
-                        "type": "string",
-                        "maxLength": 200
-                      },
-                      "risk": {
-                        "type": "string",
-                        "maxLength": 200
-                      },
                       "start": {
                         "type": "string",
                         "maxLength": 200
@@ -2877,6 +2874,7 @@
                             }
                           }
                         },
+                        "minItems": 1,
                         "maxItems": 10
                       },
                       "evidenceSite": {
@@ -3606,8 +3604,6 @@
                         "photo",
                         "description",
                         "tools",
-                        "asset",
-                        "risk",
                         "start",
                         "finish",
                         "workers",
@@ -3690,14 +3686,6 @@
                         "externalVehicleRequired": {
                           "type": "boolean"
                         },
-                        "asset": {
-                          "type": "string",
-                          "maxLength": 200
-                        },
-                        "risk": {
-                          "type": "string",
-                          "maxLength": 200
-                        },
                         "start": {
                           "type": "string",
                           "maxLength": 200
@@ -3743,6 +3731,7 @@
                               }
                             }
                           },
+                          "minItems": 1,
                           "maxItems": 10
                         },
                         "evidenceSite": {
@@ -4185,8 +4174,6 @@
                           "photo",
                           "description",
                           "tools",
-                          "asset",
-                          "risk",
                           "start",
                           "finish",
                           "workers",
@@ -4269,14 +4256,6 @@
                           "externalVehicleRequired": {
                             "type": "boolean"
                           },
-                          "asset": {
-                            "type": "string",
-                            "maxLength": 200
-                          },
-                          "risk": {
-                            "type": "string",
-                            "maxLength": 200
-                          },
                           "start": {
                             "type": "string",
                             "maxLength": 200
@@ -4322,6 +4301,7 @@
                                 }
                               }
                             },
+                            "minItems": 1,
                             "maxItems": 10
                           },
                           "evidenceSite": {
@@ -4837,6 +4817,24 @@
                 {
                   "type": "string",
                   "enum": [
+                    "held"
+                  ]
+                },
+                {
+                  "type": "string",
+                  "enum": [
+                    "revoked"
+                  ]
+                },
+                {
+                  "type": "string",
+                  "enum": [
+                    "cancelled"
+                  ]
+                },
+                {
+                  "type": "string",
+                  "enum": [
                     "open"
                   ]
                 },
@@ -5045,6 +5043,24 @@
                                 "enum": [
                                   "closed"
                                 ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "held"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "revoked"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "cancelled"
+                                ]
                               }
                             ]
                           },
@@ -5110,6 +5126,9 @@
                             "type": "boolean"
                           },
                           "approvalsComplete": {
+                            "type": "boolean"
+                          },
+                          "vehicleWorkBlocked": {
                             "type": "boolean"
                           },
                           "reviewDecision": {
@@ -5302,6 +5321,24 @@
                                     "enum": [
                                       "closed"
                                     ]
+                                  },
+                                  {
+                                    "type": "string",
+                                    "enum": [
+                                      "held"
+                                    ]
+                                  },
+                                  {
+                                    "type": "string",
+                                    "enum": [
+                                      "revoked"
+                                    ]
+                                  },
+                                  {
+                                    "type": "string",
+                                    "enum": [
+                                      "cancelled"
+                                    ]
                                   }
                                 ]
                               },
@@ -5367,6 +5404,9 @@
                                 "type": "boolean"
                               },
                               "approvalsComplete": {
+                                "type": "boolean"
+                              },
+                              "vehicleWorkBlocked": {
                                 "type": "boolean"
                               },
                               "reviewDecision": {
@@ -5820,6 +5860,24 @@
                                             "enum": [
                                               "closed"
                                             ]
+                                          },
+                                          {
+                                            "type": "string",
+                                            "enum": [
+                                              "held"
+                                            ]
+                                          },
+                                          {
+                                            "type": "string",
+                                            "enum": [
+                                              "revoked"
+                                            ]
+                                          },
+                                          {
+                                            "type": "string",
+                                            "enum": [
+                                              "cancelled"
+                                            ]
                                           }
                                         ]
                                       },
@@ -5885,6 +5943,9 @@
                                         "type": "boolean"
                                       },
                                       "approvalsComplete": {
+                                        "type": "boolean"
+                                      },
+                                      "vehicleWorkBlocked": {
                                         "type": "boolean"
                                       },
                                       "reviewDecision": {
@@ -6084,6 +6145,24 @@
                                     "enum": [
                                       "closed"
                                     ]
+                                  },
+                                  {
+                                    "type": "string",
+                                    "enum": [
+                                      "held"
+                                    ]
+                                  },
+                                  {
+                                    "type": "string",
+                                    "enum": [
+                                      "revoked"
+                                    ]
+                                  },
+                                  {
+                                    "type": "string",
+                                    "enum": [
+                                      "cancelled"
+                                    ]
                                   }
                                 ]
                               },
@@ -6149,6 +6228,9 @@
                                 "type": "boolean"
                               },
                               "approvalsComplete": {
+                                "type": "boolean"
+                              },
+                              "vehicleWorkBlocked": {
                                 "type": "boolean"
                               },
                               "reviewDecision": {
@@ -6288,6 +6370,24 @@
                                     "enum": [
                                       "closed"
                                     ]
+                                  },
+                                  {
+                                    "type": "string",
+                                    "enum": [
+                                      "held"
+                                    ]
+                                  },
+                                  {
+                                    "type": "string",
+                                    "enum": [
+                                      "revoked"
+                                    ]
+                                  },
+                                  {
+                                    "type": "string",
+                                    "enum": [
+                                      "cancelled"
+                                    ]
                                   }
                                 ]
                               },
@@ -6353,6 +6453,9 @@
                                 "type": "boolean"
                               },
                               "approvalsComplete": {
+                                "type": "boolean"
+                              },
+                              "vehicleWorkBlocked": {
                                 "type": "boolean"
                               },
                               "reviewDecision": {
@@ -6656,6 +6759,2068 @@
         }
       }
     },
+    "/api/permit-requests": {
+      "get": {
+        "operationId": "listPermitRequests",
+        "parameters": [
+          {
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "enum": [
+                    "action"
+                  ]
+                },
+                {
+                  "type": "string",
+                  "enum": [
+                    "progress"
+                  ]
+                },
+                {
+                  "type": "string",
+                  "enum": [
+                    "drafts"
+                  ]
+                },
+                {
+                  "type": "string",
+                  "enum": [
+                    "history"
+                  ]
+                },
+                {
+                  "type": "string",
+                  "enum": [
+                    "all"
+                  ]
+                }
+              ]
+            },
+            "in": "query",
+            "name": "view",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[1-9][0-9]{0,5}$"
+            },
+            "in": "query",
+            "name": "page",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 160
+            },
+            "in": "query",
+            "name": "q",
+            "required": false
+          },
+          {
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "enum": [
+                    "daily"
+                  ]
+                },
+                {
+                  "type": "string",
+                  "enum": [
+                    "vehicle"
+                  ]
+                }
+              ]
+            },
+            "in": "query",
+            "name": "permitType",
+            "required": false
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "employeeId",
+                    "serverTime",
+                    "view",
+                    "counts",
+                    "page",
+                    "total",
+                    "pageSize",
+                    "records"
+                  ],
+                  "properties": {
+                    "employeeId": {
+                      "type": "string",
+                      "pattern": "^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$"
+                    },
+                    "serverTime": {
+                      "type": "string"
+                    },
+                    "view": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "enum": [
+                            "action"
+                          ]
+                        },
+                        {
+                          "type": "string",
+                          "enum": [
+                            "progress"
+                          ]
+                        },
+                        {
+                          "type": "string",
+                          "enum": [
+                            "drafts"
+                          ]
+                        },
+                        {
+                          "type": "string",
+                          "enum": [
+                            "history"
+                          ]
+                        },
+                        {
+                          "type": "string",
+                          "enum": [
+                            "all"
+                          ]
+                        }
+                      ]
+                    },
+                    "counts": {
+                      "type": "object",
+                      "required": [
+                        "action",
+                        "progress",
+                        "drafts",
+                        "history"
+                      ],
+                      "properties": {
+                        "action": {
+                          "type": "integer"
+                        },
+                        "progress": {
+                          "type": "integer"
+                        },
+                        "drafts": {
+                          "type": "integer"
+                        },
+                        "history": {
+                          "type": "integer"
+                        }
+                      }
+                    },
+                    "page": {
+                      "type": "integer",
+                      "minimum": 1
+                    },
+                    "total": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "pageSize": {
+                      "type": "integer",
+                      "minimum": 1
+                    },
+                    "records": {
+                      "type": "array",
+                      "items": {
+                        "anyOf": [
+                          {
+                            "type": "object",
+                            "required": [
+                              "kind",
+                              "view",
+                              "permit"
+                            ],
+                            "properties": {
+                              "kind": {
+                                "type": "string",
+                                "enum": [
+                                  "permit"
+                                ]
+                              },
+                              "view": {
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "enum": [
+                                      "action"
+                                    ]
+                                  },
+                                  {
+                                    "type": "string",
+                                    "enum": [
+                                      "progress"
+                                    ]
+                                  },
+                                  {
+                                    "type": "string",
+                                    "enum": [
+                                      "drafts"
+                                    ]
+                                  },
+                                  {
+                                    "type": "string",
+                                    "enum": [
+                                      "history"
+                                    ]
+                                  }
+                                ]
+                              },
+                              "permit": {
+                                "type": "object",
+                                "required": [
+                                  "id",
+                                  "revision",
+                                  "number",
+                                  "status",
+                                  "description",
+                                  "area",
+                                  "plant",
+                                  "unit",
+                                  "spot",
+                                  "contractor",
+                                  "start",
+                                  "finish",
+                                  "zone",
+                                  "updatedAt",
+                                  "serverTime",
+                                  "finishesAt",
+                                  "windowElapsed"
+                                ],
+                                "properties": {
+                                  "id": {
+                                    "type": "string",
+                                    "pattern": "^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$"
+                                  },
+                                  "revision": {
+                                    "type": "integer",
+                                    "minimum": 1
+                                  },
+                                  "number": {
+                                    "type": "string"
+                                  },
+                                  "status": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string",
+                                        "enum": [
+                                          "area_owner"
+                                        ]
+                                      },
+                                      {
+                                        "type": "string",
+                                        "enum": [
+                                          "safety"
+                                        ]
+                                      },
+                                      {
+                                        "type": "string",
+                                        "enum": [
+                                          "returned"
+                                        ]
+                                      },
+                                      {
+                                        "type": "string",
+                                        "enum": [
+                                          "rejected"
+                                        ]
+                                      },
+                                      {
+                                        "type": "string",
+                                        "enum": [
+                                          "approved"
+                                        ]
+                                      },
+                                      {
+                                        "type": "string",
+                                        "enum": [
+                                          "legacy_hold"
+                                        ]
+                                      },
+                                      {
+                                        "type": "string",
+                                        "enum": [
+                                          "closed"
+                                        ]
+                                      },
+                                      {
+                                        "type": "string",
+                                        "enum": [
+                                          "held"
+                                        ]
+                                      },
+                                      {
+                                        "type": "string",
+                                        "enum": [
+                                          "revoked"
+                                        ]
+                                      },
+                                      {
+                                        "type": "string",
+                                        "enum": [
+                                          "cancelled"
+                                        ]
+                                      }
+                                    ]
+                                  },
+                                  "description": {
+                                    "type": "string"
+                                  },
+                                  "area": {
+                                    "type": "string"
+                                  },
+                                  "plant": {
+                                    "type": "string"
+                                  },
+                                  "unit": {
+                                    "type": "string"
+                                  },
+                                  "spot": {
+                                    "type": "string"
+                                  },
+                                  "contractor": {
+                                    "type": "string"
+                                  },
+                                  "start": {
+                                    "type": "string"
+                                  },
+                                  "finish": {
+                                    "type": "string"
+                                  },
+                                  "zone": {
+                                    "type": "string"
+                                  },
+                                  "updatedAt": {
+                                    "type": "string"
+                                  },
+                                  "serverTime": {
+                                    "type": "string"
+                                  },
+                                  "finishesAt": {
+                                    "type": "string"
+                                  },
+                                  "windowElapsed": {
+                                    "type": "boolean"
+                                  },
+                                  "coverageNeeded": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string",
+                                        "enum": [
+                                          "area_owner"
+                                        ]
+                                      },
+                                      {
+                                        "type": "string",
+                                        "enum": [
+                                          "safety"
+                                        ]
+                                      }
+                                    ]
+                                  },
+                                  "canEditReturned": {
+                                    "type": "boolean"
+                                  },
+                                  "canClose": {
+                                    "type": "boolean"
+                                  },
+                                  "approvalsComplete": {
+                                    "type": "boolean"
+                                  },
+                                  "vehicleWorkBlocked": {
+                                    "type": "boolean"
+                                  },
+                                  "reviewDecision": {
+                                    "type": "object",
+                                    "required": [
+                                      "action",
+                                      "at"
+                                    ],
+                                    "properties": {
+                                      "action": {
+                                        "anyOf": [
+                                          {
+                                            "type": "string",
+                                            "enum": [
+                                              "approve"
+                                            ]
+                                          },
+                                          {
+                                            "type": "string",
+                                            "enum": [
+                                              "return"
+                                            ]
+                                          },
+                                          {
+                                            "type": "string",
+                                            "enum": [
+                                              "reject"
+                                            ]
+                                          }
+                                        ]
+                                      },
+                                      "at": {
+                                        "type": "string"
+                                      }
+                                    }
+                                  }
+                                }
+                              }
+                            }
+                          },
+                          {
+                            "type": "object",
+                            "required": [
+                              "kind",
+                              "view",
+                              "draft"
+                            ],
+                            "properties": {
+                              "kind": {
+                                "type": "string",
+                                "enum": [
+                                  "draft"
+                                ]
+                              },
+                              "view": {
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "enum": [
+                                      "action"
+                                    ]
+                                  },
+                                  {
+                                    "type": "string",
+                                    "enum": [
+                                      "progress"
+                                    ]
+                                  },
+                                  {
+                                    "type": "string",
+                                    "enum": [
+                                      "drafts"
+                                    ]
+                                  },
+                                  {
+                                    "type": "string",
+                                    "enum": [
+                                      "history"
+                                    ]
+                                  }
+                                ]
+                              },
+                              "draft": {
+                                "type": "object",
+                                "required": [
+                                  "id",
+                                  "areaId",
+                                  "description",
+                                  "plant",
+                                  "area",
+                                  "zone",
+                                  "updated",
+                                  "returned"
+                                ],
+                                "properties": {
+                                  "id": {
+                                    "type": "string",
+                                    "pattern": "^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$"
+                                  },
+                                  "areaId": {
+                                    "type": "string",
+                                    "pattern": "^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$"
+                                  },
+                                  "description": {
+                                    "type": "string"
+                                  },
+                                  "plant": {
+                                    "type": "string"
+                                  },
+                                  "area": {
+                                    "type": "string"
+                                  },
+                                  "zone": {
+                                    "type": "string"
+                                  },
+                                  "updated": {
+                                    "type": "string"
+                                  },
+                                  "returned": {
+                                    "type": "boolean"
+                                  }
+                                }
+                              }
+                            }
+                          },
+                          {
+                            "type": "object",
+                            "required": [
+                              "kind",
+                              "view",
+                              "vehicle"
+                            ],
+                            "properties": {
+                              "kind": {
+                                "type": "string",
+                                "enum": [
+                                  "vehicle"
+                                ]
+                              },
+                              "view": {
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "enum": [
+                                      "action"
+                                    ]
+                                  },
+                                  {
+                                    "type": "string",
+                                    "enum": [
+                                      "progress"
+                                    ]
+                                  },
+                                  {
+                                    "type": "string",
+                                    "enum": [
+                                      "drafts"
+                                    ]
+                                  },
+                                  {
+                                    "type": "string",
+                                    "enum": [
+                                      "history"
+                                    ]
+                                  }
+                                ]
+                              },
+                              "vehicle": {
+                                "type": "object",
+                                "required": [
+                                  "id",
+                                  "title",
+                                  "number",
+                                  "status",
+                                  "registration",
+                                  "plant",
+                                  "zone",
+                                  "updated",
+                                  "gateDispositionPending"
+                                ],
+                                "properties": {
+                                  "id": {
+                                    "type": "string",
+                                    "pattern": "^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$"
+                                  },
+                                  "title": {
+                                    "type": "string"
+                                  },
+                                  "number": {
+                                    "type": "string"
+                                  },
+                                  "status": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string",
+                                        "enum": [
+                                          "draft"
+                                        ]
+                                      },
+                                      {
+                                        "type": "string",
+                                        "enum": [
+                                          "security"
+                                        ]
+                                      },
+                                      {
+                                        "type": "string",
+                                        "enum": [
+                                          "safety"
+                                        ]
+                                      },
+                                      {
+                                        "type": "string",
+                                        "enum": [
+                                          "ready"
+                                        ]
+                                      },
+                                      {
+                                        "type": "string",
+                                        "enum": [
+                                          "admitted"
+                                        ]
+                                      },
+                                      {
+                                        "type": "string",
+                                        "enum": [
+                                          "rejected"
+                                        ]
+                                      },
+                                      {
+                                        "type": "string",
+                                        "enum": [
+                                          "cancelled"
+                                        ]
+                                      },
+                                      {
+                                        "type": "string",
+                                        "enum": [
+                                          "held"
+                                        ]
+                                      },
+                                      {
+                                        "type": "string",
+                                        "enum": [
+                                          "revoked"
+                                        ]
+                                      }
+                                    ]
+                                  },
+                                  "registration": {
+                                    "type": "string"
+                                  },
+                                  "plant": {
+                                    "type": "string"
+                                  },
+                                  "zone": {
+                                    "type": "string"
+                                  },
+                                  "updated": {
+                                    "type": "string"
+                                  },
+                                  "gateDispositionPending": {
+                                    "type": "boolean"
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "code"
+                  ],
+                  "properties": {
+                    "type": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "integer"
+                    },
+                    "code": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "code"
+                  ],
+                  "properties": {
+                    "type": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "integer"
+                    },
+                    "code": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Default Response",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "code"
+                  ],
+                  "properties": {
+                    "type": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "integer"
+                    },
+                    "code": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "code"
+                  ],
+                  "properties": {
+                    "type": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "integer"
+                    },
+                    "code": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Default Response",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "code"
+                  ],
+                  "properties": {
+                    "type": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "integer"
+                    },
+                    "code": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Default Response",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "code"
+                  ],
+                  "properties": {
+                    "type": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "integer"
+                    },
+                    "code": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Default Response",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "code"
+                  ],
+                  "properties": {
+                    "type": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "integer"
+                    },
+                    "code": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/permit-queues": {
+      "get": {
+        "operationId": "listPermitQueue",
+        "parameters": [
+          {
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "enum": [
+                    "my-work"
+                  ]
+                },
+                {
+                  "type": "string",
+                  "enum": [
+                    "register"
+                  ]
+                },
+                {
+                  "type": "string",
+                  "enum": [
+                    "company-register"
+                  ]
+                }
+              ]
+            },
+            "in": "query",
+            "name": "queue",
+            "required": true
+          },
+          {
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "enum": [
+                    "assigned"
+                  ]
+                },
+                {
+                  "type": "string",
+                  "enum": [
+                    "attention"
+                  ]
+                },
+                {
+                  "type": "string",
+                  "enum": [
+                    "reviewed"
+                  ]
+                },
+                {
+                  "type": "string",
+                  "enum": [
+                    "open"
+                  ]
+                },
+                {
+                  "type": "string",
+                  "enum": [
+                    "held"
+                  ]
+                },
+                {
+                  "type": "string",
+                  "enum": [
+                    "history"
+                  ]
+                },
+                {
+                  "type": "string",
+                  "enum": [
+                    "pending"
+                  ]
+                },
+                {
+                  "type": "string",
+                  "enum": [
+                    "all"
+                  ]
+                }
+              ]
+            },
+            "in": "query",
+            "name": "view",
+            "required": false
+          },
+          {
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "enum": [
+                    "daily"
+                  ]
+                },
+                {
+                  "type": "string",
+                  "enum": [
+                    "vehicle"
+                  ]
+                }
+              ]
+            },
+            "in": "query",
+            "name": "permitType",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 160
+            },
+            "in": "query",
+            "name": "q",
+            "required": false
+          },
+          {
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "enum": [
+                    "area_owner"
+                  ]
+                },
+                {
+                  "type": "string",
+                  "enum": [
+                    "safety"
+                  ]
+                },
+                {
+                  "type": "string",
+                  "enum": [
+                    "returned"
+                  ]
+                },
+                {
+                  "type": "string",
+                  "enum": [
+                    "rejected"
+                  ]
+                },
+                {
+                  "type": "string",
+                  "enum": [
+                    "approved"
+                  ]
+                },
+                {
+                  "type": "string",
+                  "enum": [
+                    "legacy_hold"
+                  ]
+                },
+                {
+                  "type": "string",
+                  "enum": [
+                    "closed"
+                  ]
+                },
+                {
+                  "type": "string",
+                  "enum": [
+                    "held"
+                  ]
+                },
+                {
+                  "type": "string",
+                  "enum": [
+                    "revoked"
+                  ]
+                },
+                {
+                  "type": "string",
+                  "enum": [
+                    "cancelled"
+                  ]
+                },
+                {
+                  "type": "string",
+                  "enum": [
+                    "open"
+                  ]
+                },
+                {
+                  "type": "string",
+                  "enum": [
+                    "issued"
+                  ]
+                },
+                {
+                  "type": "string",
+                  "enum": [
+                    "elapsed"
+                  ]
+                },
+                {
+                  "type": "string",
+                  "enum": [
+                    "pending"
+                  ]
+                }
+              ]
+            },
+            "in": "query",
+            "name": "status",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$"
+            },
+            "in": "query",
+            "name": "plantId",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$"
+            },
+            "in": "query",
+            "name": "areaId",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "in": "query",
+            "name": "from",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "in": "query",
+            "name": "through",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 160
+            },
+            "in": "query",
+            "name": "contractor",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[1-9][0-9]{0,5}$"
+            },
+            "in": "query",
+            "name": "page",
+            "required": false
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "employeeId",
+                    "serverTime",
+                    "view",
+                    "counts",
+                    "page",
+                    "total",
+                    "pageSize",
+                    "plants",
+                    "areas",
+                    "records"
+                  ],
+                  "properties": {
+                    "employeeId": {
+                      "type": "string",
+                      "pattern": "^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$"
+                    },
+                    "serverTime": {
+                      "type": "string"
+                    },
+                    "view": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "enum": [
+                            "assigned"
+                          ]
+                        },
+                        {
+                          "type": "string",
+                          "enum": [
+                            "attention"
+                          ]
+                        },
+                        {
+                          "type": "string",
+                          "enum": [
+                            "reviewed"
+                          ]
+                        },
+                        {
+                          "type": "string",
+                          "enum": [
+                            "open"
+                          ]
+                        },
+                        {
+                          "type": "string",
+                          "enum": [
+                            "held"
+                          ]
+                        },
+                        {
+                          "type": "string",
+                          "enum": [
+                            "history"
+                          ]
+                        },
+                        {
+                          "type": "string",
+                          "enum": [
+                            "pending"
+                          ]
+                        },
+                        {
+                          "type": "string",
+                          "enum": [
+                            "all"
+                          ]
+                        }
+                      ]
+                    },
+                    "counts": {
+                      "type": "object",
+                      "required": [
+                        "assigned",
+                        "attention",
+                        "reviewed",
+                        "open",
+                        "held",
+                        "history",
+                        "pending",
+                        "all"
+                      ],
+                      "properties": {
+                        "assigned": {
+                          "type": "integer"
+                        },
+                        "attention": {
+                          "type": "integer"
+                        },
+                        "reviewed": {
+                          "type": "integer"
+                        },
+                        "open": {
+                          "type": "integer"
+                        },
+                        "held": {
+                          "type": "integer"
+                        },
+                        "history": {
+                          "type": "integer"
+                        },
+                        "pending": {
+                          "type": "integer"
+                        },
+                        "all": {
+                          "type": "integer"
+                        }
+                      }
+                    },
+                    "page": {
+                      "type": "integer",
+                      "minimum": 1
+                    },
+                    "total": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "pageSize": {
+                      "type": "integer",
+                      "minimum": 1
+                    },
+                    "plants": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "id",
+                          "name"
+                        ],
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "pattern": "^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$"
+                          },
+                          "name": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    },
+                    "areas": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "id",
+                          "name",
+                          "plantId"
+                        ],
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "pattern": "^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "plantId": {
+                            "type": "string",
+                            "pattern": "^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$"
+                          }
+                        }
+                      }
+                    },
+                    "records": {
+                      "type": "array",
+                      "items": {
+                        "anyOf": [
+                          {
+                            "type": "object",
+                            "required": [
+                              "kind",
+                              "view",
+                              "permit"
+                            ],
+                            "properties": {
+                              "kind": {
+                                "type": "string",
+                                "enum": [
+                                  "permit"
+                                ]
+                              },
+                              "view": {
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "enum": [
+                                      "assigned"
+                                    ]
+                                  },
+                                  {
+                                    "type": "string",
+                                    "enum": [
+                                      "attention"
+                                    ]
+                                  },
+                                  {
+                                    "type": "string",
+                                    "enum": [
+                                      "reviewed"
+                                    ]
+                                  },
+                                  {
+                                    "type": "string",
+                                    "enum": [
+                                      "open"
+                                    ]
+                                  },
+                                  {
+                                    "type": "string",
+                                    "enum": [
+                                      "held"
+                                    ]
+                                  },
+                                  {
+                                    "type": "string",
+                                    "enum": [
+                                      "history"
+                                    ]
+                                  },
+                                  {
+                                    "type": "string",
+                                    "enum": [
+                                      "pending"
+                                    ]
+                                  },
+                                  {
+                                    "type": "string",
+                                    "enum": [
+                                      "all"
+                                    ]
+                                  }
+                                ]
+                              },
+                              "permit": {
+                                "type": "object",
+                                "required": [
+                                  "id",
+                                  "revision",
+                                  "number",
+                                  "status",
+                                  "description",
+                                  "area",
+                                  "plant",
+                                  "unit",
+                                  "spot",
+                                  "contractor",
+                                  "start",
+                                  "finish",
+                                  "zone",
+                                  "updatedAt",
+                                  "serverTime",
+                                  "finishesAt",
+                                  "windowElapsed"
+                                ],
+                                "properties": {
+                                  "id": {
+                                    "type": "string",
+                                    "pattern": "^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$"
+                                  },
+                                  "revision": {
+                                    "type": "integer",
+                                    "minimum": 1
+                                  },
+                                  "number": {
+                                    "type": "string"
+                                  },
+                                  "status": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string",
+                                        "enum": [
+                                          "area_owner"
+                                        ]
+                                      },
+                                      {
+                                        "type": "string",
+                                        "enum": [
+                                          "safety"
+                                        ]
+                                      },
+                                      {
+                                        "type": "string",
+                                        "enum": [
+                                          "returned"
+                                        ]
+                                      },
+                                      {
+                                        "type": "string",
+                                        "enum": [
+                                          "rejected"
+                                        ]
+                                      },
+                                      {
+                                        "type": "string",
+                                        "enum": [
+                                          "approved"
+                                        ]
+                                      },
+                                      {
+                                        "type": "string",
+                                        "enum": [
+                                          "legacy_hold"
+                                        ]
+                                      },
+                                      {
+                                        "type": "string",
+                                        "enum": [
+                                          "closed"
+                                        ]
+                                      },
+                                      {
+                                        "type": "string",
+                                        "enum": [
+                                          "held"
+                                        ]
+                                      },
+                                      {
+                                        "type": "string",
+                                        "enum": [
+                                          "revoked"
+                                        ]
+                                      },
+                                      {
+                                        "type": "string",
+                                        "enum": [
+                                          "cancelled"
+                                        ]
+                                      }
+                                    ]
+                                  },
+                                  "description": {
+                                    "type": "string"
+                                  },
+                                  "area": {
+                                    "type": "string"
+                                  },
+                                  "plant": {
+                                    "type": "string"
+                                  },
+                                  "unit": {
+                                    "type": "string"
+                                  },
+                                  "spot": {
+                                    "type": "string"
+                                  },
+                                  "contractor": {
+                                    "type": "string"
+                                  },
+                                  "start": {
+                                    "type": "string"
+                                  },
+                                  "finish": {
+                                    "type": "string"
+                                  },
+                                  "zone": {
+                                    "type": "string"
+                                  },
+                                  "updatedAt": {
+                                    "type": "string"
+                                  },
+                                  "serverTime": {
+                                    "type": "string"
+                                  },
+                                  "finishesAt": {
+                                    "type": "string"
+                                  },
+                                  "windowElapsed": {
+                                    "type": "boolean"
+                                  },
+                                  "coverageNeeded": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string",
+                                        "enum": [
+                                          "area_owner"
+                                        ]
+                                      },
+                                      {
+                                        "type": "string",
+                                        "enum": [
+                                          "safety"
+                                        ]
+                                      }
+                                    ]
+                                  },
+                                  "canEditReturned": {
+                                    "type": "boolean"
+                                  },
+                                  "canClose": {
+                                    "type": "boolean"
+                                  },
+                                  "approvalsComplete": {
+                                    "type": "boolean"
+                                  },
+                                  "vehicleWorkBlocked": {
+                                    "type": "boolean"
+                                  },
+                                  "reviewDecision": {
+                                    "type": "object",
+                                    "required": [
+                                      "action",
+                                      "at"
+                                    ],
+                                    "properties": {
+                                      "action": {
+                                        "anyOf": [
+                                          {
+                                            "type": "string",
+                                            "enum": [
+                                              "approve"
+                                            ]
+                                          },
+                                          {
+                                            "type": "string",
+                                            "enum": [
+                                              "return"
+                                            ]
+                                          },
+                                          {
+                                            "type": "string",
+                                            "enum": [
+                                              "reject"
+                                            ]
+                                          }
+                                        ]
+                                      },
+                                      "at": {
+                                        "type": "string"
+                                      }
+                                    }
+                                  }
+                                }
+                              }
+                            }
+                          },
+                          {
+                            "type": "object",
+                            "required": [
+                              "kind",
+                              "view",
+                              "vehicle"
+                            ],
+                            "properties": {
+                              "kind": {
+                                "type": "string",
+                                "enum": [
+                                  "vehicle"
+                                ]
+                              },
+                              "view": {
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "enum": [
+                                      "assigned"
+                                    ]
+                                  },
+                                  {
+                                    "type": "string",
+                                    "enum": [
+                                      "attention"
+                                    ]
+                                  },
+                                  {
+                                    "type": "string",
+                                    "enum": [
+                                      "reviewed"
+                                    ]
+                                  },
+                                  {
+                                    "type": "string",
+                                    "enum": [
+                                      "open"
+                                    ]
+                                  },
+                                  {
+                                    "type": "string",
+                                    "enum": [
+                                      "held"
+                                    ]
+                                  },
+                                  {
+                                    "type": "string",
+                                    "enum": [
+                                      "history"
+                                    ]
+                                  },
+                                  {
+                                    "type": "string",
+                                    "enum": [
+                                      "pending"
+                                    ]
+                                  },
+                                  {
+                                    "type": "string",
+                                    "enum": [
+                                      "all"
+                                    ]
+                                  }
+                                ]
+                              },
+                              "vehicle": {
+                                "type": "object",
+                                "required": [
+                                  "id",
+                                  "number",
+                                  "status",
+                                  "title",
+                                  "plant",
+                                  "zone",
+                                  "registration",
+                                  "workCount",
+                                  "canCancel",
+                                  "interventionActions",
+                                  "gateDispositionPending",
+                                  "contractor",
+                                  "elapsed"
+                                ],
+                                "properties": {
+                                  "id": {
+                                    "type": "string",
+                                    "pattern": "^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$"
+                                  },
+                                  "number": {
+                                    "type": "string",
+                                    "maxLength": 200
+                                  },
+                                  "status": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string",
+                                        "enum": [
+                                          "draft"
+                                        ]
+                                      },
+                                      {
+                                        "type": "string",
+                                        "enum": [
+                                          "security"
+                                        ]
+                                      },
+                                      {
+                                        "type": "string",
+                                        "enum": [
+                                          "safety"
+                                        ]
+                                      },
+                                      {
+                                        "type": "string",
+                                        "enum": [
+                                          "ready"
+                                        ]
+                                      },
+                                      {
+                                        "type": "string",
+                                        "enum": [
+                                          "admitted"
+                                        ]
+                                      },
+                                      {
+                                        "type": "string",
+                                        "enum": [
+                                          "rejected"
+                                        ]
+                                      },
+                                      {
+                                        "type": "string",
+                                        "enum": [
+                                          "cancelled"
+                                        ]
+                                      },
+                                      {
+                                        "type": "string",
+                                        "enum": [
+                                          "held"
+                                        ]
+                                      },
+                                      {
+                                        "type": "string",
+                                        "enum": [
+                                          "revoked"
+                                        ]
+                                      }
+                                    ]
+                                  },
+                                  "title": {
+                                    "type": "string",
+                                    "maxLength": 1500
+                                  },
+                                  "plant": {
+                                    "type": "string",
+                                    "maxLength": 200
+                                  },
+                                  "zone": {
+                                    "type": "string",
+                                    "maxLength": 200
+                                  },
+                                  "registration": {
+                                    "type": "string",
+                                    "maxLength": 200
+                                  },
+                                  "workCount": {
+                                    "type": "integer"
+                                  },
+                                  "window": {
+                                    "type": "object",
+                                    "required": [
+                                      "start",
+                                      "finish"
+                                    ],
+                                    "properties": {
+                                      "start": {
+                                        "type": "string"
+                                      },
+                                      "finish": {
+                                        "type": "string"
+                                      }
+                                    }
+                                  },
+                                  "action": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string",
+                                        "enum": [
+                                          "verify"
+                                        ]
+                                      },
+                                      {
+                                        "type": "string",
+                                        "enum": [
+                                          "approve"
+                                        ]
+                                      },
+                                      {
+                                        "type": "string",
+                                        "enum": [
+                                          "admit"
+                                        ]
+                                      }
+                                    ]
+                                  },
+                                  "canCancel": {
+                                    "type": "boolean"
+                                  },
+                                  "interventionActions": {
+                                    "type": "array",
+                                    "items": {
+                                      "anyOf": [
+                                        {
+                                          "type": "string",
+                                          "enum": [
+                                            "hold"
+                                          ]
+                                        },
+                                        {
+                                          "type": "string",
+                                          "enum": [
+                                            "reject"
+                                          ]
+                                        },
+                                        {
+                                          "type": "string",
+                                          "enum": [
+                                            "cancel"
+                                          ]
+                                        },
+                                        {
+                                          "type": "string",
+                                          "enum": [
+                                            "disposition"
+                                          ]
+                                        }
+                                      ]
+                                    }
+                                  },
+                                  "gateDispositionPending": {
+                                    "type": "boolean"
+                                  },
+                                  "contractor": {
+                                    "type": "string"
+                                  },
+                                  "elapsed": {
+                                    "type": "boolean"
+                                  },
+                                  "reviewedAt": {
+                                    "type": "string"
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "code"
+                  ],
+                  "properties": {
+                    "type": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "integer"
+                    },
+                    "code": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "code"
+                  ],
+                  "properties": {
+                    "type": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "integer"
+                    },
+                    "code": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Default Response",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "code"
+                  ],
+                  "properties": {
+                    "type": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "integer"
+                    },
+                    "code": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "code"
+                  ],
+                  "properties": {
+                    "type": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "integer"
+                    },
+                    "code": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Default Response",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "code"
+                  ],
+                  "properties": {
+                    "type": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "integer"
+                    },
+                    "code": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Default Response",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "code"
+                  ],
+                  "properties": {
+                    "type": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "integer"
+                    },
+                    "code": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Default Response",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "code"
+                  ],
+                  "properties": {
+                    "type": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "integer"
+                    },
+                    "code": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/daily-permits/{id}/{revision}": {
       "get": {
         "operationId": "readDailyPermit",
@@ -6734,8 +8899,10 @@
                     "snapshot",
                     "evidenceUnavailable",
                     "actions",
+                    "interventionActions",
                     "history",
-                    "decisions"
+                    "decisions",
+                    "interventions"
                   ],
                   "properties": {
                     "vehicle": {
@@ -6790,6 +8957,24 @@
                               "type": "string",
                               "enum": [
                                 "rejected"
+                              ]
+                            },
+                            {
+                              "type": "string",
+                              "enum": [
+                                "cancelled"
+                              ]
+                            },
+                            {
+                              "type": "string",
+                              "enum": [
+                                "held"
+                              ]
+                            },
+                            {
+                              "type": "string",
+                              "enum": [
+                                "revoked"
                               ]
                             }
                           ]
@@ -6849,6 +9034,24 @@
                           "type": "string",
                           "enum": [
                             "closed"
+                          ]
+                        },
+                        {
+                          "type": "string",
+                          "enum": [
+                            "held"
+                          ]
+                        },
+                        {
+                          "type": "string",
+                          "enum": [
+                            "revoked"
+                          ]
+                        },
+                        {
+                          "type": "string",
+                          "enum": [
+                            "cancelled"
                           ]
                         }
                       ]
@@ -6915,6 +9118,9 @@
                       "type": "boolean"
                     },
                     "approvalsComplete": {
+                      "type": "boolean"
+                    },
+                    "vehicleWorkBlocked": {
                       "type": "boolean"
                     },
                     "reviewDecision": {
@@ -6988,8 +9194,6 @@
                             "photo",
                             "description",
                             "tools",
-                            "asset",
-                            "risk",
                             "start",
                             "finish",
                             "workers",
@@ -7072,14 +9276,6 @@
                             "externalVehicleRequired": {
                               "type": "boolean"
                             },
-                            "asset": {
-                              "type": "string",
-                              "maxLength": 200
-                            },
-                            "risk": {
-                              "type": "string",
-                              "maxLength": 200
-                            },
                             "start": {
                               "type": "string",
                               "maxLength": 200
@@ -7125,6 +9321,7 @@
                                   }
                                 }
                               },
+                              "minItems": 1,
                               "maxItems": 10
                             },
                             "evidenceSite": {
@@ -7531,6 +9728,31 @@
                         ]
                       }
                     },
+                    "interventionActions": {
+                      "type": "array",
+                      "items": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "enum": [
+                              "hold"
+                            ]
+                          },
+                          {
+                            "type": "string",
+                            "enum": [
+                              "reject"
+                            ]
+                          },
+                          {
+                            "type": "string",
+                            "enum": [
+                              "cancel"
+                            ]
+                          }
+                        ]
+                      }
+                    },
                     "closure": {
                       "type": "object",
                       "required": [
@@ -7610,6 +9832,24 @@
                                 "type": "string",
                                 "enum": [
                                   "closed"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "held"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "revoked"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "cancelled"
                                 ]
                               }
                             ]
@@ -7698,6 +9938,436 @@
                           }
                         }
                       }
+                    },
+                    "interventions": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "action",
+                          "actorName",
+                          "roleName",
+                          "decidedAt",
+                          "reason",
+                          "photos",
+                          "photoUnavailable"
+                        ],
+                        "properties": {
+                          "action": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "hold"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "reject"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "cancel"
+                                ]
+                              }
+                            ]
+                          },
+                          "actorName": {
+                            "type": "string"
+                          },
+                          "roleName": {
+                            "type": "string"
+                          },
+                          "decidedAt": {
+                            "type": "string"
+                          },
+                          "reason": {
+                            "type": "string"
+                          },
+                          "photos": {
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 1500000
+                            }
+                          },
+                          "photoUnavailable": {
+                            "type": "boolean"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "code"
+                  ],
+                  "properties": {
+                    "type": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "integer"
+                    },
+                    "code": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "code"
+                  ],
+                  "properties": {
+                    "type": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "integer"
+                    },
+                    "code": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Default Response",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "code"
+                  ],
+                  "properties": {
+                    "type": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "integer"
+                    },
+                    "code": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "code"
+                  ],
+                  "properties": {
+                    "type": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "integer"
+                    },
+                    "code": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Default Response",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "code"
+                  ],
+                  "properties": {
+                    "type": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "integer"
+                    },
+                    "code": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Default Response",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "code"
+                  ],
+                  "properties": {
+                    "type": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "integer"
+                    },
+                    "code": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Default Response",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "code"
+                  ],
+                  "properties": {
+                    "type": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "integer"
+                    },
+                    "code": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/daily-permits/{id}/{revision}/intervention": {
+      "post": {
+        "operationId": "interveneDailyPermit",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "operationId",
+                  "action"
+                ],
+                "properties": {
+                  "operationId": {
+                    "type": "string",
+                    "pattern": "^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$"
+                  },
+                  "action": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          "hold"
+                        ]
+                      },
+                      {
+                        "type": "string",
+                        "enum": [
+                          "reject"
+                        ]
+                      },
+                      {
+                        "type": "string",
+                        "enum": [
+                          "cancel"
+                        ]
+                      }
+                    ]
+                  },
+                  "reason": {
+                    "type": "string",
+                    "maxLength": 3000
+                  },
+                  "photo": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 1500000
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          },
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[1-9][0-9]{0,8}$"
+            },
+            "in": "path",
+            "name": "revision",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "status"
+                  ],
+                  "properties": {
+                    "status": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "enum": [
+                            "area_owner"
+                          ]
+                        },
+                        {
+                          "type": "string",
+                          "enum": [
+                            "safety"
+                          ]
+                        },
+                        {
+                          "type": "string",
+                          "enum": [
+                            "returned"
+                          ]
+                        },
+                        {
+                          "type": "string",
+                          "enum": [
+                            "rejected"
+                          ]
+                        },
+                        {
+                          "type": "string",
+                          "enum": [
+                            "approved"
+                          ]
+                        },
+                        {
+                          "type": "string",
+                          "enum": [
+                            "legacy_hold"
+                          ]
+                        },
+                        {
+                          "type": "string",
+                          "enum": [
+                            "closed"
+                          ]
+                        },
+                        {
+                          "type": "string",
+                          "enum": [
+                            "held"
+                          ]
+                        },
+                        {
+                          "type": "string",
+                          "enum": [
+                            "revoked"
+                          ]
+                        },
+                        {
+                          "type": "string",
+                          "enum": [
+                            "cancelled"
+                          ]
+                        }
+                      ]
                     }
                   }
                 }
@@ -8069,6 +10739,24 @@
                           "type": "string",
                           "enum": [
                             "closed"
+                          ]
+                        },
+                        {
+                          "type": "string",
+                          "enum": [
+                            "held"
+                          ]
+                        },
+                        {
+                          "type": "string",
+                          "enum": [
+                            "revoked"
+                          ]
+                        },
+                        {
+                          "type": "string",
+                          "enum": [
+                            "cancelled"
                           ]
                         }
                       ]
@@ -8779,6 +11467,24 @@
                                 "enum": [
                                   "closed"
                                 ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "held"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "revoked"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "cancelled"
+                                ]
                               }
                             ]
                           },
@@ -8917,6 +11623,36 @@
             }
           },
           "409": {
+            "description": "Default Response",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "code"
+                  ],
+                  "properties": {
+                    "type": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "integer"
+                    },
+                    "code": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "413": {
             "description": "Default Response",
             "content": {
               "application/problem+json": {
@@ -9119,7 +11855,10 @@
                           "plant",
                           "zone",
                           "registration",
-                          "workCount"
+                          "workCount",
+                          "canCancel",
+                          "interventionActions",
+                          "gateDispositionPending"
                         ],
                         "properties": {
                           "id": {
@@ -9166,6 +11905,24 @@
                                 "type": "string",
                                 "enum": [
                                   "rejected"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "cancelled"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "held"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "revoked"
                                 ]
                               }
                             ]
@@ -9225,6 +11982,43 @@
                                 ]
                               }
                             ]
+                          },
+                          "canCancel": {
+                            "type": "boolean"
+                          },
+                          "interventionActions": {
+                            "type": "array",
+                            "items": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "hold"
+                                  ]
+                                },
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "reject"
+                                  ]
+                                },
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "cancel"
+                                  ]
+                                },
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "disposition"
+                                  ]
+                                }
+                              ]
+                            }
+                          },
+                          "gateDispositionPending": {
+                            "type": "boolean"
                           }
                         }
                       }
@@ -9241,7 +12035,10 @@
                           "plant",
                           "zone",
                           "registration",
-                          "workCount"
+                          "workCount",
+                          "canCancel",
+                          "interventionActions",
+                          "gateDispositionPending"
                         ],
                         "properties": {
                           "id": {
@@ -9288,6 +12085,24 @@
                                 "type": "string",
                                 "enum": [
                                   "rejected"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "cancelled"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "held"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "revoked"
                                 ]
                               }
                             ]
@@ -9347,6 +12162,43 @@
                                 ]
                               }
                             ]
+                          },
+                          "canCancel": {
+                            "type": "boolean"
+                          },
+                          "interventionActions": {
+                            "type": "array",
+                            "items": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "hold"
+                                  ]
+                                },
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "reject"
+                                  ]
+                                },
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "cancel"
+                                  ]
+                                },
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "disposition"
+                                  ]
+                                }
+                              ]
+                            }
+                          },
+                          "gateDispositionPending": {
+                            "type": "boolean"
                           }
                         }
                       }
@@ -9509,6 +12361,36 @@
               }
             }
           },
+          "413": {
+            "description": "Default Response",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "code"
+                  ],
+                  "properties": {
+                    "type": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "integer"
+                    },
+                    "code": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
           "503": {
             "description": "Default Response",
             "content": {
@@ -9583,6 +12465,9 @@
                     "zone",
                     "registration",
                     "workCount",
+                    "canCancel",
+                    "interventionActions",
+                    "gateDispositionPending",
                     "version",
                     "requester",
                     "employeeId",
@@ -9592,7 +12477,8 @@
                     "safety",
                     "decisions",
                     "elapsed",
-                    "liftingRequired"
+                    "liftingRequired",
+                    "workInterrupted"
                   ],
                   "properties": {
                     "id": {
@@ -9639,6 +12525,24 @@
                           "type": "string",
                           "enum": [
                             "rejected"
+                          ]
+                        },
+                        {
+                          "type": "string",
+                          "enum": [
+                            "cancelled"
+                          ]
+                        },
+                        {
+                          "type": "string",
+                          "enum": [
+                            "held"
+                          ]
+                        },
+                        {
+                          "type": "string",
+                          "enum": [
+                            "revoked"
                           ]
                         }
                       ]
@@ -9698,6 +12602,43 @@
                           ]
                         }
                       ]
+                    },
+                    "canCancel": {
+                      "type": "boolean"
+                    },
+                    "interventionActions": {
+                      "type": "array",
+                      "items": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "enum": [
+                              "hold"
+                            ]
+                          },
+                          {
+                            "type": "string",
+                            "enum": [
+                              "reject"
+                            ]
+                          },
+                          {
+                            "type": "string",
+                            "enum": [
+                              "cancel"
+                            ]
+                          },
+                          {
+                            "type": "string",
+                            "enum": [
+                              "disposition"
+                            ]
+                          }
+                        ]
+                      }
+                    },
+                    "gateDispositionPending": {
+                      "type": "boolean"
                     },
                     "version": {
                       "type": "integer"
@@ -9961,6 +12902,24 @@
                                 "enum": [
                                   "closed"
                                 ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "held"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "revoked"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "cancelled"
+                                ]
                               }
                             ]
                           },
@@ -10034,7 +12993,25 @@
                               {
                                 "type": "string",
                                 "enum": [
+                                  "hold"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
                                   "reject"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "cancel"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "disposition"
                                 ]
                               }
                             ]
@@ -10049,6 +13026,26 @@
                           "reason": {
                             "type": "string",
                             "maxLength": 1500
+                          },
+                          "intervention": {
+                            "type": "object",
+                            "required": [
+                              "roleName",
+                              "photoUnavailable"
+                            ],
+                            "properties": {
+                              "roleName": {
+                                "type": "string"
+                              },
+                              "photo": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 1500000
+                              },
+                              "photoUnavailable": {
+                                "type": "boolean"
+                              }
+                            }
                           }
                         }
                       }
@@ -10057,6 +13054,9 @@
                       "type": "boolean"
                     },
                     "liftingRequired": {
+                      "type": "boolean"
+                    },
+                    "workInterrupted": {
                       "type": "boolean"
                     }
                   }
@@ -10214,6 +13214,36 @@
               }
             }
           },
+          "413": {
+            "description": "Default Response",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "code"
+                  ],
+                  "properties": {
+                    "type": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "integer"
+                    },
+                    "code": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
           "503": {
             "description": "Default Response",
             "content": {
@@ -10305,7 +13335,25 @@
                       {
                         "type": "string",
                         "enum": [
+                          "hold"
+                        ]
+                      },
+                      {
+                        "type": "string",
+                        "enum": [
                           "reject"
+                        ]
+                      },
+                      {
+                        "type": "string",
+                        "enum": [
+                          "cancel"
+                        ]
+                      },
+                      {
+                        "type": "string",
+                        "enum": [
+                          "disposition"
                         ]
                       }
                     ]
@@ -10579,6 +13627,11 @@
                   "reason": {
                     "type": "string",
                     "maxLength": 1500
+                  },
+                  "photo": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 1500000
                   }
                 },
                 "additionalProperties": false
@@ -10653,6 +13706,24 @@
                           "type": "string",
                           "enum": [
                             "rejected"
+                          ]
+                        },
+                        {
+                          "type": "string",
+                          "enum": [
+                            "cancelled"
+                          ]
+                        },
+                        {
+                          "type": "string",
+                          "enum": [
+                            "held"
+                          ]
+                        },
+                        {
+                          "type": "string",
+                          "enum": [
+                            "revoked"
                           ]
                         }
                       ]
@@ -10783,6 +13854,36 @@
             }
           },
           "409": {
+            "description": "Default Response",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "code"
+                  ],
+                  "properties": {
+                    "type": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "integer"
+                    },
+                    "code": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "413": {
             "description": "Default Response",
             "content": {
               "application/problem+json": {
@@ -19041,7 +22142,7 @@
                               "type": "string",
                               "maxLength": 64
                             },
-                            "maxItems": 10,
+                            "maxItems": 12,
                             "uniqueItems": true
                           }
                         }
@@ -19103,7 +22204,7 @@
                               "maxLength": 64
                             },
                             "minItems": 1,
-                            "maxItems": 10,
+                            "maxItems": 12,
                             "uniqueItems": true
                           }
                         }
@@ -19481,7 +22582,7 @@
                       "maxLength": 64
                     },
                     "minItems": 1,
-                    "maxItems": 10,
+                    "maxItems": 12,
                     "uniqueItems": true
                   }
                 }
@@ -19523,7 +22624,7 @@
                         "maxLength": 64
                       },
                       "minItems": 1,
-                      "maxItems": 10,
+                      "maxItems": 12,
                       "uniqueItems": true
                     }
                   }

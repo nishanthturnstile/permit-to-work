@@ -514,6 +514,7 @@ export type ListDailyDrafts200AreasItemUnitsItem = {
   /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
   id: string;
   name: string;
+  path: string[];
 };
 
 export type ListDailyDrafts200AreasItem = {
@@ -745,15 +746,14 @@ export type SaveDailyDraftBodyContent = {
   tools: string;
   externalVehicleRequired?: boolean;
   /** @maxLength 200 */
-  asset: string;
-  /** @maxLength 200 */
-  risk: string;
-  /** @maxLength 200 */
   start: string;
   /** @maxLength 200 */
   finish: string;
   finishOverridden?: boolean;
-  /** @maxItems 10 */
+  /**
+     * @minItems 1
+     * @maxItems 10
+     */
   workers: SaveDailyDraftBodyContentWorkersItem[];
   evidenceSite?: SaveDailyDraftBodyContentEvidenceSite;
   ppeConfirmation?: SaveDailyDraftBodyContentPpeConfirmation;
@@ -989,15 +989,14 @@ export type ReadDailyDraft200Content = {
   tools: string;
   externalVehicleRequired?: boolean;
   /** @maxLength 200 */
-  asset: string;
-  /** @maxLength 200 */
-  risk: string;
-  /** @maxLength 200 */
   start: string;
   /** @maxLength 200 */
   finish: string;
   finishOverridden?: boolean;
-  /** @maxItems 10 */
+  /**
+     * @minItems 1
+     * @maxItems 10
+     */
   workers: ReadDailyDraft200ContentWorkersItem[];
   evidenceSite?: ReadDailyDraft200ContentEvidenceSite;
   ppeConfirmation?: ReadDailyDraft200ContentPpeConfirmation;
@@ -1164,15 +1163,14 @@ export type SubmitDailyPermitBodyDraftContent = {
   tools: string;
   externalVehicleRequired?: boolean;
   /** @maxLength 200 */
-  asset: string;
-  /** @maxLength 200 */
-  risk: string;
-  /** @maxLength 200 */
   start: string;
   /** @maxLength 200 */
   finish: string;
   finishOverridden?: boolean;
-  /** @maxItems 10 */
+  /**
+     * @minItems 1
+     * @maxItems 10
+     */
   workers: SubmitDailyPermitBodyDraftContentWorkersItem[];
   evidenceSite?: SubmitDailyPermitBodyDraftContentEvidenceSite;
   ppeConfirmation?: SubmitDailyPermitBodyDraftContentPpeConfirmation;
@@ -1303,6 +1301,9 @@ export const ListDailyPermitsStatus = {  area_owner: 'area_owner',
   approved: 'approved',
   legacy_hold: 'legacy_hold',
   closed: 'closed',
+  held: 'held',
+  revoked: 'revoked',
+  cancelled: 'cancelled',
   open: 'open',
   issued: 'issued',
   elapsed: 'elapsed',
@@ -1326,6 +1327,9 @@ export const ListDailyPermits200PermitsItemStatus = {  area_owner: 'area_owner',
   approved: 'approved',
   legacy_hold: 'legacy_hold',
   closed: 'closed',
+  held: 'held',
+  revoked: 'revoked',
+  cancelled: 'cancelled',
 } as const
 export const ListDailyPermits200PermitsItemCoverageNeeded = {  area_owner: 'area_owner',
   safety: 'safety',
@@ -1363,6 +1367,7 @@ export type ListDailyPermits200PermitsItem = {
   canEditReturned?: boolean;
   canClose?: boolean;
   approvalsComplete?: boolean;
+  vehicleWorkBlocked?: boolean;
   reviewDecision?: ListDailyPermits200PermitsItemReviewDecision;
 };
 
@@ -1387,6 +1392,9 @@ export const ListDailyPermits200ReviewHistoryPermitsItemStatus = {  area_owner: 
   approved: 'approved',
   legacy_hold: 'legacy_hold',
   closed: 'closed',
+  held: 'held',
+  revoked: 'revoked',
+  cancelled: 'cancelled',
 } as const
 export const ListDailyPermits200ReviewHistoryPermitsItemCoverageNeeded = {  area_owner: 'area_owner',
   safety: 'safety',
@@ -1424,6 +1432,7 @@ export type ListDailyPermits200ReviewHistoryPermitsItem = {
   canEditReturned?: boolean;
   canClose?: boolean;
   approvalsComplete?: boolean;
+  vehicleWorkBlocked?: boolean;
   reviewDecision?: ListDailyPermits200ReviewHistoryPermitsItemReviewDecision;
 };
 
@@ -1526,7 +1535,7 @@ export type ReadRequestInbox200ActionRecordsItem = {
   /** @minimum 1 */
   revision: number;
   number: string;
-  status: 'area_owner' | 'safety' | 'returned' | 'rejected' | 'approved' | 'legacy_hold' | 'closed';
+  status: 'area_owner' | 'safety' | 'returned' | 'rejected' | 'approved' | 'legacy_hold' | 'closed' | 'held' | 'revoked' | 'cancelled';
   description: string;
   area: string;
   plant: string;
@@ -1544,6 +1553,7 @@ export type ReadRequestInbox200ActionRecordsItem = {
   canEditReturned?: boolean;
   canClose?: boolean;
   approvalsComplete?: boolean;
+  vehicleWorkBlocked?: boolean;
   reviewDecision?: {
   action: 'approve' | 'return' | 'reject';
   at: string;
@@ -1581,6 +1591,9 @@ export const ReadRequestInbox200ProgressPermitsItemStatus = {  area_owner: 'area
   approved: 'approved',
   legacy_hold: 'legacy_hold',
   closed: 'closed',
+  held: 'held',
+  revoked: 'revoked',
+  cancelled: 'cancelled',
 } as const
 export const ReadRequestInbox200ProgressPermitsItemCoverageNeeded = {  area_owner: 'area_owner',
   safety: 'safety',
@@ -1618,6 +1631,7 @@ export type ReadRequestInbox200ProgressPermitsItem = {
   canEditReturned?: boolean;
   canClose?: boolean;
   approvalsComplete?: boolean;
+  vehicleWorkBlocked?: boolean;
   reviewDecision?: ReadRequestInbox200ProgressPermitsItemReviewDecision;
 };
 
@@ -1637,6 +1651,9 @@ export const ReadRequestInbox200HistoryPermitsItemStatus = {  area_owner: 'area_
   approved: 'approved',
   legacy_hold: 'legacy_hold',
   closed: 'closed',
+  held: 'held',
+  revoked: 'revoked',
+  cancelled: 'cancelled',
 } as const
 export const ReadRequestInbox200HistoryPermitsItemCoverageNeeded = {  area_owner: 'area_owner',
   safety: 'safety',
@@ -1674,6 +1691,7 @@ export type ReadRequestInbox200HistoryPermitsItem = {
   canEditReturned?: boolean;
   canClose?: boolean;
   approvalsComplete?: boolean;
+  vehicleWorkBlocked?: boolean;
   reviewDecision?: ReadRequestInbox200HistoryPermitsItemReviewDecision;
 };
 
@@ -1758,6 +1776,381 @@ export type ReadRequestInbox503 = {
   code: string;
 };
 
+export type ListPermitRequestsParams = {
+  view?: typeof ListPermitRequestsView[keyof typeof ListPermitRequestsView];
+  /** @pattern ^[1-9][0-9]{0,5}$ */
+  page?: string;
+  /** @maxLength 160 */
+  q?: string;
+  permitType?: typeof ListPermitRequestsPermitType[keyof typeof ListPermitRequestsPermitType];
+};
+
+export const ListPermitRequestsView = {  action: 'action',
+  progress: 'progress',
+  drafts: 'drafts',
+  history: 'history',
+  all: 'all',
+} as const
+export const ListPermitRequestsPermitType = {  daily: 'daily',
+  vehicle: 'vehicle',
+} as const
+export const ListPermitRequests200View = {  action: 'action',
+  progress: 'progress',
+  drafts: 'drafts',
+  history: 'history',
+  all: 'all',
+} as const
+export type ListPermitRequests200Counts = {
+  action: number;
+  progress: number;
+  drafts: number;
+  history: number;
+};
+
+export type ListPermitRequests200RecordsItem = {
+  kind: 'permit';
+  view: 'action' | 'progress' | 'drafts' | 'history';
+  permit: {
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  id: string;
+  /** @minimum 1 */
+  revision: number;
+  number: string;
+  status: 'area_owner' | 'safety' | 'returned' | 'rejected' | 'approved' | 'legacy_hold' | 'closed' | 'held' | 'revoked' | 'cancelled';
+  description: string;
+  area: string;
+  plant: string;
+  unit: string;
+  spot: string;
+  contractor: string;
+  start: string;
+  finish: string;
+  zone: string;
+  updatedAt: string;
+  serverTime: string;
+  finishesAt: string;
+  windowElapsed: boolean;
+  coverageNeeded?: 'area_owner' | 'safety';
+  canEditReturned?: boolean;
+  canClose?: boolean;
+  approvalsComplete?: boolean;
+  vehicleWorkBlocked?: boolean;
+  reviewDecision?: {
+  action: 'approve' | 'return' | 'reject';
+  at: string;
+};
+};
+} | {
+  kind: 'draft';
+  view: 'action' | 'progress' | 'drafts' | 'history';
+  draft: {
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  id: string;
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  areaId: string;
+  description: string;
+  plant: string;
+  area: string;
+  zone: string;
+  updated: string;
+  returned: boolean;
+};
+} | {
+  kind: 'vehicle';
+  view: 'action' | 'progress' | 'drafts' | 'history';
+  vehicle: {
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  id: string;
+  title: string;
+  number: string;
+  status: 'draft' | 'security' | 'safety' | 'ready' | 'admitted' | 'rejected' | 'cancelled' | 'held' | 'revoked';
+  registration: string;
+  plant: string;
+  zone: string;
+  updated: string;
+  gateDispositionPending: boolean;
+};
+};
+
+export type ListPermitRequests200 = {
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  employeeId: string;
+  serverTime: string;
+  view: typeof ListPermitRequests200View[keyof typeof ListPermitRequests200View];
+  counts: ListPermitRequests200Counts;
+  /** @minimum 1 */
+  page: number;
+  /** @minimum 0 */
+  total: number;
+  /** @minimum 1 */
+  pageSize: number;
+  records: ListPermitRequests200RecordsItem[];
+};
+
+export type ListPermitRequests400 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ListPermitRequests401 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ListPermitRequests403 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ListPermitRequests404 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ListPermitRequests409 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ListPermitRequests413 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ListPermitRequests503 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ListPermitQueueParams = {
+  queue: typeof ListPermitQueueQueue[keyof typeof ListPermitQueueQueue];
+  view?: typeof ListPermitQueueView[keyof typeof ListPermitQueueView];
+  permitType?: typeof ListPermitQueuePermitType[keyof typeof ListPermitQueuePermitType];
+  /** @maxLength 160 */
+  q?: string;
+  status?: typeof ListPermitQueueStatus[keyof typeof ListPermitQueueStatus];
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  plantId?: string;
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  areaId?: string;
+  from?: string;
+  through?: string;
+  /** @maxLength 160 */
+  contractor?: string;
+  /** @pattern ^[1-9][0-9]{0,5}$ */
+  page?: string;
+};
+
+export const ListPermitQueueQueue = {  'my-work': 'my-work',
+  register: 'register',
+  'company-register': 'company-register',
+} as const
+export const ListPermitQueueView = {  assigned: 'assigned',
+  attention: 'attention',
+  reviewed: 'reviewed',
+  open: 'open',
+  held: 'held',
+  history: 'history',
+  pending: 'pending',
+  all: 'all',
+} as const
+export const ListPermitQueuePermitType = {  daily: 'daily',
+  vehicle: 'vehicle',
+} as const
+export const ListPermitQueueStatus = {  area_owner: 'area_owner',
+  safety: 'safety',
+  returned: 'returned',
+  rejected: 'rejected',
+  approved: 'approved',
+  legacy_hold: 'legacy_hold',
+  closed: 'closed',
+  held: 'held',
+  revoked: 'revoked',
+  cancelled: 'cancelled',
+  open: 'open',
+  issued: 'issued',
+  elapsed: 'elapsed',
+  pending: 'pending',
+} as const
+export const ListPermitQueue200View = {  assigned: 'assigned',
+  attention: 'attention',
+  reviewed: 'reviewed',
+  open: 'open',
+  held: 'held',
+  history: 'history',
+  pending: 'pending',
+  all: 'all',
+} as const
+export type ListPermitQueue200Counts = {
+  assigned: number;
+  attention: number;
+  reviewed: number;
+  open: number;
+  held: number;
+  history: number;
+  pending: number;
+  all: number;
+};
+
+export type ListPermitQueue200PlantsItem = {
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  id: string;
+  name: string;
+};
+
+export type ListPermitQueue200AreasItem = {
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  id: string;
+  name: string;
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  plantId: string;
+};
+
+export type ListPermitQueue200RecordsItem = {
+  kind: 'permit';
+  view: 'assigned' | 'attention' | 'reviewed' | 'open' | 'held' | 'history' | 'pending' | 'all';
+  permit: {
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  id: string;
+  /** @minimum 1 */
+  revision: number;
+  number: string;
+  status: 'area_owner' | 'safety' | 'returned' | 'rejected' | 'approved' | 'legacy_hold' | 'closed' | 'held' | 'revoked' | 'cancelled';
+  description: string;
+  area: string;
+  plant: string;
+  unit: string;
+  spot: string;
+  contractor: string;
+  start: string;
+  finish: string;
+  zone: string;
+  updatedAt: string;
+  serverTime: string;
+  finishesAt: string;
+  windowElapsed: boolean;
+  coverageNeeded?: 'area_owner' | 'safety';
+  canEditReturned?: boolean;
+  canClose?: boolean;
+  approvalsComplete?: boolean;
+  vehicleWorkBlocked?: boolean;
+  reviewDecision?: {
+  action: 'approve' | 'return' | 'reject';
+  at: string;
+};
+};
+} | {
+  kind: 'vehicle';
+  view: 'assigned' | 'attention' | 'reviewed' | 'open' | 'held' | 'history' | 'pending' | 'all';
+  vehicle: {
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  id: string;
+  /** @maxLength 200 */
+  number: string;
+  status: 'draft' | 'security' | 'safety' | 'ready' | 'admitted' | 'rejected' | 'cancelled' | 'held' | 'revoked';
+  /** @maxLength 1500 */
+  title: string;
+  /** @maxLength 200 */
+  plant: string;
+  /** @maxLength 200 */
+  zone: string;
+  /** @maxLength 200 */
+  registration: string;
+  workCount: number;
+  window?: {
+  start: string;
+  finish: string;
+};
+  action?: 'verify' | 'approve' | 'admit';
+  canCancel: boolean;
+  interventionActions: ('hold' | 'reject' | 'cancel' | 'disposition')[];
+  gateDispositionPending: boolean;
+  contractor: string;
+  elapsed: boolean;
+  reviewedAt?: string;
+};
+};
+
+export type ListPermitQueue200 = {
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  employeeId: string;
+  serverTime: string;
+  view: typeof ListPermitQueue200View[keyof typeof ListPermitQueue200View];
+  counts: ListPermitQueue200Counts;
+  /** @minimum 1 */
+  page: number;
+  /** @minimum 0 */
+  total: number;
+  /** @minimum 1 */
+  pageSize: number;
+  plants: ListPermitQueue200PlantsItem[];
+  areas: ListPermitQueue200AreasItem[];
+  records: ListPermitQueue200RecordsItem[];
+};
+
+export type ListPermitQueue400 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ListPermitQueue401 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ListPermitQueue403 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ListPermitQueue404 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ListPermitQueue409 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ListPermitQueue413 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ListPermitQueue503 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
 export type ReadDailyPermitParams = {
   scope?: ReadDailyPermitScope;
   purpose?: ReadDailyPermitPurpose;
@@ -1783,6 +2176,9 @@ export const ReadDailyPermit200VehicleStatus = {  draft: 'draft',
   ready: 'ready',
   admitted: 'admitted',
   rejected: 'rejected',
+  cancelled: 'cancelled',
+  held: 'held',
+  revoked: 'revoked',
 } as const
 export type ReadDailyPermit200Vehicle = {
   /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
@@ -1799,6 +2195,9 @@ export const ReadDailyPermit200Status = {  area_owner: 'area_owner',
   approved: 'approved',
   legacy_hold: 'legacy_hold',
   closed: 'closed',
+  held: 'held',
+  revoked: 'revoked',
+  cancelled: 'cancelled',
 } as const
 export const ReadDailyPermit200CoverageNeeded = {  area_owner: 'area_owner',
   safety: 'safety',
@@ -1889,15 +2288,14 @@ export type ReadDailyPermit200SnapshotContent = {
   tools: string;
   externalVehicleRequired?: boolean;
   /** @maxLength 200 */
-  asset: string;
-  /** @maxLength 200 */
-  risk: string;
-  /** @maxLength 200 */
   start: string;
   /** @maxLength 200 */
   finish: string;
   finishOverridden?: boolean;
-  /** @maxItems 10 */
+  /**
+     * @minItems 1
+     * @maxItems 10
+     */
   workers: ReadDailyPermit200SnapshotContentWorkersItem[];
   evidenceSite?: ReadDailyPermit200SnapshotContentEvidenceSite;
   ppeConfirmation?: ReadDailyPermit200SnapshotContentPpeConfirmation;
@@ -2006,6 +2404,10 @@ export const ReadDailyPermit200ActionsItem = {  approve: 'approve',
   return: 'return',
   reject: 'reject',
 } as const
+export const ReadDailyPermit200InterventionActionsItem = {  hold: 'hold',
+  reject: 'reject',
+  cancel: 'cancel',
+} as const
 export type ReadDailyPermit200Closure = {
   actorName: string;
   closedAt: string;
@@ -2024,6 +2426,9 @@ export const ReadDailyPermit200HistoryItemStatus = {  area_owner: 'area_owner',
   approved: 'approved',
   legacy_hold: 'legacy_hold',
   closed: 'closed',
+  held: 'held',
+  revoked: 'revoked',
+  cancelled: 'cancelled',
 } as const
 export type ReadDailyPermit200HistoryItem = {
   revision: number;
@@ -2053,6 +2458,24 @@ export type ReadDailyPermit200DecisionsItem = {
   photos: string[];
 };
 
+export const ReadDailyPermit200InterventionsItemAction = {  hold: 'hold',
+  reject: 'reject',
+  cancel: 'cancel',
+} as const
+export type ReadDailyPermit200InterventionsItem = {
+  action: typeof ReadDailyPermit200InterventionsItemAction[keyof typeof ReadDailyPermit200InterventionsItemAction];
+  actorName: string;
+  roleName: string;
+  decidedAt: string;
+  reason: string;
+  /**
+     * @items.minLength 1
+     * @items.maxLength 1500000
+     */
+  photos: string[];
+  photoUnavailable: boolean;
+};
+
 export type ReadDailyPermit200 = {
   vehicle?: ReadDailyPermit200Vehicle;
   /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
@@ -2078,6 +2501,7 @@ export type ReadDailyPermit200 = {
   canEditReturned: boolean;
   canClose: boolean;
   approvalsComplete?: boolean;
+  vehicleWorkBlocked?: boolean;
   reviewDecision?: ReadDailyPermit200ReviewDecision;
   /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
   employeeId: string;
@@ -2086,9 +2510,11 @@ export type ReadDailyPermit200 = {
   snapshot: ReadDailyPermit200Snapshot;
   evidenceUnavailable: boolean;
   actions: typeof ReadDailyPermit200ActionsItem[keyof typeof ReadDailyPermit200ActionsItem][];
+  interventionActions: typeof ReadDailyPermit200InterventionActionsItem[keyof typeof ReadDailyPermit200InterventionActionsItem][];
   closure?: ReadDailyPermit200Closure;
   history: ReadDailyPermit200HistoryItem[];
   decisions: ReadDailyPermit200DecisionsItem[];
+  interventions: ReadDailyPermit200InterventionsItem[];
 };
 
 export type ReadDailyPermit400 = {
@@ -2140,6 +2566,87 @@ export type ReadDailyPermit503 = {
   code: string;
 };
 
+export const InterveneDailyPermitBodyAction = {  hold: 'hold',
+  reject: 'reject',
+  cancel: 'cancel',
+} as const
+export type InterveneDailyPermitBody = {
+  /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
+  operationId: string;
+  action: typeof InterveneDailyPermitBodyAction[keyof typeof InterveneDailyPermitBodyAction];
+  /** @maxLength 3000 */
+  reason?: string;
+  /**
+     * @minLength 1
+     * @maxLength 1500000
+     */
+  photo?: string;
+};
+
+export const InterveneDailyPermit200Status = {  area_owner: 'area_owner',
+  safety: 'safety',
+  returned: 'returned',
+  rejected: 'rejected',
+  approved: 'approved',
+  legacy_hold: 'legacy_hold',
+  closed: 'closed',
+  held: 'held',
+  revoked: 'revoked',
+  cancelled: 'cancelled',
+} as const
+export type InterveneDailyPermit200 = {
+  status: typeof InterveneDailyPermit200Status[keyof typeof InterveneDailyPermit200Status];
+};
+
+export type InterveneDailyPermit400 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type InterveneDailyPermit401 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type InterveneDailyPermit403 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type InterveneDailyPermit404 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type InterveneDailyPermit409 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type InterveneDailyPermit413 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type InterveneDailyPermit503 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
 export const DecideDailyPermitBodyStage = {  area_owner: 'area_owner',
   safety: 'safety',
 } as const
@@ -2169,6 +2676,9 @@ export const DecideDailyPermit200Status = {  area_owner: 'area_owner',
   approved: 'approved',
   legacy_hold: 'legacy_hold',
   closed: 'closed',
+  held: 'held',
+  revoked: 'revoked',
+  cancelled: 'cancelled',
 } as const
 export type DecideDailyPermit200 = {
   status: typeof DecideDailyPermit200Status[keyof typeof DecideDailyPermit200Status];
@@ -2326,6 +2836,9 @@ export const VehicleEntryOptions200WorksItemStatus = {  area_owner: 'area_owner'
   approved: 'approved',
   legacy_hold: 'legacy_hold',
   closed: 'closed',
+  held: 'held',
+  revoked: 'revoked',
+  cancelled: 'cancelled',
 } as const
 export type VehicleEntryOptions200WorksItem = {
   /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
@@ -2387,6 +2900,13 @@ export type VehicleEntryOptions409 = {
   code: string;
 };
 
+export type VehicleEntryOptions413 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
 export type VehicleEntryOptions503 = {
   type: string;
   title: string;
@@ -2423,6 +2943,9 @@ export const ListVehicleEntries200RowsItemStatus = {  draft: 'draft',
   ready: 'ready',
   admitted: 'admitted',
   rejected: 'rejected',
+  cancelled: 'cancelled',
+  held: 'held',
+  revoked: 'revoked',
 } as const
 export type ListVehicleEntries200RowsItemWindow = {
   start: string;
@@ -2432,6 +2955,11 @@ export type ListVehicleEntries200RowsItemWindow = {
 export const ListVehicleEntries200RowsItemAction = {  verify: 'verify',
   approve: 'approve',
   admit: 'admit',
+} as const
+export const ListVehicleEntries200RowsItemInterventionActionsItem = {  hold: 'hold',
+  reject: 'reject',
+  cancel: 'cancel',
+  disposition: 'disposition',
 } as const
 export type ListVehicleEntries200RowsItem = {
   /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
@@ -2450,6 +2978,9 @@ export type ListVehicleEntries200RowsItem = {
   workCount: number;
   window?: ListVehicleEntries200RowsItemWindow;
   action?: typeof ListVehicleEntries200RowsItemAction[keyof typeof ListVehicleEntries200RowsItemAction];
+  canCancel: boolean;
+  interventionActions: typeof ListVehicleEntries200RowsItemInterventionActionsItem[keyof typeof ListVehicleEntries200RowsItemInterventionActionsItem][];
+  gateDispositionPending: boolean;
 };
 
 export const ListVehicleEntries200HistoryItemStatus = {  draft: 'draft',
@@ -2458,6 +2989,9 @@ export const ListVehicleEntries200HistoryItemStatus = {  draft: 'draft',
   ready: 'ready',
   admitted: 'admitted',
   rejected: 'rejected',
+  cancelled: 'cancelled',
+  held: 'held',
+  revoked: 'revoked',
 } as const
 export type ListVehicleEntries200HistoryItemWindow = {
   start: string;
@@ -2467,6 +3001,11 @@ export type ListVehicleEntries200HistoryItemWindow = {
 export const ListVehicleEntries200HistoryItemAction = {  verify: 'verify',
   approve: 'approve',
   admit: 'admit',
+} as const
+export const ListVehicleEntries200HistoryItemInterventionActionsItem = {  hold: 'hold',
+  reject: 'reject',
+  cancel: 'cancel',
+  disposition: 'disposition',
 } as const
 export type ListVehicleEntries200HistoryItem = {
   /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
@@ -2485,6 +3024,9 @@ export type ListVehicleEntries200HistoryItem = {
   workCount: number;
   window?: ListVehicleEntries200HistoryItemWindow;
   action?: typeof ListVehicleEntries200HistoryItemAction[keyof typeof ListVehicleEntries200HistoryItemAction];
+  canCancel: boolean;
+  interventionActions: typeof ListVehicleEntries200HistoryItemInterventionActionsItem[keyof typeof ListVehicleEntries200HistoryItemInterventionActionsItem][];
+  gateDispositionPending: boolean;
 };
 
 export type ListVehicleEntries200 = {
@@ -2530,6 +3072,13 @@ export type ListVehicleEntries409 = {
   code: string;
 };
 
+export type ListVehicleEntries413 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
 export type ListVehicleEntries503 = {
   type: string;
   title: string;
@@ -2554,6 +3103,9 @@ export const ReadVehicleEntry200Status = {  draft: 'draft',
   ready: 'ready',
   admitted: 'admitted',
   rejected: 'rejected',
+  cancelled: 'cancelled',
+  held: 'held',
+  revoked: 'revoked',
 } as const
 export type ReadVehicleEntry200Window = {
   start: string;
@@ -2563,6 +3115,11 @@ export type ReadVehicleEntry200Window = {
 export const ReadVehicleEntry200Action = {  verify: 'verify',
   approve: 'approve',
   admit: 'admit',
+} as const
+export const ReadVehicleEntry200InterventionActionsItem = {  hold: 'hold',
+  reject: 'reject',
+  cancel: 'cancel',
+  disposition: 'disposition',
 } as const
 export type ReadVehicleEntry200ContentArrivalChecks = {
   identity: boolean;
@@ -2626,6 +3183,9 @@ export const ReadVehicleEntry200WorksItemStatus = {  area_owner: 'area_owner',
   approved: 'approved',
   legacy_hold: 'legacy_hold',
   closed: 'closed',
+  held: 'held',
+  revoked: 'revoked',
+  cancelled: 'cancelled',
 } as const
 export type ReadVehicleEntry200WorksItem = {
   /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
@@ -2650,8 +3210,21 @@ export const ReadVehicleEntry200DecisionsItemAction = {  save: 'save',
   verify: 'verify',
   approve: 'approve',
   admit: 'admit',
+  hold: 'hold',
   reject: 'reject',
+  cancel: 'cancel',
+  disposition: 'disposition',
 } as const
+export type ReadVehicleEntry200DecisionsItemIntervention = {
+  roleName: string;
+  /**
+     * @minLength 1
+     * @maxLength 1500000
+     */
+  photo?: string;
+  photoUnavailable: boolean;
+};
+
 export type ReadVehicleEntry200DecisionsItem = {
   action: typeof ReadVehicleEntry200DecisionsItemAction[keyof typeof ReadVehicleEntry200DecisionsItemAction];
   /** @maxLength 200 */
@@ -2659,6 +3232,7 @@ export type ReadVehicleEntry200DecisionsItem = {
   at: string;
   /** @maxLength 1500 */
   reason: string;
+  intervention?: ReadVehicleEntry200DecisionsItemIntervention;
 };
 
 export type ReadVehicleEntry200 = {
@@ -2678,6 +3252,9 @@ export type ReadVehicleEntry200 = {
   workCount: number;
   window?: ReadVehicleEntry200Window;
   action?: typeof ReadVehicleEntry200Action[keyof typeof ReadVehicleEntry200Action];
+  canCancel: boolean;
+  interventionActions: typeof ReadVehicleEntry200InterventionActionsItem[keyof typeof ReadVehicleEntry200InterventionActionsItem][];
+  gateDispositionPending: boolean;
   version: number;
   requester: boolean;
   /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
@@ -2693,6 +3270,7 @@ export type ReadVehicleEntry200 = {
   decisions: ReadVehicleEntry200DecisionsItem[];
   elapsed: boolean;
   liftingRequired: boolean;
+  workInterrupted: boolean;
 };
 
 export type ReadVehicleEntry400 = {
@@ -2730,6 +3308,13 @@ export type ReadVehicleEntry409 = {
   code: string;
 };
 
+export type ReadVehicleEntry413 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
 export type ReadVehicleEntry503 = {
   type: string;
   title: string;
@@ -2742,7 +3327,10 @@ export const ActOnVehicleEntryBodyAction = {  save: 'save',
   verify: 'verify',
   approve: 'approve',
   admit: 'admit',
+  hold: 'hold',
   reject: 'reject',
+  cancel: 'cancel',
+  disposition: 'disposition',
 } as const
 export type ActOnVehicleEntryBodyDraftArrivalChecks = {
   identity: boolean;
@@ -2845,6 +3433,11 @@ export type ActOnVehicleEntryBody = {
   arrival?: ActOnVehicleEntryBodyArrival;
   /** @maxLength 1500 */
   reason?: string;
+  /**
+     * @minLength 1
+     * @maxLength 1500000
+     */
+  photo?: string;
 };
 
 export const ActOnVehicleEntry200Status = {  draft: 'draft',
@@ -2853,6 +3446,9 @@ export const ActOnVehicleEntry200Status = {  draft: 'draft',
   ready: 'ready',
   admitted: 'admitted',
   rejected: 'rejected',
+  cancelled: 'cancelled',
+  held: 'held',
+  revoked: 'revoked',
 } as const
 export type ActOnVehicleEntry200 = {
   /** @pattern ^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$ */
@@ -2890,6 +3486,13 @@ export type ActOnVehicleEntry404 = {
 };
 
 export type ActOnVehicleEntry409 = {
+  type: string;
+  title: string;
+  status: number;
+  code: string;
+};
+
+export type ActOnVehicleEntry413 = {
   type: string;
   title: string;
   status: number;
@@ -4960,7 +5563,7 @@ export type ReadPermitRoles200RolesItem = {
   /** @minimum 0 */
   revision: number;
   /**
-     * @maxItems 10
+     * @maxItems 12
      * @items.maxLength 64
      */
   permissions: string[];
@@ -4981,7 +5584,7 @@ export type ReadPermitRoles200ExamplesItem = {
   name: string;
   /**
      * @minItems 1
-     * @maxItems 10
+     * @maxItems 12
      * @items.maxLength 64
      */
   permissions: string[];
@@ -5082,7 +5685,7 @@ export type SavePermitRoleBody = {
   revision: number;
   /**
      * @minItems 1
-     * @maxItems 10
+     * @maxItems 12
      * @items.maxLength 64
      */
   permissions: string[];
@@ -5100,7 +5703,7 @@ export type SavePermitRole200 = {
   revision: number;
   /**
      * @minItems 1
-     * @maxItems 10
+     * @maxItems 12
      * @items.maxLength 64
      */
   permissions: string[];
@@ -7170,6 +7773,174 @@ export const readRequestInbox = async (params?: ReadRequestInboxParams, options?
 
 
 
+export type listPermitRequestsResponse200 = {
+  data: ListPermitRequests200
+  status: 200
+}
+
+export type listPermitRequestsResponse400 = {
+  data: ListPermitRequests400
+  status: 400
+}
+
+export type listPermitRequestsResponse401 = {
+  data: ListPermitRequests401
+  status: 401
+}
+
+export type listPermitRequestsResponse403 = {
+  data: ListPermitRequests403
+  status: 403
+}
+
+export type listPermitRequestsResponse404 = {
+  data: ListPermitRequests404
+  status: 404
+}
+
+export type listPermitRequestsResponse409 = {
+  data: ListPermitRequests409
+  status: 409
+}
+
+export type listPermitRequestsResponse413 = {
+  data: ListPermitRequests413
+  status: 413
+}
+
+export type listPermitRequestsResponse503 = {
+  data: ListPermitRequests503
+  status: 503
+}
+
+export type listPermitRequestsResponseSuccess = (listPermitRequestsResponse200) & {
+  headers: Headers;
+};
+export type listPermitRequestsResponseError = (listPermitRequestsResponse400 | listPermitRequestsResponse401 | listPermitRequestsResponse403 | listPermitRequestsResponse404 | listPermitRequestsResponse409 | listPermitRequestsResponse413 | listPermitRequestsResponse503) & {
+  headers: Headers;
+};
+
+export type listPermitRequestsResponse = (listPermitRequestsResponseSuccess | listPermitRequestsResponseError)
+
+export const getListPermitRequestsUrl = (params?: ListPermitRequestsParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/permit-requests?${stringifiedParams}` : `/api/permit-requests`
+}
+
+export const listPermitRequests = async (params?: ListPermitRequestsParams, options?: RequestInit): Promise<listPermitRequestsResponse> => {
+
+  const res = await fetch(getListPermitRequestsUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: listPermitRequestsResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as listPermitRequestsResponse
+}
+
+
+
+export type listPermitQueueResponse200 = {
+  data: ListPermitQueue200
+  status: 200
+}
+
+export type listPermitQueueResponse400 = {
+  data: ListPermitQueue400
+  status: 400
+}
+
+export type listPermitQueueResponse401 = {
+  data: ListPermitQueue401
+  status: 401
+}
+
+export type listPermitQueueResponse403 = {
+  data: ListPermitQueue403
+  status: 403
+}
+
+export type listPermitQueueResponse404 = {
+  data: ListPermitQueue404
+  status: 404
+}
+
+export type listPermitQueueResponse409 = {
+  data: ListPermitQueue409
+  status: 409
+}
+
+export type listPermitQueueResponse413 = {
+  data: ListPermitQueue413
+  status: 413
+}
+
+export type listPermitQueueResponse503 = {
+  data: ListPermitQueue503
+  status: 503
+}
+
+export type listPermitQueueResponseSuccess = (listPermitQueueResponse200) & {
+  headers: Headers;
+};
+export type listPermitQueueResponseError = (listPermitQueueResponse400 | listPermitQueueResponse401 | listPermitQueueResponse403 | listPermitQueueResponse404 | listPermitQueueResponse409 | listPermitQueueResponse413 | listPermitQueueResponse503) & {
+  headers: Headers;
+};
+
+export type listPermitQueueResponse = (listPermitQueueResponseSuccess | listPermitQueueResponseError)
+
+export const getListPermitQueueUrl = (params: ListPermitQueueParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/permit-queues?${stringifiedParams}` : `/api/permit-queues`
+}
+
+export const listPermitQueue = async (params: ListPermitQueueParams, options?: RequestInit): Promise<listPermitQueueResponse> => {
+
+  const res = await fetch(getListPermitQueueUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: listPermitQueueResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as listPermitQueueResponse
+}
+
+
+
 export type readDailyPermitResponse200 = {
   data: ReadDailyPermit200
   status: 200
@@ -7254,6 +8025,84 @@ export const readDailyPermit = async (id: string,
 
   const data: readDailyPermitResponse['data'] = body ? JSON.parse(body) : {}
   return { data, status: res.status, headers: res.headers } as readDailyPermitResponse
+}
+
+
+
+export type interveneDailyPermitResponse200 = {
+  data: InterveneDailyPermit200
+  status: 200
+}
+
+export type interveneDailyPermitResponse400 = {
+  data: InterveneDailyPermit400
+  status: 400
+}
+
+export type interveneDailyPermitResponse401 = {
+  data: InterveneDailyPermit401
+  status: 401
+}
+
+export type interveneDailyPermitResponse403 = {
+  data: InterveneDailyPermit403
+  status: 403
+}
+
+export type interveneDailyPermitResponse404 = {
+  data: InterveneDailyPermit404
+  status: 404
+}
+
+export type interveneDailyPermitResponse409 = {
+  data: InterveneDailyPermit409
+  status: 409
+}
+
+export type interveneDailyPermitResponse413 = {
+  data: InterveneDailyPermit413
+  status: 413
+}
+
+export type interveneDailyPermitResponse503 = {
+  data: InterveneDailyPermit503
+  status: 503
+}
+
+export type interveneDailyPermitResponseSuccess = (interveneDailyPermitResponse200) & {
+  headers: Headers;
+};
+export type interveneDailyPermitResponseError = (interveneDailyPermitResponse400 | interveneDailyPermitResponse401 | interveneDailyPermitResponse403 | interveneDailyPermitResponse404 | interveneDailyPermitResponse409 | interveneDailyPermitResponse413 | interveneDailyPermitResponse503) & {
+  headers: Headers;
+};
+
+export type interveneDailyPermitResponse = (interveneDailyPermitResponseSuccess | interveneDailyPermitResponseError)
+
+export const getInterveneDailyPermitUrl = (id: string,
+    revision: string,) => {
+
+
+
+
+  return `/api/daily-permits/${id}/${revision}/intervention`
+}
+
+export const interveneDailyPermit = async (id: string,
+    revision: string,
+    interveneDailyPermitBody: InterveneDailyPermitBody, options?: RequestInit): Promise<interveneDailyPermitResponse> => {
+
+  const res = await fetch(getInterveneDailyPermitUrl(id,revision),
+  {
+    ...options,
+    ...jsonRequestOptions('POST', interveneDailyPermitBody, options?.headers)
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: interveneDailyPermitResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as interveneDailyPermitResponse
 }
 
 
@@ -7444,6 +8293,11 @@ export type vehicleEntryOptionsResponse409 = {
   status: 409
 }
 
+export type vehicleEntryOptionsResponse413 = {
+  data: VehicleEntryOptions413
+  status: 413
+}
+
 export type vehicleEntryOptionsResponse503 = {
   data: VehicleEntryOptions503
   status: 503
@@ -7452,7 +8306,7 @@ export type vehicleEntryOptionsResponse503 = {
 export type vehicleEntryOptionsResponseSuccess = (vehicleEntryOptionsResponse200) & {
   headers: Headers;
 };
-export type vehicleEntryOptionsResponseError = (vehicleEntryOptionsResponse400 | vehicleEntryOptionsResponse401 | vehicleEntryOptionsResponse403 | vehicleEntryOptionsResponse404 | vehicleEntryOptionsResponse409 | vehicleEntryOptionsResponse503) & {
+export type vehicleEntryOptionsResponseError = (vehicleEntryOptionsResponse400 | vehicleEntryOptionsResponse401 | vehicleEntryOptionsResponse403 | vehicleEntryOptionsResponse404 | vehicleEntryOptionsResponse409 | vehicleEntryOptionsResponse413 | vehicleEntryOptionsResponse503) & {
   headers: Headers;
 };
 
@@ -7523,6 +8377,11 @@ export type listVehicleEntriesResponse409 = {
   status: 409
 }
 
+export type listVehicleEntriesResponse413 = {
+  data: ListVehicleEntries413
+  status: 413
+}
+
 export type listVehicleEntriesResponse503 = {
   data: ListVehicleEntries503
   status: 503
@@ -7531,7 +8390,7 @@ export type listVehicleEntriesResponse503 = {
 export type listVehicleEntriesResponseSuccess = (listVehicleEntriesResponse200) & {
   headers: Headers;
 };
-export type listVehicleEntriesResponseError = (listVehicleEntriesResponse400 | listVehicleEntriesResponse401 | listVehicleEntriesResponse403 | listVehicleEntriesResponse404 | listVehicleEntriesResponse409 | listVehicleEntriesResponse503) & {
+export type listVehicleEntriesResponseError = (listVehicleEntriesResponse400 | listVehicleEntriesResponse401 | listVehicleEntriesResponse403 | listVehicleEntriesResponse404 | listVehicleEntriesResponse409 | listVehicleEntriesResponse413 | listVehicleEntriesResponse503) & {
   headers: Headers;
 };
 
@@ -7602,6 +8461,11 @@ export type readVehicleEntryResponse409 = {
   status: 409
 }
 
+export type readVehicleEntryResponse413 = {
+  data: ReadVehicleEntry413
+  status: 413
+}
+
 export type readVehicleEntryResponse503 = {
   data: ReadVehicleEntry503
   status: 503
@@ -7610,7 +8474,7 @@ export type readVehicleEntryResponse503 = {
 export type readVehicleEntryResponseSuccess = (readVehicleEntryResponse200) & {
   headers: Headers;
 };
-export type readVehicleEntryResponseError = (readVehicleEntryResponse400 | readVehicleEntryResponse401 | readVehicleEntryResponse403 | readVehicleEntryResponse404 | readVehicleEntryResponse409 | readVehicleEntryResponse503) & {
+export type readVehicleEntryResponseError = (readVehicleEntryResponse400 | readVehicleEntryResponse401 | readVehicleEntryResponse403 | readVehicleEntryResponse404 | readVehicleEntryResponse409 | readVehicleEntryResponse413 | readVehicleEntryResponse503) & {
   headers: Headers;
 };
 
@@ -7683,6 +8547,11 @@ export type actOnVehicleEntryResponse409 = {
   status: 409
 }
 
+export type actOnVehicleEntryResponse413 = {
+  data: ActOnVehicleEntry413
+  status: 413
+}
+
 export type actOnVehicleEntryResponse503 = {
   data: ActOnVehicleEntry503
   status: 503
@@ -7691,7 +8560,7 @@ export type actOnVehicleEntryResponse503 = {
 export type actOnVehicleEntryResponseSuccess = (actOnVehicleEntryResponse200) & {
   headers: Headers;
 };
-export type actOnVehicleEntryResponseError = (actOnVehicleEntryResponse400 | actOnVehicleEntryResponse401 | actOnVehicleEntryResponse403 | actOnVehicleEntryResponse404 | actOnVehicleEntryResponse409 | actOnVehicleEntryResponse503) & {
+export type actOnVehicleEntryResponseError = (actOnVehicleEntryResponse400 | actOnVehicleEntryResponse401 | actOnVehicleEntryResponse403 | actOnVehicleEntryResponse404 | actOnVehicleEntryResponse409 | actOnVehicleEntryResponse413 | actOnVehicleEntryResponse503) & {
   headers: Headers;
 };
 
