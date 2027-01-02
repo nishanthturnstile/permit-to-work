@@ -61,17 +61,22 @@ services:
 
   evidence:
     image: chrislusf/seaweedfs:4.59@sha256:99e4fa17c0e5e449e75faa67957a6216b4c342f9c5ab868474c25d5f028c3aef
-    command: [server, -dir=/data, -filer, -ip=evidence, -volume.max=10, -volumeSizeLimitMB=1024]
+    command: [server, -dir=/data, -filer, -ip=evidence, -volume.max=10, -master.volumeSizeLimitMB=1024]
     restart: unless-stopped
     networks: [backend]
     volumes: [evidence:/data]
+    healthcheck:
+      test: [CMD, curl, -fsS, -o, /dev/null, http://127.0.0.1:8888/]
+      interval: 3s
+      timeout: 3s
+      retries: 25
 
   api:
     <<: *runtime
     restart: unless-stopped
     depends_on:
       migrate: { condition: service_completed_successfully }
-      evidence: { condition: service_started }
+      evidence: { condition: service_healthy }
     environment:
       <<: [*runtime-database, *auth, *features]
       PTW_INTERNAL_RETAIN_PROVIDER_ADMIN: "true"
