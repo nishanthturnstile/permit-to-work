@@ -4,7 +4,7 @@ import { fromNodeHeaders } from "better-auth/node";
 import { twoFactor } from "better-auth/plugins";
 import { and, eq, exists, gt, isNotNull } from "drizzle-orm";
 import type { FastifyInstance } from "fastify";
-import { mfaRequired } from "./config.js";
+import { mfaRequired, retainInternalProviderAccess } from "./config.js";
 import type { Database, Reader, Transaction } from "./db/database.js";
 import { administrators, assurance, companyHandoffs, companyUsers, session, user } from "./db/schema.js";
 import * as schema from "./db/schema.js";
@@ -48,9 +48,14 @@ export function createAuth(db: Database, settings: AuthSettings) {
         const [disabled] = await db.select({ id: companyUsers.id }).from(companyUsers)
           .where(and(eq(companyUsers.authUserId, record.userId), isNotNull(companyUsers.disabledAt)));
         if (disabled) return false;
-        const [formerProvider] = await db.select({ id: companyHandoffs.id }).from(companyHandoffs)
+        const [completedHandoff] = await db.select({ companyId: companyHandoffs.companyId }).from(companyHandoffs)
           .where(and(eq(companyHandoffs.providerUserId, record.userId), isNotNull(companyHandoffs.acceptedAt)));
-        return !formerProvider;
+        if (!completedHandoff) return true;
+        if (!retainInternalProviderAccess()) return false;
+        const [retainedProvider] = await db.select({ userId: administrators.userId }).from(administrators)
+          .where(and(eq(administrators.companyId, completedHandoff.companyId),
+            eq(administrators.userId, record.userId), eq(administrators.providerSetup, true)));
+        return Boolean(retainedProvider);
       } } },
     },
     plugins: requireMfa ? [twoFactor({ issuer: "Permit to Work" })] : [],

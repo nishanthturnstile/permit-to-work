@@ -3,7 +3,7 @@ import { and, eq, inArray, isNull } from "drizzle-orm";
 import type { FastifyInstance, FastifyRequest } from "fastify";
 import type { TypeBoxTypeProvider } from "@fastify/type-provider-typebox";
 import { Type } from "typebox";
-import { mfaRequired } from "./config.js";
+import { mfaRequired, retainInternalProviderAccess } from "./config.js";
 import { lockInstallation, type Database, type Reader } from "./db/database.js";
 import {
   administrators, audit, companies, companyHandoffs, companyUsers, contractors, organizationUnits,
@@ -21,6 +21,7 @@ const personSchema = Type.Object({
 });
 const offerSchema = Type.Object({
   id: uuidSchema, recipient: personSchema, offeredAt: Type.String(), acceptedAt: nullableText,
+  retainsProviderAccess: Type.Boolean(),
 });
 const coverageSchema = Type.Object({ name: nullableText, covered: Type.Boolean() });
 const reviewSchema = Type.Object({
@@ -35,7 +36,7 @@ const reviewSchema = Type.Object({
   candidates: Type.Array(personSchema),
   ready: Type.Boolean(),
   offer: Type.Union([offerSchema, Type.Null()]),
-  provider: Type.Boolean(),
+  provider: Type.Boolean(), retainsProviderAccess: Type.Boolean(),
   mfaRequired: Type.Boolean(),
 });
 const receiptSchema = Type.Object({ acceptedAt: Type.String() });
@@ -63,7 +64,10 @@ function personView(person: Recipient) {
 }
 
 function offerView(handoff: Handoff, person: Recipient) {
-  return { id: handoff.id, recipient: personView(person), offeredAt: handoff.startedAt.toISOString(), acceptedAt: handoff.acceptedAt?.toISOString() ?? null };
+  return {
+    id: handoff.id, recipient: personView(person), offeredAt: handoff.startedAt.toISOString(),
+    acceptedAt: handoff.acceptedAt?.toISOString() ?? null, retainsProviderAccess: retainInternalProviderAccess(),
+  };
 }
 
 export async function companyHandoff(db: Reader, companyId: string) {
@@ -180,7 +184,7 @@ export function registerCompanyHandoff(
     const { company, actor } = await access.review(tx, request);
     const review = await summarize(tx, company, await trustedNow());
     const provider = await access.provider(tx, company.id, actor);
-    return { ...review, provider, mfaRequired: mfaRequired() };
+    return { ...review, provider, mfaRequired: mfaRequired(), retainsProviderAccess: retainInternalProviderAccess() };
   }));
 
   routes.post("/api/company-settings/handoff", {
@@ -253,23 +257,30 @@ export function registerCompanyHandoff(
     const now = await trustedNow();
     if (!(await summarize(tx, company, now)).ready)
       throw new Problem(409, "ONBOARDING_INCOMPLETE", "Ask the setup administrator to complete the remaining setup items");
-    const removed = await tx.delete(administrators).where(and(
+    const retainProvider = retainInternalProviderAccess();
+    const provider = and(
       eq(administrators.companyId, company.id), eq(administrators.userId, handoff.providerUserId),
       eq(administrators.providerSetup, true),
-    )).returning({ userId: administrators.userId });
-    if (removed.length !== 1)
+    );
+    const providerGrant = retainProvider
+      ? await tx.select({ userId: administrators.userId }).from(administrators).where(provider)
+      : await tx.delete(administrators).where(provider).returning({ userId: administrators.userId });
+    if (providerGrant.length !== 1)
       throw new Problem(409, "PROVIDER_CHANGED", "The provider assignment changed. Ask the setup administrator to prepare a new handoff");
     await tx.insert(administrators).values({ companyId: company.id, userId: actor.id, providerSetup: false }).onConflictDoNothing();
     await tx.update(companyHandoffs).set({ acceptedAt: now, clientUserId: actor.id }).where(eq(companyHandoffs.companyId, company.id));
-    await tx.delete(session).where(eq(session.userId, handoff.providerUserId));
-    const pending = await tx.delete(verification).where(eq(verification.value, handoff.providerUserId))
-      .returning({ identifier: verification.identifier });
-    if (pending.length) await tx.delete(verification).where(inArray(
-      verification.identifier, pending.map(({ identifier }) => "2fa-attempts-" + identifier),
-    ));
+    if (!retainProvider) {
+      await tx.delete(session).where(eq(session.userId, handoff.providerUserId));
+      const pending = await tx.delete(verification).where(eq(verification.value, handoff.providerUserId))
+        .returning({ identifier: verification.identifier });
+      if (pending.length) await tx.delete(verification).where(inArray(
+        verification.identifier, pending.map(({ identifier }) => "2fa-attempts-" + identifier),
+      ));
+    }
     await tx.insert(audit).values({
       event: "company.handoff_accepted", actor: actor.id, target: company.id,
-      detail: { handoffId: handoff.id, providerUserId: handoff.providerUserId, recipientId: handoff.recipientId },
+      detail: { handoffId: handoff.id, providerUserId: handoff.providerUserId, recipientId: handoff.recipientId,
+        ...(retainProvider && { providerAccessRetained: "true" }) },
     });
     return { acceptedAt: now.toISOString() };
   }));

@@ -51,7 +51,10 @@ const testKey = createECDH("prime256v1").generateKeys().toString("base64url");
 await writeFile(networkOverride, JSON.stringify({
   services: {
     api: {
-      environment: { PTW_PUSH_PUBLIC_KEY: testKey },
+      environment: {
+        PTW_PUSH_PUBLIC_KEY: testKey,
+        PTW_INTERNAL_RETAIN_PROVIDER_ADMIN: process.env.PTW_INTERNAL_RETAIN_PROVIDER_ADMIN ?? "false",
+      },
       volumes: ["fixture-clock:/run/ptw/clock:ro"],
       depends_on: { "fixture-clock": { condition: "service_healthy" } },
     },

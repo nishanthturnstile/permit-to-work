@@ -15,6 +15,7 @@ RUN pnpm --filter @ptw/api deploy --legacy --prod /runtime
 RUN cp -R apps/web/dist /runtime/web
 
 FROM node:26.15.1-bookworm-slim@sha256:91800df00693b328158b9ed5ed77eb28d63afdba500fed37789eed57dc17e214
+LABEL org.opencontainers.image.source="https://github.com/nishanthturnstile/permit-to-work"
 ENV NODE_ENV=production PTW_WEB_ROOT=/app/web
 WORKDIR /app
 COPY --from=build --chown=node:node /runtime/ ./

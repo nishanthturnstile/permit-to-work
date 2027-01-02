@@ -71,6 +71,7 @@ export type ReadCompanyReview200Offer = {
   recipient: ReadCompanyReview200OfferRecipient;
   offeredAt: string;
   acceptedAt: string | null;
+  retainsProviderAccess: boolean;
 } | null;
 
 export type ReadCompanyReview200 = {
@@ -81,6 +82,7 @@ export type ReadCompanyReview200 = {
   ready: boolean;
   offer: ReadCompanyReview200Offer;
   provider: boolean;
+  retainsProviderAccess: boolean;
   mfaRequired: boolean;
 };
 
@@ -174,6 +176,7 @@ export type OfferCompanyHandoff200 = {
   recipient: OfferCompanyHandoff200Recipient;
   offeredAt: string;
   acceptedAt: string | null;
+  retainsProviderAccess: boolean;
 };
 
 export type OfferCompanyHandoff400 = {
@@ -340,6 +343,7 @@ export type ReadHandoffInvitation200Offer = {
   recipient: ReadHandoffInvitation200OfferRecipient;
   offeredAt: string;
   acceptedAt: string | null;
+  retainsProviderAccess: boolean;
 };
 
 export type ReadHandoffInvitation200 = {

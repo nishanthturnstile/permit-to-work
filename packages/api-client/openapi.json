@@ -112,6 +112,7 @@
                     "ready",
                     "offer",
                     "provider",
+                    "retainsProviderAccess",
                     "mfaRequired"
                   ],
                   "properties": {
@@ -260,7 +261,8 @@
                             "id",
                             "recipient",
                             "offeredAt",
-                            "acceptedAt"
+                            "acceptedAt",
+                            "retainsProviderAccess"
                           ],
                           "properties": {
                             "id": {
@@ -307,6 +309,9 @@
                                   "type": "null"
                                 }
                               ]
+                            },
+                            "retainsProviderAccess": {
+                              "type": "boolean"
                             }
                           }
                         },
@@ -316,6 +321,9 @@
                       ]
                     },
                     "provider": {
+                      "type": "boolean"
+                    },
+                    "retainsProviderAccess": {
                       "type": "boolean"
                     },
                     "mfaRequired": {
@@ -662,7 +670,8 @@
                     "id",
                     "recipient",
                     "offeredAt",
-                    "acceptedAt"
+                    "acceptedAt",
+                    "retainsProviderAccess"
                   ],
                   "properties": {
                     "id": {
@@ -709,6 +718,9 @@
                           "type": "null"
                         }
                       ]
+                    },
+                    "retainsProviderAccess": {
+                      "type": "boolean"
                     }
                   }
                 }
@@ -1389,7 +1401,8 @@
                         "id",
                         "recipient",
                         "offeredAt",
-                        "acceptedAt"
+                        "acceptedAt",
+                        "retainsProviderAccess"
                       ],
                       "properties": {
                         "id": {
@@ -1436,6 +1449,9 @@
                               "type": "null"
                             }
                           ]
+                        },
+                        "retainsProviderAccess": {
+                          "type": "boolean"
                         }
                       }
                     }

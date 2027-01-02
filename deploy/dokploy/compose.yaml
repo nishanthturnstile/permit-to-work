@@ -1,0 +1,174 @@
+x-runtime: &runtime
+  image: ${PTW_APP_IMAGE:?Set the tested image digest}
+  networks: [backend]
+  security_opt: [no-new-privileges:true]
+
+x-auth: &auth
+  PTW_ORIGIN: ${PTW_ORIGIN:?Set the internal HTTPS origin}
+  PTW_AUTH_SECRET_FILE: /run/secrets/auth
+  PTW_MFA_REQUIRED: "false"
+
+x-database: &database
+  PGHOST: db
+  PGDATABASE: ptw
+
+x-runtime-database: &runtime-database
+  <<: *database
+  PGUSER: ptw_api
+  PGPASSWORD_FILE: /run/secrets/db_runtime
+
+x-features: &features
+  PTW_MFA_REQUIRED: "false"
+  PTW_DAILY_APPROVALS_ENABLED: "true"
+  PTW_VEHICLE_ENTRIES_ENABLED: "true"
+  PTW_CLOCK_STATUS_FILE: /run/ptw/clock/status.json
+  PTW_PUSH_PUBLIC_KEY: ${PTW_PUSH_PUBLIC_KEY:?Set the VAPID public key}
+
+services:
+  db:
+    image: postgres:18.7-bookworm@sha256:d010eedf02d9fddccef1645e12d6ea4154b2b412606e130bc2149740613fcbc0
+    restart: unless-stopped
+    networks: [backend]
+    environment:
+      POSTGRES_DB: ptw
+      POSTGRES_USER: ptw_owner
+      POSTGRES_PASSWORD_FILE: /run/secrets/db_owner
+    secrets: [db_owner, db_migrator, db_runtime]
+    volumes:
+      - data:/var/lib/postgresql
+      - type: bind
+        source: ${PTW_LOCAL_DIR:?Set the installation directory}/init-db.sh
+        target: /docker-entrypoint-initdb.d/010-ptw.sh
+        read_only: true
+        bind: { create_host_path: false }
+    healthcheck:
+      test: [CMD, pg_isready, -h, 127.0.0.1, -U, ptw_owner, -d, ptw]
+      interval: 3s
+      timeout: 3s
+      retries: 25
+
+  migrate:
+    <<: *runtime
+    command: [node, dist/migrate.js]
+    depends_on:
+      db: { condition: service_healthy }
+    environment:
+      <<: *database
+      PGUSER: ptw_migrator
+      PGPASSWORD_FILE: /run/secrets/db_migrator
+    secrets: [db_migrator]
+    restart: "no"
+
+  evidence:
+    image: chrislusf/seaweedfs:4.59@sha256:99e4fa17c0e5e449e75faa67957a6216b4c342f9c5ab868474c25d5f028c3aef
+    command: [server, -dir=/data, -filer, -ip=evidence, -volume.max=10, -volumeSizeLimitMB=1024]
+    restart: unless-stopped
+    networks: [backend]
+    volumes: [evidence:/data]
+
+  api:
+    <<: *runtime
+    restart: unless-stopped
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      evidence: { condition: service_started }
+    environment:
+      <<: [*runtime-database, *auth, *features]
+      PTW_INTERNAL_RETAIN_PROVIDER_ADMIN: "true"
+      PTW_VERIFICATION_KEYS_FILE: /run/ptw/verification-keys.json
+      PTW_EVIDENCE_URL: http://evidence:8888
+      PTW_OFFLINE_DEVICE_KEY_FILE: /run/secrets/offline_device_key
+    secrets: [db_runtime, auth, offline_device_key]
+    volumes:
+      - type: bind
+        source: ${PTW_LOCAL_DIR:?Set the installation directory}/verification-keys.json
+        target: /run/ptw/verification-keys.json
+        read_only: true
+        bind: { create_host_path: false }
+      - &clock_mount
+        type: bind
+        source: ${PTW_LOCAL_DIR:?Set the installation directory}/clock
+        target: /run/ptw/clock
+        read_only: true
+        bind: { create_host_path: false }
+    healthcheck:
+      test: [CMD, node, -e, "fetch('http://127.0.0.1:3000/api/health/ready').then(r => { if (!r.ok) process.exit(1) }).catch(() => process.exit(1))"]
+      interval: 3s
+      timeout: 4s
+      retries: 25
+
+  push-worker:
+    <<: *runtime
+    command: [node, dist/push-worker.js]
+    restart: unless-stopped
+    networks: [backend, push-outbound]
+    depends_on:
+      api: { condition: service_healthy }
+    environment:
+      <<: [*runtime-database, *features]
+      PTW_VEHICLE_DUTY_IDS: ${PTW_VEHICLE_DUTY_IDS:-}
+      PTW_PUSH_SUBJECT: ${PTW_PUSH_SUBJECT:?Set the push operator contact}
+      PTW_PUSH_PRIVATE_KEY_FILE: /run/secrets/push_private
+    volumes: [*clock_mount]
+    secrets: [db_runtime, push_private]
+
+  operator:
+    <<: *runtime
+    profiles: [ops]
+    entrypoint: [node, dist/operator.js]
+    environment:
+      <<: [*runtime-database, *auth]
+    secrets: [db_runtime, auth]
+    depends_on:
+      db: { condition: service_healthy }
+
+  ingress:
+    image: caddy:2.11.9-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
+    restart: unless-stopped
+    depends_on:
+      api: { condition: service_healthy }
+    ports: ["127.0.0.1:${PTW_HTTP_PORT:-18080}:8080"]
+    configs:
+      - source: ingress_config
+        target: /etc/caddy/Caddyfile
+    networks: [backend, ingress]
+
+configs:
+  ingress_config:
+    content: |
+      :8080 {
+        header {
+          Content-Security-Policy "default-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'; img-src 'self' data:"
+          -Server
+        }
+        @textAssets path /assets/*.js /assets/*.css
+        encode @textAssets zstd gzip
+        reverse_proxy api:3000
+      }
+
+networks:
+  backend: { internal: true }
+  ingress:
+  push-outbound:
+
+volumes:
+  data:
+    external: true
+    name: ${PTW_DATA_VOLUME:-ptw-internal-db}
+  evidence:
+    external: true
+    name: ${PTW_EVIDENCE_VOLUME:-ptw-internal-evidence}
+
+secrets:
+  db_owner:
+    file: ${PTW_LOCAL_DIR:?Set the installation directory}/db-owner
+  db_migrator:
+    file: ${PTW_LOCAL_DIR:?Set the installation directory}/db-migrator
+  db_runtime:
+    file: ${PTW_LOCAL_DIR:?Set the installation directory}/db-runtime
+  auth:
+    file: ${PTW_LOCAL_DIR:?Set the installation directory}/auth-secret
+  offline_device_key:
+    file: ${PTW_LOCAL_DIR:?Set the installation directory}/offline-device-key
+  push_private:
+    file: ${PTW_LOCAL_DIR:?Set the installation directory}/push-private

@@ -415,8 +415,9 @@ export function CompanyReview({ openStep, openArea, reachable }: ReviewProps) {
                     </p>
                   )}
                   <p>
-                    The client administrator signs in and accepts the transfer. Your provider access
-                    ends when they accept.
+                    {data.retainsProviderAccess
+                      ? "The company administrator signs in and accepts the handoff. You keep provider setup access in this internal installation."
+                      : "The client administrator signs in and accepts the transfer. Your provider access ends when they accept."}
                   </p>
                 </>
               )
@@ -462,7 +463,9 @@ export function CompanyReview({ openStep, openArea, reachable }: ReviewProps) {
             <AlertDialogDescription>
               {confirmation === "cancel"
                 ? `${offer?.recipient.name ?? "The nominee"} will lose this pending transfer. You can prepare another handoff later.`
-                : `${candidate?.name ?? "This person"} will take over administration of ${data?.companyName ?? "this installation"} when they accept. Thaarei Ventures setup access and sessions will end at that point.`}
+                : data?.retainsProviderAccess
+                  ? `${candidate?.name ?? "This person"} will become company administrator when they accept. Your provider setup access continues.`
+                  : `${candidate?.name ?? "This person"} will take over administration of ${data?.companyName ?? "this installation"} when they accept. Thaarei Ventures setup access and sessions will end at that point.`}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
@@ -533,8 +536,9 @@ export function AcceptHandoff({
             You’ve been named the client administrator for <strong>{data.companyName}</strong>.
           </p>
           <p>
-            When you accept, you take over company administration. The provider setup account loses
-            access and its sessions end.
+            {data.offer.retainsProviderAccess
+              ? "When you accept, you become company administrator. The provider setup account keeps its access in this internal installation."
+              : "When you accept, you take over company administration. The provider setup account loses access and its sessions end."}
           </p>
           {error && <Message kind="error">{error}</Message>}
           <Button

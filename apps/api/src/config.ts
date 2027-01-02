@@ -55,4 +55,8 @@ export function serverConfig() {
   };
 }
 
+export function retainInternalProviderAccess() {
+  return process.env.PTW_INTERNAL_RETAIN_PROVIDER_ADMIN === "true";
+}
+
 export { migrationFolder };

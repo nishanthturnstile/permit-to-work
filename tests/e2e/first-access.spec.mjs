@@ -152,6 +152,7 @@ async function completeChallenge(page, key) {
 }
 
 const headers = { origin };
+const retainsProvider = process.env.PTW_INTERNAL_RETAIN_PROVIDER_ADMIN === "true";
 const read = (page, path) => page.request.get(`${origin}${path}`);
 const post = (page, path, data, customHeaders = headers) =>
   page.request.post(`${origin}${path}`, { data, headers: customHeaders });
@@ -2912,6 +2913,7 @@ test("AC-001: first access, local activation, durable settings and recovery", as
       });
 
       await page.reload();
+      await page.getByRole("navigation", { name: "Company setup" }).getByRole("button", { name: "Users", exact: true }).click();
       await selectEmployee();
       await expect(page.getByLabel("Email", { exact: true })).toHaveAttribute("readonly", "");
       page.once("dialog", dialog => dialog.accept());
@@ -3704,7 +3706,7 @@ test("AC-001: first access, local activation, durable settings and recovery", as
       expect(await recipient.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
       await recipient.setViewportSize({ width: 1440, height: 900 });
       await captureReview(recipient, "client-dashboard-desktop");
-      expect((await read(page, "/api/company-settings")).status()).toBe(401);
+      expect((await read(page, "/api/company-settings")).status()).toBe(retainsProvider ? 200 : 401);
       expect((await read(recipient, "/api/company-settings/users")).status()).toBe(200);
       expect((await post(recipient, "/api/company-settings/users/" + client.id + "/disable", {})).status()).toBe(409);
       expect((await post(recipient, acceptPath, { id: current.id })).status()).toBe(200);
@@ -3712,7 +3714,18 @@ test("AC-001: first access, local activation, durable settings and recovery", as
       expect((await operator("assign-provider-setup", {
         email: client.email, operator: "AC-001", reason: "Verify completed handoff is protected",
       })).code).not.toBe(0);
-      expect((await post(page, "/api/auth/sign-in/email", { email, password: replacement })).ok()).toBe(false);
+      const providerLogin = await browser.newContext({ baseURL: origin });
+      try {
+        const providerPage = await providerLogin.newPage();
+        expect((await post(providerPage, "/api/auth/sign-in/email", { email, password: replacement })).ok()).toBe(retainsProvider);
+        if (retainsProvider) {
+          const setup = await (await read(providerPage, "/api/setup")).json();
+          expect(setup).toMatchObject({ stage: "company", providerSetup: { clientName: passwordOnlyReview.companyName } });
+          expect((await read(providerPage, "/api/company-settings/users")).status()).toBe(200);
+        }
+      } finally {
+        await providerLogin.close();
+      }
 
       compose("restart", "api");
       await expect.poll(async () => (await read(recipient, "/api/health/ready")).status(), { timeout: 20000 }).toBe(200);
@@ -3720,15 +3733,17 @@ test("AC-001: first access, local activation, durable settings and recovery", as
       await expect(recipient).toHaveURL(/\/workspace$/);
       await expect(recipient.getByRole("heading", { name: "Dashboard", exact: true })).toBeVisible();
       expect((await read(recipient, reviewPath)).status()).toBe(200);
-      expect((await read(page, reviewPath)).status()).toBe(401);
+      expect((await read(page, reviewPath)).status()).toBe(retainsProvider ? 200 : 401);
 
-      await page.goto("/workspace#register");
-      await expect(page.getByRole("heading", { name: "Sign in", exact: true })).toBeVisible();
-      await expect(page.getByRole("navigation", { name: "Permit workspace" })).toHaveCount(0);
-      await expect(page.getByText("Activation", { exact: true })).toHaveCount(0);
-      await expect(page.getByText("Company", { exact: true })).toHaveCount(0);
-      await page.getByRole("button", { name: "Can't sign in?" }).click();
-      await expect(page.getByRole("link", { name: client.email, exact: true })).toHaveAttribute("href", "mailto:" + client.email);
+      if (!retainsProvider) {
+        await page.goto("/workspace#register");
+        await expect(page.getByRole("heading", { name: "Sign in", exact: true })).toBeVisible();
+        await expect(page.getByRole("navigation", { name: "Permit workspace" })).toHaveCount(0);
+        await expect(page.getByText("Activation", { exact: true })).toHaveCount(0);
+        await expect(page.getByText("Company", { exact: true })).toHaveCount(0);
+        await page.getByRole("button", { name: "Can't sign in?" }).click();
+        await expect(page.getByRole("link", { name: client.email, exact: true })).toHaveAttribute("href", "mailto:" + client.email);
+      }
       await adminProfile.click();
       await recipient.getByRole("menuitem", { name: "Sign out", exact: true }).click();
       await expect(recipient.getByRole("heading", { name: "Sign in", exact: true })).toBeVisible();

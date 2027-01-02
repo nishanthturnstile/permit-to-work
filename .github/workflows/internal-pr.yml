@@ -1,0 +1,28 @@
+name: Internal test PR checks
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ptw-pr-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  validation:
+    strategy:
+      fail-fast: false
+      matrix:
+        retain-provider: ["false", "true"]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/ptw-acceptance
+        with:
+          retain-provider: ${{ matrix.retain-provider }}
